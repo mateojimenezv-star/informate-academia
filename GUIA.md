@@ -64,11 +64,9 @@ Alternativa: **Cloudflare Pages** (conectas el repositorio y no hace falta confi
 
 ## 8. Ping semanal (evitar la pausa de Supabase)
 
-Supabase pausa los proyectos gratuitos tras una semana sin actividad. El fichero `.github/workflows/ping.yml` lo evita:
+Supabase pausa los proyectos gratuitos tras una semana sin actividad. El fichero `.github/workflows/ping.yml` lo evita: se ejecuta solo los lunes y jueves y lee la dirección y la clave pública de `config.js`, así que no hay que configurar nada más.
 
-1. En GitHub, en tu repositorio: **Settings → Secrets and variables → Actions → New repository secret**.
-2. Crea `SUPABASE_URL` (la Project URL) y `SUPABASE_ANON_KEY` (la clave anon).
-3. Ve a **Actions**, activa los workflows si GitHub lo pide y pulsa **Run workflow** una vez para probarlo. Debe salir "Ping OK".
+Para comprobarlo: en GitHub, pestaña **Actions** → **ping-supabase**. Cada ejecución debe aparecer con un check verde.
 
 Nota: GitHub desactiva los workflows programados de repositorios públicos tras 60 días sin actividad en el repositorio. Si pasa, vuelve a activarlos en la pestaña Actions.
 
