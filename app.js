@@ -1001,7 +1001,7 @@ async function route() {
   if (page === "recuperar") return renderRecover();
   if (page === "reset") return session ? renderReset() : renderLogin("El enlace ha caducado. Pide uno nuevo.");
   if (page === "login") return renderLogin();
-  if (!session) return renderLogin();
+  if (!session) return page === "" ? renderLanding() : renderLogin();
 
   const profile = await getProfile();
   if (!profile) {
