@@ -104,6 +104,9 @@ const ICONS = {
   guia: '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V4.5M9 7h7"/>',
   compra: '<path d="M4 9h16l-1.5 10a2 2 0 0 1-2 1.7h-9a2 2 0 0 1-2-1.7z"/><path d="M8 9l3-6M16 9l-3-6"/>',
   otro: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  inicio: '<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+  perfil: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/>',
+  panel: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
 };
 const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
 const MOON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
@@ -247,13 +250,17 @@ function renderReset() {
 
 function shell({ profile, active, title, body, side = "" }) {
   const links = [
-    ["#/", "Inicio", "inicio"],
-    ["#/perfil", "Mi perfil", "perfil"],
-    ...(profile.role === "admin" ? [["#/admin/documentos", "Panel", "admin"]] : []),
+    ["#/", "Inicio", "inicio", "inicio"],
+    [`#/plan/${store.get("semana", 1)}`, "Plan", "plan", "plan"],
+    ["#/recetas", "Recetas", "recetas", "receta"],
+    ["#/recursos", "Guías", "recursos", "guia"],
+    ["#/perfil", "Perfil", "perfil", "perfil"],
+    ...(profile.role === "admin" ? [["#/admin/documentos", "Panel", "admin", "panel"]] : []),
   ];
   const nav = links
-    .map(([href, label, key]) =>
-      `<a href="${href}" class="${active === key ? "on" : ""}"${active === key ? ' aria-current="page"' : ""}>${label}</a>`)
+    .map(([href, label, key, icon]) =>
+      `<a href="${href}" class="${active === key ? "on" : ""}"${active === key ? ' aria-current="page"' : ""}>` +
+      `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon]}</svg><span>${label}</span></a>`)
     .join("");
 
   return `
@@ -347,6 +354,8 @@ async function renderHome(profile) {
         <p class="progress-label">${done} de ${total} documentos vistos</p>` : ""}
       ${next ? `<a class="btn primary" href="#/doc/${next.id}">${done < total ? "Seguir con" : "Repasar"} «${esc(next.title)}»</a>` : ""}
     </section>
+
+    ${homeTiles()}
 
     <section class="nutri">
       <img src="assets/avatar.png" alt="">
@@ -1010,6 +1019,11 @@ async function route() {
   }
   if (page === "doc" && sub) return renderDoc(sub, profile);
   if (page === "perfil") return renderProfile(profile);
+  if (page === "plan") return renderPlan(profile, sub);
+  if (page === "recetas") return renderRecipes(profile);
+  if (page === "receta" && sub) return renderRecipe(sub, profile);
+  if (page === "recursos") return renderResources(profile);
+  if (page === "recurso" && sub) return renderGuide(sub, profile);
   return renderHome(profile);
 }
 
