@@ -1,7 +1,7 @@
 // Service worker: cachea solo la "carcasa" de la app (HTML, CSS, JS, imágenes).
 // Los datos de pacientes y ficheros NUNCA se guardan aquí; van por la caché
 // "offline-docs" que gestiona app.js y que se borra al cerrar sesión.
-const SHELL_CACHE = "shell-v2";
+const SHELL_CACHE = "shell-v3";
 const SHELL = [
   "./",
   "index.html",
@@ -30,7 +30,15 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== self.location.origin) return;
+  // Con conexión: siempre la versión más reciente (así los cambios de diseño llegan
+  // enseguida). Sin conexión: la copia guardada de la carcasa.
   e.respondWith(
-    caches.match(e.request).then((cached) => cached || fetch(e.request))
+    fetch(e.request, { cache: "no-cache" })
+      .then((res) => {
+        const copy = res.clone();
+        if (res.ok) caches.open(SHELL_CACHE).then((c) => c.put(e.request, copy));
+        return res;
+      })
+      .catch(() => caches.match(e.request, { ignoreSearch: true }))
   );
 });
