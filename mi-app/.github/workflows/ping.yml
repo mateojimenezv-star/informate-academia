@@ -1,0 +1,23 @@
+# Ping semanal para que el proyecto gratuito de Supabase no se pause por inactividad.
+# Lee la URL y la clave pública (anon) de config.js, que ya son públicas por diseño:
+# no hace falta configurar ningún secreto.
+name: ping-supabase
+
+on:
+  schedule:
+    - cron: "0 9 * * 1,4"   # lunes y jueves a las 09:00 UTC
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Consulta ligera a la base de datos
+        run: |
+          URL=$(grep -oP 'SUPABASE_URL:\s*"\K[^"]+' config.js)
+          KEY=$(grep -oP 'SUPABASE_ANON_KEY:\s*"\K[^"]+' config.js)
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" "$URL/rest/v1/folders?select=id&limit=1" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+          echo "Respuesta de Supabase: $STATUS"
+          test "$STATUS" -lt 500
