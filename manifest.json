@@ -1,11 +1,12 @@
 {
   "name": "Infórmate Academia",
   "short_name": "Infórmate",
+  "description": "Los documentos de tu plan nutricional, siempre a mano",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f6f5f1",
-  "theme_color": "#2f6b4f",
+  "background_color": "#DDCBB3",
+  "theme_color": "#DDCBB3",
   "lang": "es",
   "icons": [
     { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }

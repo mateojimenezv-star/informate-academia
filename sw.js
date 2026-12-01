@@ -1,7 +1,7 @@
 // Service worker: cachea solo la "carcasa" de la app (HTML, CSS, JS, imágenes).
 // Los datos de pacientes y ficheros NUNCA se guardan aquí; van por la caché
 // "offline-docs" que gestiona app.js y que se borra al cerrar sesión.
-const SHELL_CACHE = "shell-v1";
+const SHELL_CACHE = "shell-v2";
 const SHELL = [
   "./",
   "index.html",

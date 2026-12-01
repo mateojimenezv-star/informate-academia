@@ -98,11 +98,33 @@ async function logout(deleted = false) {
 
 /* ---------- pantallas de acceso ---------- */
 
+const ICONS = {
+  plan: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  receta: '<path d="M4 11h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z"/><path d="M2 11h20M9 7c0-1.5 1-2 1-3.5M14 7c0-1.5 1-2 1-3.5"/>',
+  guia: '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V4.5M9 7h7"/>',
+  compra: '<path d="M4 9h16l-1.5 10a2 2 0 0 1-2 1.7h-9a2 2 0 0 1-2-1.7z"/><path d="M8 9l3-6M16 9l-3-6"/>',
+  otro: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+};
+const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+const MOON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+
+function folderIcon(name) {
+  const n = String(name || "").toLowerCase();
+  const key = /plan|semana|men[uú]/.test(n) ? "plan"
+    : /receta|cocin/.test(n) ? "receta"
+    : /gu[ií]a|manual|lectura/.test(n) ? "guia"
+    : /compra|lista|super/.test(n) ? "compra"
+    : "otro";
+  return `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[key]}</svg>`;
+}
+
+const firstName = (p) => (p.full_name || "").trim().split(/\s+/)[0] || "";
+
 function authLayout(title, body) {
   return `
-    <section class="auth">
-      <div class="card auth-card">
-        <img class="auth-avatar" src="assets/avatar.png" alt="">
+    <section class="auth-simple">
+      <div class="card">
+        <img class="mini-avatar" src="assets/avatar.png" alt="">
         <h1>${esc(title)}</h1>
         ${body}
       </div>
@@ -110,14 +132,25 @@ function authLayout(title, body) {
 }
 
 function renderLogin(msg = "") {
-  setView(authLayout(cfg.APP_NAME, `
-    ${msg ? `<p class="alert">${esc(msg)}</p>` : ""}
-    <form id="f-login" class="stack">
-      <label>Correo <input type="email" name="email" required autocomplete="email"></label>
-      <label>Contraseña <input type="password" name="password" required autocomplete="current-password"></label>
-      <button class="btn primary">Entrar</button>
-    </form>
-    <p class="links"><a href="#/recuperar">He olvidado la contraseña</a><br><a href="#/registro">Crear cuenta con código de invitación</a></p>`));
+  setView(`
+    <section class="login">
+      <figure class="login-photo"><img src="assets/avatar.png" alt="${esc(cfg.NUTRI_NAME)}"></figure>
+      <div class="login-intro">
+        <p class="brand">${esc(cfg.APP_NAME)}</p>
+        <h1 class="welcome">${esc(cfg.WELCOME)}</h1>
+        <p class="muted">${esc(cfg.LEDE)}</p>
+      </div>
+      <form id="f-login" class="login-sheet">
+        ${msg ? `<p class="alert">${esc(msg)}</p>` : ""}
+        <label>Correo <input type="email" name="email" required autocomplete="email"></label>
+        <label>Contraseña <input type="password" name="password" required autocomplete="current-password"></label>
+        <button class="btn primary">Entrar</button>
+        <div class="sheet-links">
+          <a href="#/recuperar">He olvidado la contraseña</a>
+          <a href="#/registro">Tengo un código de invitación</a>
+        </div>
+      </form>
+    </section>`);
 
   $("#f-login").onsubmit = async (e) => {
     e.preventDefault();
@@ -126,20 +159,21 @@ function renderLogin(msg = "") {
       email: f.get("email").trim(),
       password: f.get("password"),
     });
-    if (error) return toast("Correo o contraseña incorrectos");
+    if (error) return toast("No hemos podido entrar. Revisa el correo y la contraseña.");
     go("#/");
   };
 }
 
 function renderRegister() {
-  setView(authLayout("Crear cuenta", `
+  setView(authLayout("Crea tu cuenta", `
+    <p class="muted">Necesitas el código de invitación que te ha dado tu nutricionista.</p>
     <form id="f-reg" class="stack">
       <label>Nombre <input name="name" required autocomplete="name"></label>
       <label>Correo <input type="email" name="email" required autocomplete="email"></label>
       <label>Contraseña (mínimo 8 caracteres)
         <input type="password" name="password" minlength="8" required autocomplete="new-password"></label>
-      <label>Código de invitación <input name="code" required autocapitalize="characters"></label>
-      <label class="check">
+      <label>Código de invitación <input name="code" required autocapitalize="characters" autocomplete="off"></label>
+      <label class="check-label">
         <input type="checkbox" name="consent" required>
         <span>He leído y acepto la <a href="legal.html#privacidad" target="_blank">política de privacidad</a>
         y el <a href="legal.html#aviso" target="_blank">aviso legal</a>, y doy mi consentimiento para tratar mis datos de salud
@@ -168,17 +202,18 @@ function renderRegister() {
     });
     btn.disabled = false;
     if (error) {
-      return toast("No se pudo crear la cuenta. Revisa el código de invitación y el correo.");
+      return toast("No hemos podido crear tu cuenta. Revisa el código y que el correo no esté ya registrado.");
     }
-    renderLogin("Te hemos enviado un correo de confirmación. Confírmalo y luego entra.");
+    renderLogin("Te hemos enviado un correo para confirmar tu cuenta. Confírmalo y vuelve a entrar.");
   };
 }
 
 function renderRecover() {
-  setView(authLayout("Recuperar contraseña", `
+  setView(authLayout("Recupera tu contraseña", `
+    <p class="muted">Escribe tu correo y te enviaremos un enlace para elegir una contraseña nueva.</p>
     <form id="f-rec" class="stack">
       <label>Correo <input type="email" name="email" required autocomplete="email"></label>
-      <button class="btn primary">Enviarme un enlace</button>
+      <button class="btn primary">Enviarme el enlace</button>
     </form>
     <p class="links"><a href="#/login">Volver</a></p>`));
 
@@ -186,12 +221,12 @@ function renderRecover() {
     e.preventDefault();
     const email = new FormData(e.target).get("email").trim();
     await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
-    renderLogin("Si el correo existe, recibirás un enlace para cambiar la contraseña.");
+    renderLogin("Si ese correo está registrado, te llegará un enlace en unos minutos. Mira también el spam.");
   };
 }
 
 function renderReset() {
-  setView(authLayout("Nueva contraseña", `
+  setView(authLayout("Elige una contraseña nueva", `
     <form id="f-res" class="stack">
       <label>Contraseña nueva (mínimo 8 caracteres)
         <input type="password" name="password" minlength="8" required autocomplete="new-password"></label>
@@ -201,7 +236,7 @@ function renderReset() {
   $("#f-res").onsubmit = async (e) => {
     e.preventDefault();
     const { error } = await sb.auth.updateUser({ password: new FormData(e.target).get("password") });
-    if (error) return toast("No se pudo cambiar la contraseña");
+    if (error) return toast("No hemos podido cambiar la contraseña. Inténtalo de nuevo.");
     recoveryMode = false;
     toast("Contraseña cambiada");
     go("#/");
@@ -217,26 +252,27 @@ function shell({ profile, active, title, body, side = "" }) {
     ...(profile.role === "admin" ? [["#/admin/documentos", "Panel", "admin"]] : []),
   ];
   const nav = links
-    .map(([href, label, key]) => `<a href="${href}" class="${active === key ? "on" : ""}">${label}</a>`)
+    .map(([href, label, key]) =>
+      `<a href="${href}" class="${active === key ? "on" : ""}"${active === key ? ' aria-current="page"' : ""}>${label}</a>`)
     .join("");
 
   return `
     <div class="layout">
       <aside class="sidebar">
-        <div class="brand">${esc(cfg.APP_NAME)}</div>
+        <span class="brand">${esc(cfg.APP_NAME)}</span>
         <nav>${nav}</nav>
       </aside>
       <div class="main">
         <header class="topbar">
-          <h1>${esc(title)}</h1>
-          <button class="icon-btn" id="theme" aria-label="Cambiar tema">◐</button>
+          ${title ? `<h1 class="page-title">${esc(title)}</h1>` : `<span class="brand">${esc(cfg.APP_NAME)}</span>`}
+          <button class="icon-btn" id="theme" aria-label="Cambiar entre modo claro y oscuro">${MOON}</button>
         </header>
-        <div class="content">
+        <div class="content ${side ? "" : "single"}">
           <div class="col">${body}</div>
           ${side ? `<aside class="side">${side}</aside>` : ""}
         </div>
       </div>
-      <nav class="bottom-nav">${nav}</nav>
+      <nav class="bottom-nav" aria-label="Principal">${nav}</nav>
     </div>`;
 }
 
@@ -259,6 +295,8 @@ async function renderHome(profile) {
   const done = docs.filter((d) => viewed.has(d.id)).length;
   const pct = total ? Math.round((done * 100) / total) : 0;
   const next = docs.find((d) => !viewed.has(d.id)) || docs[0];
+  const recent = store.get("recien", null);
+  store.remove("recien");
 
   const folders = new Map();
   const sorted = [...docs].sort(
@@ -270,41 +308,69 @@ async function renderHome(profile) {
     folders.get(key).docs.push(d);
   }
 
+  const name = firstName(profile);
+  let msg;
+  if (!total) msg = "Tu nutricionista aún no te ha asignado documentos. Cuando lo haga, aparecerán aquí.";
+  else if (done === 0) msg = "Aún no has abierto ningún documento. Empieza por el primero.";
+  else if (done < total) msg = `Ya llevas ${done} de ${total}. Lo siguiente es «${next.title}».`;
+  else msg = "Lo has visto todo. Puedes volver a cualquier documento cuando quieras repasar.";
+
   const modules = [...folders.values()]
     .map((f) => `
       <details class="module" open>
-        <summary>${esc(f.name)} <span class="muted">${f.docs.filter((d) => viewed.has(d.id)).length}/${f.docs.length}</span></summary>
+        <summary>
+          ${folderIcon(f.name)}
+          <h2>${esc(f.name)}</h2>
+          <span class="count">${f.docs.filter((d) => viewed.has(d.id)).length} de ${f.docs.length}</span>
+        </summary>
         <ul class="docs">
           ${f.docs.map((d) => `
-            <li><a href="#/doc/${d.id}">
-              <span class="check ${viewed.has(d.id) ? "ok" : ""}">${viewed.has(d.id) ? "✓" : ""}</span>
-              <span>${esc(d.title)}</span>
-              <span class="kind">${KIND_LABEL[d.kind] || ""}</span>
-            </a></li>`).join("")}
+            <li class="${viewed.has(d.id) ? "seen" : ""} ${d.id === recent ? "just-seen" : ""}">
+              <a href="#/doc/${d.id}">
+                <span class="tick">${viewed.has(d.id) ? TICK : ""}</span>
+                <span class="doc-title">${esc(d.title)}</span>
+                <span class="kind">${KIND_LABEL[d.kind] || ""}</span>
+              </a>
+            </li>`).join("")}
         </ul>
       </details>`)
     .join("");
 
   const body = `
-    <section class="card">
-      <p class="muted">${total ? `${done} de ${total} documentos vistos` : "Todavía no tienes documentos asignados."}</p>
-      <div class="progress"><span style="width:${pct}%"></span></div>
-      ${next ? `<a class="btn primary" href="#/doc/${next.id}">Continuar</a>` : ""}
+    ${dRes.error ? '<p class="notice">Sin conexión: te enseño lo último que guardamos en este dispositivo.</p>' : ""}
+    <section class="hello">
+      <h1>${name ? `Hola, ${esc(name)}` : "Hola"}</h1>
+      <p class="msg">${esc(msg)}</p>
+      ${total ? `
+        <div class="progress" role="progressbar" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="${total}"
+             aria-label="Documentos vistos"><span style="--p:${pct}%"></span></div>
+        <p class="progress-label">${done} de ${total} documentos vistos</p>` : ""}
+      ${next ? `<a class="btn primary" href="#/doc/${next.id}">${done < total ? "Seguir con" : "Repasar"} «${esc(next.title)}»</a>` : ""}
     </section>
-    ${modules}`;
+
+    <section class="nutri">
+      <img src="assets/avatar.png" alt="">
+      <div><h2>${esc(cfg.NUTRI_NAME)}</h2><p>${esc(cfg.NUTRI_BIO)}</p></div>
+    </section>
+
+    ${modules || `
+      <section class="card empty">
+        <h2>Todavía no tienes documentos</h2>
+        <p class="muted">Cuando tu nutricionista te asigne tu plan, lo verás aquí. Si crees que ya debería estar, escríbele.</p>
+      </section>`}`;
 
   const side = `
     <section class="card">
       <h2>Avisos</h2>
       ${news.map((n) => `
-        <article>
-          <h3>${esc(n.title)}</h3>
+        <article class="item" style="display:grid;gap:4px;justify-content:stretch">
+          <h3 style="margin:0">${esc(n.title)}</h3>
           <p>${esc(n.body)}</p>
           <small class="muted">${new Date(n.created_at).toLocaleDateString("es-ES")}</small>
-        </article>`).join("") || '<p class="muted">Sin avisos por ahora.</p>'}
+        </article>`).join("") || '<p class="muted">No hay avisos por ahora.</p>'}
     </section>`;
 
-  setView(shell({ profile, active: "inicio", title: "Inicio", body, side }));
+  setView(shell({ profile, active: "inicio", title: "", body, side }));
   bindCommon();
 }
 
@@ -360,7 +426,7 @@ async function renderDoc(id, profile) {
       ? `<section class="card"><p>Enlace externo</p>
            <a class="btn primary" href="${esc(meta.url)}" target="_blank" rel="noopener noreferrer">Abrir enlace</a></section>`
       : '<section class="card"><p>Este enlace no es válido.</p></section>';
-    if (remote) markViewed(id, profile);
+    if (remote) { markViewed(id, profile); store.set("recien", id); }
   } else {
     const file = await loadFile(meta);
     if (!file) {
@@ -377,7 +443,7 @@ async function renderDoc(id, profile) {
           ${viewer}
           <a class="btn" href="${file.url}" download="${esc(meta.title)}" target="_blank">Abrir o descargar</a>
         </section>`;
-      if (remote) markViewed(id, profile);
+      if (remote) { markViewed(id, profile); store.set("recien", id); }
     }
   }
 
@@ -479,9 +545,9 @@ async function openAccess(title, docIds) {
       <h2>Acceso: ${esc(title)}</h2>
       <p class="muted">Marca los grupos y pacientes que pueden ver este contenido. Si es una carpeta, se aplica a todos sus documentos.</p>
       <h3>Grupos</h3>
-      ${groups.map((g) => `<label class="check"><input type="checkbox" name="g" value="${g.id}" ${groupSet.has(g.id) ? "checked" : ""}> <span>${esc(g.name)}</span></label>`).join("") || '<p class="muted">No hay grupos.</p>'}
+      ${groups.map((g) => `<label class="check-label"><input type="checkbox" name="g" value="${g.id}" ${groupSet.has(g.id) ? "checked" : ""}> <span>${esc(g.name)}</span></label>`).join("") || '<p class="muted">No hay grupos.</p>'}
       <h3>Pacientes</h3>
-      ${patients.map((p) => `<label class="check"><input type="checkbox" name="u" value="${p.id}" ${userSet.has(p.id) ? "checked" : ""}> <span>${esc(p.full_name || p.email)}</span></label>`).join("") || '<p class="muted">No hay pacientes.</p>'}
+      ${patients.map((p) => `<label class="check-label"><input type="checkbox" name="u" value="${p.id}" ${userSet.has(p.id) ? "checked" : ""}> <span>${esc(p.full_name || p.email)}</span></label>`).join("") || '<p class="muted">No hay pacientes.</p>'}
       <div class="row between" style="margin-top:12px">
         <button class="btn" data-cancel>Cancelar</button>
         <button class="btn primary" data-save>Guardar</button>
