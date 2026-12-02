@@ -433,9 +433,11 @@
     if (!isAdmin()) return false;
     const plateItem = S.items.find(i => (i.blocks || []).some(b => b.t === "plate"));
     if (!plateItem) return false;
+    /* vale cualquier sección general de Planificación cuyo título mencione «Harvard» (p. ej. «Plato de Harvard» o «Plato Harvard») */
+    const isPlateSec = s => s.area === "planificacion" && s.patient_id === null && /harvard/i.test(s.title || "");
     const cur = S.sections.find(s => s.id === plateItem.section_id) || {};
-    if (cur.area === "planificacion" && cur.patient_id === null && cur.title === PLATE_SECTION) return false;
-    let dest = S.sections.find(s => s.area === "planificacion" && s.patient_id === null && s.title === PLATE_SECTION);
+    if (isPlateSec(cur)) return false;
+    let dest = S.sections.filter(isPlateSec).sort(byPos)[0];
     if (!dest) {
       const gen = S.sections.filter(s => s.area === "planificacion" && s.patient_id === null);
       dest = { id: uid(), area: "planificacion", patient_id: null, title: PLATE_SECTION, pos: gen.length, published: true };
