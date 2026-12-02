@@ -40,14 +40,13 @@
         B("p", "Aquí encontrarás, semana a semana, tu planificación nutricional y tu lista de la compra."),
         B("p", "Cuando una semana esté lista aparecerá en esta página. Vuelve a entrar con tu cuenta cuando te avise y la tendrás aquí."),
         B("p", "Sustituye este texto por tu mensaje de bienvenida.")
-      ])] };
+      ]), this.harvard(s, 1)] };
     },
     /* Recursos: todo son recursos, en una sola lista. */
     recursos() {
       const s = section("recursos", "Recursos", 0, true);
       return { sections: [s], items: [
-        this.harvard(s, 0),
-        item(s, 1, "recurso", "Tu primer recurso (ejemplo)", [
+        item(s, 0, "recurso", "Tu primer recurso (ejemplo)", [
           B("h", "Cómo usar este recurso"),
           B("p", "Edita este texto o bórralo y crea los tuyos con Editar contenido.")
         ])] };
