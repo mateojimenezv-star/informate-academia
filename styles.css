@@ -305,3 +305,8 @@ h1.title .ed-input { font-size: inherit; font-weight: 600; line-height: 1.25; }
   .nav-item { font-size: 12px; }
   .side { gap: 4px; padding: 8px 8px; }
 }
+
+/* móvil: sin el botón de eliminar cuenta (sigue disponible en el ordenador) */
+@media (max-width: 760px) {
+  .account #btn-delete-account { display: none; }
+}
