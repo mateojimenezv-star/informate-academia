@@ -236,7 +236,7 @@
   function renderPick() {
     const wrap = $("#pick-wrap"), show = isAdmin() && route.area === "planificacion";
     wrap.hidden = !show; if (!show) return;
-    $("#pick").innerHTML = `<option value="">Contenido general (todos)</option>` + S.patients.map(p => `<option value="${p.id}" ${p.id === S.viewPatient ? "selected" : ""}>${esc(p.full_name || p.email || "Paciente")}</option>`).join("");
+    $("#pick").innerHTML = `<option value="">Contenido general (todos)</option>` + S.patients.map(p => `<option value="${p.id}" ${p.id === S.viewPatient ? "selected" : ""}>${esc(p.full_name && p.email ? `${p.full_name} · ${p.email}` : p.full_name || p.email || "Paciente")}</option>`).join("");
   }
 
   function render(animate = true, focusSel = null) {
