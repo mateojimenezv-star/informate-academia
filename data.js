@@ -32,6 +32,18 @@
       tip: "Limita el uso de azúcar en estas." }
   ];
 
+  /* Textos de la guía del etiquetado (bloque «label»). Se editan desde la web: Recursos → Editar contenido → el documento → bloque «Guía del etiquetado».
+     Los id son fijos: cada uno es una diapositiva con su imagen. */
+  const labelSlides = () => [
+    { id: "portada", name: "1 · Portada", title: "¿Sabrías leer la etiqueta nutricional de estos cereales?", text: "" },
+    { id: "ingredientes", name: "2 · Lista de ingredientes", title: "La lista de ingredientes",
+      text: "Primero deberemos leer la lista de ingredientes. En ella nos aparecerán, en orden de mayor a menor cantidad, los ingredientes que componen el producto." },
+    { id: "valores", name: "3 · Valor nutricional", title: "El valor nutricional",
+      text: "Nos saldrán generalmente dos o tres valores: uno por cada 100 gramos, otro por cada ración y otro que es el porcentaje de ingesta de referencia diaria (% IR)." },
+    { id: "pregunta", name: "4 · La pregunta", title: "¿Y esto de qué me sirve?",
+      text: "Es relevante, no tanto en términos de salud sino de educación nutricional, conocer cómo leer apropiadamente la etiqueta de los alimentos.\nSin embargo, esto no se traduce necesariamente en tomar mejores decisiones en salud, cosa que veremos más adelante." }
+  ];
+
   window.academiaSeed = {
     /* Planificación: la bienvenida es para todos y siempre va primero. */
     planificacion() {
@@ -50,7 +62,7 @@
         item(s, 0, "recurso", "Tu primer recurso (ejemplo)", [
           B("h", "Cómo usar este recurso"),
           B("p", "Edita este texto o bórralo y crea los tuyos con Editar contenido.")
-        ])] };
+        ]), this.etiquetado(s, 1)] };
     },
     /* Recurso interactivo en 3D: el bloque "plate" lleva los textos de cada zona. */
     harvard(s, pos) {
@@ -62,6 +74,11 @@
       ]);
     },
     plateZones,
+    /* Guía interactiva del etiquetado nutricional: el bloque "label" lleva los textos de cada diapositiva. */
+    etiquetado(s, pos) {
+      return item(s, pos, "recurso", "Cómo leer la etiqueta nutricional", [{ ...B("label", ""), slides: labelSlides() }]);
+    },
+    labelSlides,
     /* Una semana nueva para un paciente: plan + lista de compra, en borrador. */
     week(n, patient_id) {
       const s = section("planificacion", "Semana " + n, 0, false, patient_id);

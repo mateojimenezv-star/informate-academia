@@ -1,0 +1,77 @@
+/* Guía del etiquetado nutricional (bloque «label»). Usa los tokens de styles.css. */
+.lbl { container: lbl / inline-size; margin: 10px 0 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--bg); overflow: hidden; outline: none; }
+.lbl-stage { display: grid; padding: clamp(18px, 4cqi, 40px); min-height: 520px; }
+.lbl-slide { grid-area: 1 / 1; display: grid; gap: 24px; align-items: center; align-content: center; }
+.lbl-slide[hidden] { display: none; }
+@container lbl (min-width: 660px) {
+  .lbl-slide { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 5cqi, 56px); }
+  .lbl-slide-end { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
+}
+.lbl-copy { min-width: 0; display: grid; gap: 14px; align-content: center; }
+.lbl-h { font-size: clamp(22px, 4.2cqi, 34px); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; text-wrap: balance; overflow-wrap: break-word; margin: 0; }
+.lbl-h-xl { font-size: clamp(28px, 6cqi, 48px); line-height: 1.08; letter-spacing: -0.025em; }
+.lbl-text { margin: 0; font-size: 17px; line-height: 1.6; color: var(--ink); max-width: 46ch; text-wrap: pretty; }
+
+/* todo el texto de la guía va justificado */
+.lbl-text, .lbl-h { text-align: justify; text-justify: inter-word; hyphens: auto; -webkit-hyphens: auto; text-wrap: auto; }
+
+/* imágenes */
+.lbl-fig { margin: 0; min-width: 0; display: grid; place-items: center; }
+.lbl-shot { position: relative; width: fit-content; max-width: 100%; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 2px rgba(0, 0, 0, .08), 0 8px 24px rgba(0, 0, 0, .08); }
+.lbl-shot img { display: block; max-width: 100%; height: auto; }
+.lbl-shot-tabla img { max-height: min(560px, 70vh); width: auto; }
+.lbl-shot-ing img { width: 468px; }
+.lbl-spot { position: absolute; border: 3px solid var(--marker); border-radius: 8px; pointer-events: none; opacity: 0; transition: opacity 200ms var(--ease-out); }
+.lbl-spot.on { opacity: 1; box-shadow: 0 0 0 999px rgba(0, 0, 0, .45); }
+/* ingredientes: se señala el bloque de la lista */
+.lbl-spot-ing { left: 1.5%; top: 9%; width: 97%; height: 57%; opacity: 1; box-shadow: 0 0 0 999px rgba(0, 0, 0, .4); }
+
+/* botones de columnas */
+.lbl-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.lbl-chip { min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 99px; background: var(--panel); font-weight: 500; font-size: 15px; transition: background 160ms var(--ease-out), border-color 160ms, transform 160ms var(--ease-out); }
+.lbl-chip[aria-pressed="true"] { background: var(--marker); border-color: var(--marker); color: #171717; }
+.lbl-chip:active { transform: scale(0.97); }
+
+/* el monigote y su pregunta */
+.lbl-scene { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; min-width: 0; padding-top: 96px; }
+.lbl-guy { width: min(100%, 240px); height: auto; overflow: visible; stroke: none; fill: none; }
+.lbl-bubble { position: absolute; top: 0; left: 50%; transform: translateX(-8%); max-width: min(92%, 300px); background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 14px 18px; box-shadow: 0 6px 20px rgba(0, 0, 0, .08); }
+.lbl-bubble::after { content: ""; position: absolute; left: 22%; bottom: -9px; width: 16px; height: 16px; background: var(--panel); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg); }
+.lbl-bubble .lbl-h { font-size: clamp(20px, 3.6cqi, 28px); }
+.g-skin { fill: #F2C9A5; } .g-hair { fill: #3A2418; } .g-body { fill: var(--accent); } .g-legs { fill: #2B3440; }
+.g-arm { fill: none; stroke: var(--accent); stroke-width: 18; stroke-linecap: round; }
+.g-eyes { fill: #1C1C1C; transform-box: fill-box; transform-origin: center; animation: lbl-blink 4.5s infinite; }
+.g-brow, .g-mouth { fill: none; stroke: #3A2418; stroke-width: 3.5; stroke-linecap: round; }
+.g-mouth { stroke: #8A4B3A; }
+.g-cheek { fill: #E99A8A; opacity: .5; }
+.g-shadow { fill: rgba(0, 0, 0, .1); }
+.g-box rect:first-child { fill: #5A3322; } .g-box-band { fill: #3E8E4B; } .g-box-bowl { fill: #F3EDE4; }
+.lbl-q text { font: 600 34px var(--font); fill: var(--accent); }
+.lbl-q text:nth-child(2) { font-size: 24px; opacity: .7; }
+.lbl-q { animation: lbl-bob 1.6s var(--ease-out) 3; transform-box: fill-box; }
+@keyframes lbl-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
+@keyframes lbl-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+/* barra de navegación */
+.lbl-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding: 10px clamp(12px, 3cqi, 20px); border-top: 1px solid var(--line); background: var(--panel); }
+.lbl-bar [data-lbl="prev"] { justify-self: start; }
+.lbl-bar [data-lbl="next"] { justify-self: end; }
+.lbl-btn { min-height: 44px; padding: 8px 18px; border-radius: 10px; border: 1px solid transparent; font-weight: 600; font-size: 15px; transition: transform 160ms var(--ease-out), background 160ms var(--ease-out), opacity 160ms; }
+.lbl-btn.solid { background: var(--accent); color: var(--on-accent); }
+.lbl-btn.ghost { background: transparent; border-color: var(--line); }
+.lbl-btn:disabled { opacity: .4; cursor: default; }
+.lbl-btn:active:not(:disabled) { transform: scale(0.97); }
+.lbl-dots { display: flex; }
+.lbl-dot { position: relative; width: 30px; height: 44px; border: 0; padding: 0; background: transparent; }
+.lbl-dot::before { content: ""; position: absolute; left: 4px; right: 4px; top: 50%; height: 4px; margin-top: -2px; border-radius: 99px; background: var(--line); transition: background 240ms var(--ease-out); }
+.lbl-dot.done::before { background: var(--leaf); }
+.lbl-dot[aria-current="step"]::before { background: var(--accent); }
+@media (hover: hover) and (pointer: fine) {
+  .lbl-btn.ghost:hover:not(:disabled), .lbl-chip:hover:not([aria-pressed="true"]) { background: var(--hover); }
+  .lbl-btn.solid:hover:not(:disabled) { transform: translateY(-1px); }
+}
+@container lbl (max-width: 420px) { .lbl-btn { padding-inline: 12px; } .lbl-dot { width: 24px; } .lbl-stage { min-height: 0; } }
+@media (prefers-reduced-motion: reduce) { .g-eyes, .lbl-q { animation: none; } .lbl-spot, .lbl-chip, .lbl-btn { transition: none; } }
+
+/* editor (Editar contenido) */
+.lbl-ed { display: grid; gap: 8px; margin-top: 10px; }
