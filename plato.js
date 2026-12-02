@@ -145,6 +145,7 @@ export function mountPlate(root, zoneData) {
     if (controls.update(controls.autoRotate ? dt : undefined)) again = true;
     if (controls.autoRotate) again = true;
     renderer.render(scene, camera);
+    placeLabels();
     if (again) invalidate();
   }
   controls.addEventListener("change", invalidate);
@@ -224,7 +225,7 @@ export function mountPlate(root, zoneData) {
     if (selected === id) { if (chip) panel.focus({ preventScroll: true }); return; }
     selected = id; openedBy = chip || null;
     fillPanel(id);
-    panel.classList.add("open"); panel.removeAttribute("aria-hidden");
+    panel.classList.add("open"); panel.removeAttribute("aria-hidden"); stage.classList.add("has-sel");
     chips.forEach(c => c.setAttribute("aria-expanded", String(c.dataset.zone === id)));
     refreshTargets();
     const dir = new THREE.Vector3(z.center.x, 0, z.center.z), theta = dir.length() > 0.5 ? Math.atan2(dir.x, dir.z) : sph(camera.position, controls.target).theta;
@@ -235,7 +236,7 @@ export function mountPlate(root, zoneData) {
   function closeZone() {
     if (!selected) return;
     const back = openedBy; selected = null; openedBy = null;
-    panel.classList.remove("open");
+    panel.classList.remove("open"); stage.classList.remove("has-sel");
     chips.forEach(c => c.setAttribute("aria-expanded", "false"));
     refreshTargets();
     if (saved) flyTo(saved.t, saved.s, 0);
@@ -244,6 +245,25 @@ export function mountPlate(root, zoneData) {
   }
 
   chips.forEach(c => { c.disabled = false; c.addEventListener("click", () => (selected === c.dataset.zone ? closeZone() : openZone(c.dataset.zone, c))); });
+
+  /* ---- etiquetas sobre cada zona (como los rótulos de la infografía); siguen al objeto al girar ----
+     Son un atajo visual con el ratón o el dedo; para teclado y lectores de pantalla están los botones de debajo. */
+  const labels = Object.values(zones).filter(z => data.has(z.id)).map(z => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "plate-label"; b.tabIndex = -1; b.setAttribute("aria-hidden", "true");
+    b.textContent = data.get(z.id).name || data.get(z.id).title || "";
+    b.addEventListener("click", () => openZone(z.id, null));
+    stage.appendChild(b);
+    return { z, b, p: new THREE.Vector3() };
+  });
+  function placeLabels() {
+    for (const L of labels) {
+      L.p.set(L.z.center.x, L.z.top + L.z.cur.lift + 0.25, L.z.center.z).project(camera);
+      const off = L.p.z > 1 || Math.abs(L.p.x) > 1.05 || Math.abs(L.p.y) > 1.05;
+      L.b.classList.toggle("off", off);
+      if (!off) L.b.style.transform = `translate(${((L.p.x + 1) / 2 * W).toFixed(1)}px, ${((1 - L.p.y) / 2 * H).toFixed(1)}px) translate(-50%, -100%)`;
+    }
+  }
 
   /* ---- tamaño, visibilidad, primer fotograma ---- */
   const ro = new ResizeObserver(resize); ro.observe(stage);
@@ -271,6 +291,7 @@ export function mountPlate(root, zoneData) {
       });
     });
     envRT.dispose(); renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
+    labels.forEach(L => L.b.remove());
   }
   return { dispose };
 }
