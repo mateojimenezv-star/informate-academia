@@ -426,13 +426,21 @@
     toast("Archivo subido. Ya lo pueden abrir los pacientes con acceso.", 4000);
   }
 
-  /* El plato vive en Planificación nutricional: si quedó en Recursos (versión anterior), se mueve sin perder sus textos */
+  /* El plato vive en su sección «El plato de Harvard» dentro de Planificación nutricional.
+     Si quedó en Recursos o en la bienvenida (versiones anteriores), se mueve sin perder sus textos; la sección se crea si no existe. */
+  const PLATE_SECTION = "El plato de Harvard";
   async function movePlateToPlanning() {
     if (!isAdmin()) return false;
-    const plateItem = S.items.find(i => (i.blocks || []).some(b => b.t === "plate") && (S.sections.find(s => s.id === i.section_id) || {}).area === "recursos");
+    const plateItem = S.items.find(i => (i.blocks || []).some(b => b.t === "plate"));
     if (!plateItem) return false;
-    const dest = S.sections.filter(s => s.area === "planificacion" && s.patient_id === null).sort(byPos)[0];
-    if (!dest) return false;
+    const cur = S.sections.find(s => s.id === plateItem.section_id) || {};
+    if (cur.area === "planificacion" && cur.patient_id === null && cur.title === PLATE_SECTION) return false;
+    let dest = S.sections.find(s => s.area === "planificacion" && s.patient_id === null && s.title === PLATE_SECTION);
+    if (!dest) {
+      const gen = S.sections.filter(s => s.area === "planificacion" && s.patient_id === null);
+      dest = { id: uid(), area: "planificacion", patient_id: null, title: PLATE_SECTION, pos: gen.length, published: true };
+      S.sections.push(dest); touch("acad_sections", dest);
+    }
     const pos = Math.max(-1, ...itemsOf(dest.id).map(x => x.pos)) + 1;
     Object.assign(plateItem, { section_id: dest.id, pos });
     touch("acad_items", plateItem); await flush();

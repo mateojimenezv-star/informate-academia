@@ -36,11 +36,12 @@
     /* Planificación: la bienvenida es para todos y siempre va primero. */
     planificacion() {
       const s = section("planificacion", "Bienvenido a Infórmate Academia", 0, true);
-      return { sections: [s], items: [item(s, 0, "nota", "Tu documento de bienvenida", [
+      const h = section("planificacion", "El plato de Harvard", 1, true);
+      return { sections: [s, h], items: [item(s, 0, "nota", "Tu documento de bienvenida", [
         B("p", "Aquí encontrarás, semana a semana, tu planificación nutricional y tu lista de la compra."),
         B("p", "Cuando una semana esté lista aparecerá en esta página. Vuelve a entrar con tu cuenta cuando te avise y la tendrás aquí."),
         B("p", "Sustituye este texto por tu mensaje de bienvenida.")
-      ]), this.harvard(s, 1)] };
+      ]), this.harvard(h, 0)] };
     },
     /* Recursos: todo son recursos, en una sola lista. */
     recursos() {
