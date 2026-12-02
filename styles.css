@@ -275,3 +275,33 @@ h1.title .ed-input { font-size: inherit; font-weight: 600; line-height: 1.25; }
 @media (prefers-reduced-motion: reduce) {
   * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+/* ---------- lista de pacientes ---------- */
+.nav-item[hidden] { display: none; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.search { display: block; margin-bottom: 14px; }
+.search-input { width: 100%; min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); transition: border-color 160ms; }
+.search-input:focus { outline: none; border-color: var(--ink); }
+.pat-list { display: grid; }
+.pat { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 10px 12px; margin: 0 -12px; border-radius: 10px; text-decoration: none; transition: background 160ms var(--ease-out), transform 160ms var(--ease-out); }
+.pat[hidden] { display: none; }
+.pat:active { transform: scale(0.99); }
+.pat-avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--hover); display: grid; place-items: center; font-weight: 600; color: var(--ink-soft); }
+.pat-main { display: grid; min-width: 0; flex: 1; }
+.pat-name { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.pat-sub { font-size: 13px; color: var(--ink-soft); overflow-wrap: anywhere; }
+.pat-stat { display: grid; text-align: right; font-size: 13px; color: var(--ink-soft); }
+.pat-go { width: 16px; height: 16px; color: var(--ink-soft); transform: rotate(-90deg); }
+@media (hover: hover) and (pointer: fine) { .pat:hover { background: var(--bg); } }
+@media (max-width: 760px) { .pat { flex-wrap: wrap; } .pat-stat { text-align: left; width: 100%; padding-left: 54px; } }
+
+/* móvil: tres pestañas + botones caben sin solaparse */
+@media (max-width: 760px) {
+  .nav { grid-auto-columns: minmax(0, 1fr); }
+  .nav-item { min-width: 0; padding: 8px 4px; overflow-wrap: anywhere; hyphens: auto; }
+}
+@media (max-width: 430px) {
+  .brand { display: none; }
+  .nav-item { font-size: 12px; }
+  .side { gap: 4px; padding: 8px 8px; }
+}

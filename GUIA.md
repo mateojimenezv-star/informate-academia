@@ -17,8 +17,8 @@ GitHub Pages: repositorio → **Settings → Pages → Deploy from a branch → 
 ## 3. Uso
 - **Enlace para pacientes:** entra como administradora → *Editar contenido* → **Copiar enlace de registro**. Quien lo abra ve «Crear cuenta»; con su correo y contraseña ya puede entrar. Debe confirmar el correo si lo tienes activado en Supabase.
 - **Primera vez:** en cada página, *Editar contenido* → **Crear contenido inicial**.
-- **Preparar una semana:** elige al paciente arriba → **Añadir semana** (queda en *Borrador*) → rellénala → pulsa **Borrador** para pasarla a **Publicada**. El paciente la ve al volver a entrar con su cuenta.
-- **Contenido para todos:** la bienvenida y los Recursos (selector en *Contenido general*).
+- **Preparar la planificación de un paciente:** menú **Pacientes** (solo lo ves tú) → pulsa su nombre (hay buscador por nombre o correo) → **Añadir semana** (queda en *Borrador*) → *Editar contenido* y rellénala → pulsa **Borrador** para pasarla a **Publicada**. El paciente la ve al volver a entrar con su cuenta. En su ficha ves también cuántos documentos ha completado.
+- **Contenido para todos:** la bienvenida (en *Planificación nutricional*) y los *Recursos* son iguales para todos los pacientes. Lo de cada persona va solo en su ficha de *Pacientes*.
 - **Subir un PDF o Word:** entra en un documento (Recursos o Planificación) → *Editar contenido* → **Archivo (PDF o Word)** → **Subir PDF o Word**. El paciente lo ve como una tarjeta que se abre o descarga. Para cambiarlo, vuelve a subir otro; el anterior se borra.
 - **Borrar:** papelera → vuelve a pulsarla (*¿Eliminar?*). Se borra de la base de datos con todo lo que contiene.
 

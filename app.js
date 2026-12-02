@@ -17,9 +17,9 @@
   const DEMO_KEY = "academia-demo-v2";
 
   /* ---------- estado ---------- */
-  const S = { me: null, sections: [], items: [], progress: {}, settings: {}, patients: [], viewPatient: null };
+  const S = { me: null, sections: [], items: [], progress: {}, allProgress: {}, settings: {}, patients: [], viewPatient: null };
   let editing = false;
-  let route = { area: "planificacion", itemId: null };
+  let route = { area: "planificacion", itemId: null, patientId: null };
   let mm = null;
   const closed = new Set();
   const isAdmin = () => S.me && S.me.role === "admin";
@@ -48,7 +48,8 @@
       let d = null; try { d = JSON.parse(localStorage.getItem(DEMO_KEY)); } catch {}
       if (!d || !d.sections) d = window.academiaSeed.demo();
       S.sections = d.sections; S.items = d.items; S.progress = d.progress || {}; S.settings = d.settings || {};
-      S.patients = [{ id: "demo-paciente", full_name: "Paciente de ejemplo", email: "" }];
+      S.patients = [{ id: "demo-paciente", full_name: "Paciente de ejemplo", email: "paciente@ejemplo.com" }, { id: "demo-paciente-2", full_name: "Segunda paciente", email: "segunda@ejemplo.com" }];
+      S.allProgress = {};
     },
     persist() { try { localStorage.setItem(DEMO_KEY, JSON.stringify({ sections: S.sections, items: S.items, progress: S.progress, settings: S.settings })); } catch {} },
     async upsert() { this.persist(); },
@@ -70,6 +71,10 @@
       if (isAdmin()) {
         const p = await sb.from("profiles").select("id,email,full_name,role").eq("role", "patient").order("created_at");
         S.patients = p.data || [];
+        /* la nutricionista puede leer el progreso de todos (política "acad ver mi progreso") */
+        const all = await sb.from("acad_progress").select("*");
+        S.allProgress = {};
+        for (const r of all.data || []) (S.allProgress[r.user_id] ||= {})[r.item_id] = { done: r.done, checks: r.checks || {} };
       }
     },
     async upsert(table, rows) { const { error } = await sb.from(table).upsert(rows); if (error) throw error; },
@@ -108,19 +113,40 @@
   }
 
   /* ---------- consultas ---------- */
+  /* "pacientes" no es un área de datos: es la vista de la nutricionista sobre la planificación de una persona */
+  const inPatients = () => route.area === "pacientes";
+  const dArea = () => (inPatients() ? "planificacion" : route.area);
+  const base = () => (inPatients() && route.patientId ? "#/pacientes/" + route.patientId : "#/" + route.area);
+  const patientById = id => S.patients.find(p => p.id === id);
+  const patientName = p => (p ? p.full_name || p.email || "Paciente" : "Paciente");
   const secsFor = area => {
     let l = S.sections.filter(s => s.area === area);
-    if (area === "planificacion") l = isAdmin() ? l.filter(s => s.patient_id === null || s.patient_id === S.viewPatient) : l.filter(s => s.patient_id === null || s.patient_id === S.me.id);
+    if (area === "planificacion") {
+      if (!isAdmin()) l = l.filter(s => s.patient_id === null || s.patient_id === S.me.id);
+      else l = inPatients() ? l.filter(s => s.patient_id === S.viewPatient) : l.filter(s => s.patient_id === null);
+    }
     return l.sort((a, b) => ((a.patient_id === null ? 0 : 1) - (b.patient_id === null ? 0 : 1)) || byPos(a, b));
   };
   const itemsOf = sid => S.items.filter(i => i.section_id === sid).sort(byPos);
   const areaItems = area => secsFor(area).flatMap(s => itemsOf(s.id));
   const prog = id => S.progress[id] || { done: false, checks: {} };
+  /* progreso que se muestra: el propio, o el del paciente cuando la nutricionista mira su ficha (solo lectura) */
+  const P = id => (inPatients() ? ((S.allProgress[route.patientId] || {})[id] || { done: false, checks: {} }) : prog(id));
   const ensureProg = id => (S.progress[id] ||= { done: false, checks: {} });
   const findItem = id => { const item = S.items.find(i => i.id === id); if (!item) return null; const sec = S.sections.find(s => s.id === item.section_id); return sec ? { item, sec } : null; };
-  const stats = area => { const it = areaItems(area), d = it.filter(i => prog(i.id).done).length; return { done: d, total: it.length, pct: it.length ? d / it.length : 0 }; };
-  const area = () => AREAS[route.area];
+  const stats = area => {
+    let secs = secsFor(area);
+    if (inPatients()) secs = secs.filter(s => s.published);   /* lo que el paciente puede ver */
+    const it = secs.flatMap(s => itemsOf(s.id)), d = it.filter(i => P(i.id).done).length;
+    return { done: d, total: it.length, pct: it.length ? d / it.length : 0 };
+  };
+  const area = () => (inPatients() ? { title: patientName(patientById(route.patientId)), tag: "Paciente", intro: (patientById(route.patientId) || {}).email || "" } : AREAS[route.area]);
   const intro = a => (S.settings["intro:" + a] ?? AREAS[a].intro);
+  const copyRegLink = async () => {
+    const link = location.origin + location.pathname.replace(/index\.html$/, "") + "?registro";
+    let ok = true; try { await navigator.clipboard.writeText(link); } catch { ok = false; }
+    toast(ok ? "Enlace de registro copiado. Envíaselo a quien quieras." : "Enlace de registro: " + link, ok ? 4000 : 12000);
+  };
 
   /* ---------- iconos y piezas ---------- */
   const I = {
@@ -138,31 +164,31 @@
 
   /* ---------- vista: lista ---------- */
   function renderList() {
-    const a = area(), s = stats(route.area), pct = Math.round(s.pct * 100), secs = secsFor(route.area);
+    const a = area(), s = stats(dArea()), pct = Math.round(s.pct * 100), secs = secsFor(dArea());
     const flat = route.area === "recursos" && secs.length === 1 && !editing;
+    const ro = inPatients();   /* ficha de paciente: el progreso es suyo y solo se lee */
     const secHtml = secs.map((sec, si) => {
-      const items = itemsOf(sec.id), done = items.filter(i => prog(i.id).done).length;
+      const items = itemsOf(sec.id), done = items.filter(i => P(i.id).done).length;
       const allSecs = secs.filter(x => x.patient_id === sec.patient_id);
       const ix = allSecs.indexOf(sec);
-      const forAll = route.area === "planificacion" && sec.patient_id === null && S.viewPatient;
       const head = editing
         ? `<div class="sec-head"><h2 class="sec-title" style="flex:1"><input class="ed-input" data-f="sec-title" data-sid="${sec.id}" value="${esc(sec.title)}" aria-label="Nombre de la sección"></h2>
             <button class="mini ${sec.published ? "on" : ""}" data-act="sec-pub" data-sid="${sec.id}" aria-pressed="${!!sec.published}" title="Los pacientes solo ven las secciones publicadas">${sec.published ? "Publicada" : "Borrador"}</button>
             <button class="mini" data-act="sec-up" data-sid="${sec.id}" aria-label="Subir sección" ${ix === 0 ? "disabled" : ""}>${ico("up")}</button>
             <button class="mini" data-act="sec-down" data-sid="${sec.id}" aria-label="Bajar sección" ${ix === allSecs.length - 1 ? "disabled" : ""}>${ico("down")}</button>
-            ${delBtn("sec-del", `data-sid="${sec.id}"`, "Eliminar sección")}</div>${forAll ? `<p class="small pill all" style="display:inline-block;margin-bottom:6px">Visible para todos los pacientes</p>` : ""}`
+            ${delBtn("sec-del", `data-sid="${sec.id}"`, "Eliminar sección")}</div>`
         : `<h2 class="sec-head"><button class="sec-toggle" type="button" data-act="sec-toggle" data-sid="${sec.id}" aria-expanded="${!closed.has(sec.id)}" aria-controls="body-${sec.id}"><span class="sec-title">${esc(sec.title)}</span><span class="sec-count">${done}/${items.length}</span>${!sec.published && isAdmin() ? `<span class="pill draft">Borrador</span>` : ""}${ico("down", "chev")}</button></h2>`;
       const rows = items.map((it, ii) => editing
         ? `<div class="ed-item"><div class="ed-bar">
-            ${route.area === "planificacion" ? `<select class="ed-select" data-f="item-type" data-iid="${it.id}" aria-label="Tipo">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${it.type === k ? "selected" : ""}>${v}</option>`).join("")}</select>` : ""}
+            ${dArea() === "planificacion" ? `<select class="ed-select" data-f="item-type" data-iid="${it.id}" aria-label="Tipo">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${it.type === k ? "selected" : ""}>${v}</option>`).join("")}</select>` : ""}
             <input class="ed-input" style="flex:1;min-width:140px;width:auto" data-f="item-title" data-iid="${it.id}" value="${esc(it.title)}" aria-label="Título del documento"></div>
-            <div class="ed-bar"><a class="mini" href="#/${route.area}/${it.id}" aria-label="Editar el contenido de ${esc(it.title)}">${ico("nota")}</a>
+            <div class="ed-bar"><a class="mini" href="${base()}/${it.id}" aria-label="Editar el contenido de ${esc(it.title)}">${ico("nota")}</a>
             <button class="mini" data-act="item-up" data-iid="${it.id}" aria-label="Subir" ${ii === 0 ? "disabled" : ""}>${ico("up")}</button>
             <button class="mini" data-act="item-down" data-iid="${it.id}" aria-label="Bajar" ${ii === items.length - 1 ? "disabled" : ""}>${ico("down")}</button>
             ${delBtn("item-del", `data-iid="${it.id}"`, "Eliminar documento")}</div></div>`
-        : `<div class="item ${prog(it.id).done ? "done" : ""}">
-            <button class="check" data-act="toggle-item" data-iid="${it.id}" aria-pressed="${!!prog(it.id).done}" aria-label="Marcar «${esc(it.title)}» como completado"><span class="circle">${ico("check")}</span></button>
-            <a class="item-link" href="#/${route.area}/${it.id}"><span class="item-ico">${ico(it.type)}</span><span class="item-title">${esc(it.title)}</span></a></div>`).join("");
+        : `<div class="item ${P(it.id).done ? "done" : ""}">
+            <button class="check" data-act="toggle-item" data-iid="${it.id}" aria-pressed="${!!P(it.id).done}" ${ro ? "disabled" : ""} aria-label="${ro ? "Estado de" : "Marcar"} «${esc(it.title)}»${ro ? ": " + (P(it.id).done ? "completado por el paciente" : "pendiente") : " como completado"}"><span class="circle">${ico("check")}</span></button>
+            <a class="item-link" href="${base()}/${it.id}"><span class="item-ico">${ico(it.type)}</span><span class="item-title">${esc(it.title)}</span></a></div>`).join("");
       const add = editing ? `<button class="ed-add" data-act="item-add" data-sid="${sec.id}">${ico("plus")} Añadir documento</button>` : "";
       const isClosed = closed.has(sec.id) && !editing && !flat;
       return `<section class="sec${isClosed ? " closed" : ""}">${flat ? "" : head}<div class="sec-body" id="body-${sec.id}" ${isClosed ? "hidden" : ""}>${rows}${add}</div></section>`;
@@ -170,17 +196,20 @@
 
     /* avisos y acciones de administración */
     let notes = "";
-    const hasGeneral = S.sections.some(x => x.area === route.area && x.patient_id === null);
-    if (isAdmin() && !hasGeneral) notes += `<p class="empty">Aún no hay contenido inicial en esta página.</p><button class="ed-add" data-act="seed" style="margin-bottom:24px">${ico("plus")} Crear contenido inicial</button>`;
+    const hasGeneral = S.sections.some(x => x.area === dArea() && x.patient_id === null);
+    if (isAdmin() && !ro && !hasGeneral) notes += `<p class="empty">Aún no hay contenido inicial en esta página.</p><button class="ed-add" data-act="seed" style="margin-bottom:24px">${ico("plus")} Crear contenido inicial</button>`;
     if (!isAdmin() && route.area === "planificacion" && !secs.some(x => x.patient_id !== null)) notes += `<p class="empty">Tu planificación aparecerá aquí en cuanto esté lista. Vuelve a entrar con tu cuenta cuando te avise.</p>`;
     if (!isAdmin() && !secs.length && route.area === "recursos") notes += `<p class="empty">Todavía no hay recursos publicados.</p>`;
-    if (isAdmin() && route.area === "planificacion" && !S.viewPatient && !editing) notes += `<p class="empty">Estás viendo el contenido general. Elige un paciente arriba para ver y preparar sus semanas.</p>`;
-    const adds = editing ? `<div class="sec-actions">
-        ${route.area === "planificacion" && S.viewPatient ? `<button class="ed-add" data-act="week-add">${ico("plus")} Añadir semana</button>` : ""}
-        <button class="ed-add" data-act="sec-add">${ico("plus")} Añadir sección${route.area === "recursos" ? " (opcional)" : ""}</button></div>` : "";
+    if (isAdmin() && route.area === "planificacion" && !editing) notes += `<p class="empty">Esto lo ven todos los pacientes. La planificación de cada persona se prepara en Pacientes.</p>`;
+    if (ro && !secs.length) notes += `<p class="empty">Todavía no hay ninguna semana para esta persona. Pulsa «Añadir semana» para preparar la primera.</p>`;
+    const adds = ro
+      ? `<div class="sec-actions"><button class="ed-add" data-act="week-add">${ico("plus")} Añadir semana</button>${editing ? `<button class="ed-add" data-act="sec-add">${ico("plus")} Añadir sección</button>` : ""}</div>`
+      : editing ? `<div class="sec-actions"><button class="ed-add" data-act="sec-add">${ico("plus")} Añadir sección${route.area === "recursos" ? " (opcional)" : ""}</button></div>` : "";
 
     const title = words(a.title);
-    const about = editing && isAdmin() ? `<textarea class="ed-text" data-f="area-intro" aria-label="Descripción de la página">${esc(intro(route.area))}</textarea>` : `<p>${esc(intro(route.area))}</p>`;
+    const about = ro
+      ? `<p>${esc(a.intro)}</p><p>${s.done} de ${s.total} documentos publicados completados por esta persona.</p>${secs.some(x => !x.published) ? `<p>Las semanas en borrador no las ve todavía.</p>` : ""}`
+      : editing && isAdmin() ? `<textarea class="ed-text" data-f="area-intro" aria-label="Descripción de la página">${esc(intro(route.area))}</textarea>` : `<p>${esc(intro(route.area))}</p>`;
     return `<div class="page">
       <div class="col-main">
         <h1 class="title">${title}</h1>
@@ -192,9 +221,37 @@
     </div>`;
   }
 
+  /* ---------- vista: lista de pacientes (solo nutricionista) ---------- */
+  function renderPatients() {
+    const rows = S.patients.map(p => {
+      const secs = S.sections.filter(s => s.area === "planificacion" && s.patient_id === p.id);
+      const pub = secs.filter(s => s.published), draft = secs.length - pub.length;
+      const items = pub.flatMap(s => itemsOf(s.id)), done = items.filter(i => ((S.allProgress[p.id] || {})[i.id] || {}).done).length;
+      const name = patientName(p), q = (name + " " + (p.email || "")).toLowerCase();
+      const stat = secs.length ? `${pub.length} ${pub.length === 1 ? "semana publicada" : "semanas publicadas"}${draft ? ` · ${draft} en borrador` : ""}` : "Sin semanas todavía";
+      return `<a class="pat" href="#/pacientes/${p.id}" data-q="${esc(q)}">
+        <span class="pat-avatar" aria-hidden="true">${esc(name.trim().charAt(0).toUpperCase() || "?")}</span>
+        <span class="pat-main"><span class="pat-name">${esc(name)}</span><span class="pat-sub">${esc(p.email || "")}</span></span>
+        <span class="pat-stat"><span>${stat}</span>${items.length ? `<span>${done}/${items.length} completados</span>` : ""}</span>
+        ${ico("down", "pat-go")}</a>`;
+    }).join("");
+    return `<div class="page">
+      <div class="col-main">
+        <h1 class="title">${words("Pacientes")}</h1>
+        ${S.patients.length ? `<label class="search"><span class="sr">Buscar paciente por nombre o correo</span><input type="search" class="search-input" data-f="pat-filter" placeholder="Buscar por nombre o correo" autocomplete="off"></label>
+        <p class="progress-label"><span class="pat-count">${S.patients.length}</span> ${S.patients.length === 1 ? "paciente" : "pacientes"}</p>
+        <div class="pat-list" role="list">${rows}</div>
+        <p class="empty pat-none" hidden>Ningún paciente coincide con la búsqueda.</p>`
+        : `<p class="empty">Todavía no hay pacientes. Cuando alguien cree su cuenta con tu enlace de registro, aparecerá aquí.</p><button class="ed-add" data-act="copy-link">${ico("plus")} Copiar enlace de registro</button>`}
+      </div>
+      <aside class="aside">${cover()}<div class="about"><h3>Acerca de</h3><span class="tag">Solo para ti</span><p>Aquí entregas la planificación nutricional de cada persona. Entra en un paciente, añade su semana y publícala cuando esté lista.</p></div></aside>
+    </div>`;
+  }
+
   /* ---------- vista: documento ---------- */
   function renderDoc({ item, sec }) {
-    const chk = prog(item.id).checks;
+    const ro = inPatients();
+    const chk = P(item.id).checks;
     const blocks = editing
       ? item.blocks.map((b, i) => `<div class="ed-row">
           <div class="ed-ctl"><select class="ed-select" data-f="blk-type" data-bi="${i}" aria-label="Tipo de bloque">${Object.entries(BTYPES).map(([k, v]) => `<option value="${k}" ${b.t === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
@@ -217,7 +274,7 @@
               <span class="file-body"><span class="file-title">${esc(b.text || b.name)}</span><span class="file-meta">${fmtSize(b.size || 0)} · ${DEMO ? "Disponible con la base de datos conectada" : "Abrir o descargar"}</span></span>
               ${ico("down", "file-dl")}</button>`;
           }
-          if (b.t === "check") { const on = !!chk[bk(b, i)]; return `<div class="blk-check ${on ? "on" : ""}"><button class="check" data-act="toggle-block" data-bi="${i}" aria-pressed="${on}" aria-label="Marcar «${esc(b.text)}»"><span class="circle">${ico("check")}</span></button><span class="txt">${esc(b.text)}</span></div>`; }
+          if (b.t === "check") { const on = !!chk[bk(b, i)]; return `<div class="blk-check ${on ? "on" : ""}"><button class="check" data-act="toggle-block" data-bi="${i}" aria-pressed="${on}" ${ro ? "disabled" : ""} aria-label="Marcar «${esc(b.text)}»"><span class="circle">${ico("check")}</span></button><span class="txt">${esc(b.text)}</span></div>`; }
           return `<p class="blk-p">${esc(b.text)}</p>`;
         }).join("");
     const title = editing ? `<input class="ed-input" data-f="item-title" data-iid="${item.id}" value="${esc(item.title)}" aria-label="Título">` : words(item.title);
@@ -227,31 +284,29 @@
       <h1 class="title">${title}</h1>
       <div class="body">${blocks}</div>
       <div class="doc-actions">
-        <button class="btn-line ${prog(item.id).done ? "on" : ""}" data-act="doc-done">${ico("check")} ${prog(item.id).done ? "Completado" : "Marcar como completado"}</button>
-        ${checks.length && !editing ? `<button class="btn-line" data-act="uncheck-all">Vaciar la cesta</button>` : ""}
+        ${ro
+          ? `<p class="file-meta">${P(item.id).done ? "Completado por el paciente" : "El paciente aún no lo ha marcado como completado"}</p>`
+          : `<button class="btn-line ${prog(item.id).done ? "on" : ""}" data-act="doc-done">${ico("check")} ${prog(item.id).done ? "Completado" : "Marcar como completado"}</button>
+        ${checks.length && !editing ? `<button class="btn-line" data-act="uncheck-all">Vaciar la cesta</button>` : ""}`}
       </div></article>`;
   }
 
   /* ---------- render y movimiento ---------- */
-  function renderPick() {
-    const wrap = $("#pick-wrap"), show = isAdmin() && route.area === "planificacion";
-    wrap.hidden = !show; if (!show) return;
-    $("#pick").innerHTML = `<option value="">Contenido general (todos)</option>` + S.patients.map(p => `<option value="${p.id}" ${p.id === S.viewPatient ? "selected" : ""}>${esc(p.full_name && p.email ? `${p.full_name} · ${p.email}` : p.full_name || p.email || "Paciente")}</option>`).join("");
-  }
-
   function render(animate = true, focusSel = null) {
     if (mm) { mm.revert(); mm = null; }
+    if (inPatients() && !isAdmin()) { location.hash = "#/planificacion"; return; }
+    if (inPatients() && route.patientId && !patientById(route.patientId)) { location.hash = "#/pacientes"; return; }
     const f = route.itemId ? findItem(route.itemId) : null;
-    if (route.itemId && !f) { location.hash = "#/" + route.area; return; }
-    $("#view").innerHTML = f ? renderDoc(f) : renderList();
+    if (route.itemId && (!f || (inPatients() && f.sec.patient_id !== route.patientId))) { location.hash = base(); return; }
+    const patientList = inPatients() && !route.patientId;
+    $("#view").innerHTML = patientList ? renderPatients() : f ? renderDoc(f) : renderList();
     $$(".nav-item").forEach(n => n.dataset.nav === route.area ? n.setAttribute("aria-current", "page") : n.removeAttribute("aria-current"));
-    $("#btn-back").hidden = !route.itemId;
-    $("#btn-continue").hidden = editing;
+    $("#btn-back").hidden = !(route.itemId || (inPatients() && route.patientId));
+    $("#btn-continue").hidden = editing || inPatients();
     $("#edit-pill").hidden = !editing;
-    renderPick();
-    document.title = (f ? f.item.title + " · " : "") + area().title + " · Infórmate Academia";
+    document.title = (patientList ? "Pacientes" : (f ? f.item.title + " · " : "") + area().title) + " · Infórmate Academia";
     moveInk();
-    if (animate) motion(!!f);
+    if (animate) motion(!!f, patientList);
     if (focusSel) { const el = focusSel.startsWith("LAST:") ? $$(focusSel.slice(5)).pop() : $(focusSel); if (el) el.focus(); }
   }
 
@@ -263,18 +318,22 @@
     else ink.style.transform = `translateY(${y}px)`;
   }
 
-  function motion(isDoc) {
+  function motion(isDoc, isPatients = false) {
     if (!hasGsap) return;
     mm = gsap.matchMedia();
     mm.add("(prefers-reduced-motion: no-preference)", () => {
       const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
       tl.from(".title .w", { yPercent: 70, autoAlpha: 0, duration: .6, stagger: .04 });
-      if (!isDoc) {
+      if (isPatients) {
+        tl.from(".pat", { y: 10, autoAlpha: 0, duration: .4, stagger: { each: .04, amount: .4 } }, "-=.3")
+          .from(".aside", { y: 20, autoAlpha: 0, duration: .6 }, .15)
+          .from(".cover img", { scale: 1.14, duration: 1.2 }, .15);
+      } else if (!isDoc) {
         tl.from(".progress i", { scaleX: 0, duration: .9, ease: "power2.inOut" }, "-=.35")
           .from(".sec", { y: 12, autoAlpha: 0, duration: .45, stagger: .07 }, "-=.7")
           .from(".aside", { y: 20, autoAlpha: 0, duration: .6 }, .15)
           .from(".cover img", { scale: 1.14, duration: 1.2 }, .15);
-        const n = $(".progress-label .n"), o = { v: 0 }, tot = stats(route.area).done;
+        const n = $(".progress-label .n"), o = { v: 0 }, tot = stats(dArea()).done;
         if (n && tot) gsap.to(o, { v: tot, duration: .9, ease: "power2.out", onUpdate: () => (n.textContent = Math.round(o.v)) });
         if (window.ScrollTrigger) gsap.fromTo(".cover img", { scale: 1 }, { scale: 1.08, ease: "none", scrollTrigger: { trigger: "#view", start: "top top", end: "bottom bottom", scrub: .6 } });
       } else {
@@ -285,7 +344,7 @@
   }
 
   function setProgress() {
-    const s = stats(route.area), bar = $(".progress i"), pct = Math.round(s.pct * 100);
+    const s = stats(dArea()), bar = $(".progress i"), pct = Math.round(s.pct * 100);
     if (!bar) return;
     $(".progress").setAttribute("aria-valuenow", pct);
     $(".progress-label .n").textContent = s.done; $(".progress-label .p").textContent = pct;
@@ -353,18 +412,20 @@
       d.sections.forEach(x => touch("acad_sections", x)); d.items.forEach(x => touch("acad_items", x)); await flush(); render(false); toast("Contenido inicial creado");
     }); },
     "sec-add"() { run(async () => {
-      const patient = route.area === "planificacion" ? S.viewPatient : null;
-      const sec = { id: uid(), area: route.area, patient_id: patient, title: "Nueva sección", pos: S.sections.filter(s => s.area === route.area && s.patient_id === patient).length, published: patient === null };
+      const patient = inPatients() ? S.viewPatient : null;
+      const sec = { id: uid(), area: dArea(), patient_id: patient, title: "Nueva sección", pos: S.sections.filter(s => s.area === dArea() && s.patient_id === patient).length, published: patient === null };
       S.sections.push(sec); touch("acad_sections", sec); await flush(); render(false, "LAST:[data-f=sec-title]");
     }); },
     "week-add"() { run(async () => {
+      if (!S.viewPatient) return;
       const mine = S.sections.filter(s => s.area === "planificacion" && s.patient_id === S.viewPatient);
       const n = Math.max(0, ...mine.map(s => +((/^Semana (\d+)/.exec(s.title) || [])[1] || 0))) + 1;
       const w = window.academiaSeed.week(n, S.viewPatient); w.sections[0].pos = mine.length;
       S.sections.push(...w.sections); S.items.push(...w.items);
       w.sections.forEach(x => touch("acad_sections", x)); w.items.forEach(x => touch("acad_items", x)); await flush(); render(false);
-      toast(`Semana ${n} creada en borrador. Publícala cuando esté lista.`, 4500);
+      toast(`Semana ${n} creada en borrador. Edítala y pulsa «Borrador» para publicarla.`, 5000);
     }); },
+    "copy-link"() { copyRegLink(); },
     "sec-pub"(el) { const s = S.sections.find(x => x.id === el.dataset.sid); s.published = !s.published; touch("acad_sections", s); flush(); render(false); toast(s.published ? "Publicada: el paciente ya la ve" : "En borrador: el paciente no la ve"); },
     "sec-del"(el) { run(async () => {
       const id = el.dataset.sid; S.sections = S.sections.filter(x => x.id !== id); S.items = S.items.filter(x => x.section_id !== id);
@@ -375,7 +436,7 @@
     "sec-down"(el) { const s = S.sections.find(x => x.id === el.dataset.sid), l = sibs(s); move(l, l.indexOf(s), 1); renumber(l, "acad_sections"); flush(); render(false); },
     "item-add"(el) { run(async () => {
       const sec = S.sections.find(x => x.id === el.dataset.sid), id = uid();
-      const it = { id, section_id: sec.id, pos: itemsOf(sec.id).length, type: route.area === "planificacion" ? "nota" : "recurso", title: "Nuevo documento", blocks: [window.academiaSeed.block("p", "")] };
+      const it = { id, section_id: sec.id, pos: itemsOf(sec.id).length, type: dArea() === "planificacion" ? "nota" : "recurso", title: "Nuevo documento", blocks: [window.academiaSeed.block("p", "")] };
       S.items.push(it); touch("acad_items", it); await flush(); render(false, `[data-iid="${id}"][data-f=item-title]`);
     }); },
     "item-del"(el) { run(async () => {
@@ -412,6 +473,12 @@
 
   $("#view").addEventListener("input", e => {
     const el = e.target, f = el.dataset.f; if (!f || !isAdmin()) return;
+    if (f === "pat-filter") {
+      const q = el.value.trim().toLowerCase(); let n = 0;
+      $$(".pat").forEach(r => { const hit = !q || r.dataset.q.includes(q); r.hidden = !hit; if (hit) n++; });
+      $(".pat-none").hidden = n > 0; $(".pat-count").textContent = n;
+      return;
+    }
     if (f === "area-intro") { S.settings["intro:" + route.area] = el.value; touch("acad_settings", { key: "intro:" + route.area, value: el.value }); return; }
     if (f === "sec-title") { const s = S.sections.find(x => x.id === el.dataset.sid); s.title = el.value; touch("acad_sections", s); }
     else if (f === "item-title") { const it = S.items.find(x => x.id === el.dataset.iid); it.title = el.value; touch("acad_items", it); }
@@ -425,8 +492,7 @@
   });
 
   /* ---------- barra superior y lateral ---------- */
-  $("#btn-back").addEventListener("click", () => { location.hash = "#/" + route.area; });
-  $("#pick").addEventListener("change", e => { S.viewPatient = e.target.value || null; try { sessionStorage.setItem("academia-paciente", S.viewPatient || ""); } catch {} render(true); });
+  $("#btn-back").addEventListener("click", () => { location.hash = route.itemId ? base() : "#/pacientes"; });
   $("#btn-continue").addEventListener("click", () => {
     const items = areaItems(route.area); let next;
     if (route.itemId) { const i = items.findIndex(x => x.id === route.itemId); next = items[i + 1] || items.find(x => !prog(x.id).done); } else next = items.find(x => !prog(x.id).done);
@@ -441,11 +507,7 @@
     render(false);
     toast(editing ? "Modo edición activado" : "Cambios guardados");
   });
-  $("#btn-invite").addEventListener("click", async () => {
-    const link = location.origin + location.pathname.replace(/index\.html$/, "") + "?registro";
-    let ok = true; try { await navigator.clipboard.writeText(link); } catch { ok = false; }
-    toast(ok ? "Enlace de registro copiado. Envíaselo a quien quieras." : "Enlace de registro: " + link, ok ? 4000 : 12000);
-  });
+  $("#btn-invite").addEventListener("click", copyRegLink);
   $("#btn-delete-account").addEventListener("click", async e => {
     const b = e.currentTarget;
     if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Pulsa otra vez: se borra todo"; setTimeout(() => { delete b.dataset.armed; b.textContent = "Eliminar mi cuenta"; }, 4000); return; }
@@ -469,10 +531,10 @@
 
   /* ---------- rutas ---------- */
   function parse() {
-    const [, a, id] = (location.hash || "").match(/^#\/(planificacion|recursos)(?:\/([\w-]+))?/) || [];
-    route = { area: a || "planificacion", itemId: id || null };
+    const [, a, x, y] = (location.hash || "").match(/^#\/(planificacion|recursos|pacientes)(?:\/([\w-]+))?(?:\/([\w-]+))?/) || [];
+    route = a === "pacientes" ? { area: a, patientId: x || null, itemId: y || null } : { area: a || "planificacion", patientId: null, itemId: x || null };
     if (!a) history.replaceState(null, "", "#/planificacion");
-    if (route.itemId && isAdmin() && route.area === "planificacion") { const f = findItem(route.itemId); if (f && f.sec.patient_id) S.viewPatient = f.sec.patient_id; }
+    S.viewPatient = inPatients() ? route.patientId : null;
     render(true); window.scrollTo(0, 0); $("#view").focus({ preventScroll: true });
   }
   window.addEventListener("hashchange", () => { if (document.body.dataset.state === "app") { flush(); parse(); } });
@@ -542,7 +604,7 @@
     $("#account-name").textContent = DEMO ? "Modo demostración: los datos solo se guardan en este navegador" : S.me.name;
     $("#btn-logout").hidden = DEMO;
     $("#btn-delete-account").hidden = DEMO || isAdmin();
-    if (isAdmin()) { let v = ""; try { v = sessionStorage.getItem("academia-paciente") || ""; } catch {} S.viewPatient = S.patients.some(p => p.id === v) ? v : null; }
+    $$(".admin-nav").forEach(n => (n.hidden = !isAdmin()));
     parse();
   }
 
