@@ -238,6 +238,8 @@
     if (isAdmin() && !ro && !hasGeneral) notes += `<p class="empty">Aún no hay contenido inicial en esta página.</p><button class="ed-add" data-act="seed" style="margin-bottom:24px">${ico("plus")} Crear contenido inicial</button>`;
     if (!isAdmin() && route.area === "planificacion" && !secs.some(x => x.patient_id !== null)) notes += `<p class="empty">Tu planificación aparecerá aquí en cuanto esté lista. Vuelve a entrar con tu cuenta cuando te avise.</p>`;
     if (!isAdmin() && !secs.length && route.area === "recursos") notes += `<p class="empty">Todavía no hay recursos publicados.</p>`;
+    /* webs que ya tenían contenido: el plato de Harvard no se crea solo; un botón lo añade sin entrar en modo edición */
+    if (isAdmin() && route.area === "recursos" && !editing && secs.length && !S.items.some(i => (i.blocks || []).some(b => b.t === "plate"))) notes += `<button class="ed-add" data-act="plate-add" data-sid="${secs[0].id}" style="margin-bottom:24px">${ico("plato")} Añadir el plato de Harvard 3D</button>`;
     if (isAdmin() && route.area === "planificacion" && !editing) notes += `<p class="empty">Esto lo ven todos los pacientes. La planificación de cada persona se prepara en Pacientes.</p>`;
     if (ro && !secs.length) notes += `<p class="empty">Todavía no hay ninguna semana para esta persona. Pulsa «Añadir semana» para preparar la primera.</p>`;
     const adds = ro
