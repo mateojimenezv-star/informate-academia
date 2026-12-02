@@ -10,5 +10,4 @@ window.APP_CONFIG = {
   LEDE: "Tu plan semanal, tus recetas y tus guías, siempre a mano y también sin conexión.",
   NUTRI_NAME: "Mateo",
   NUTRI_BIO: "Nutricionista y dietista. Te explico el porqué de cada recomendación, con evidencia y sin promesas milagro.",
-  INSTAGRAM: "@informate.nutrición",
 };

@@ -24,7 +24,7 @@
   const closed = new Set();
   const isAdmin = () => S.me && S.me.role === "admin";
   const AREAS = {
-    planificacion: { title: "Planificación nutricional", tag: "Plan personalizado", intro: "Tu plan semana a semana y tu lista de la compra. Cada semana aparecerá aquí cuando esté lista." },
+    planificacion: { title: "Planificación nutricional", tag: "Plan personalizado", intro: "El objetivo es maximizar tu salud. Para que entiendas qué cosas son más saludables en comparación con otras y por qué." },
     recursos: { title: "Recursos", tag: "Biblioteca", intro: "Material de apoyo para entender cómo comer mejor, con evidencia y sin promesas milagro." }
   };
   const TYPES = { plan: "Plan", compra: "Lista de compra", nota: "Documento" };

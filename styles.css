@@ -371,3 +371,12 @@ h1.title .ed-input { font-size: inherit; font-weight: 600; line-height: 1.25; }
 .plate-label.off, .plate-stage.has-sel .plate-label { opacity: 0; pointer-events: none; }
 @media (hover: hover) and (pointer: fine) { .plate-label:hover { background: var(--panel); } }
 @media (max-width: 760px) { .plate-label { font-size: 11px; padding: 4px 8px; } }
+
+/* ---------- texto justificado ---------- */
+.blk-p, .blk-li, .blk-check .txt, .about p, .empty, .lede, .crumb, .progress-label, .consent span,
+.file-title, .file-meta, .pat-sub, .auth-msg, .doc-actions p, .about .tag + p {
+  text-align: justify;
+  text-justify: inter-word;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+}
