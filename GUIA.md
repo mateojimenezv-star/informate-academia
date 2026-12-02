@@ -6,6 +6,7 @@ Una sola web (esta carpeta) + tu proyecto de Supabase. Cada persona crea su cuen
 1. Supabase → **SQL Editor → New query**.
 2. Si es un proyecto nuevo, pega y ejecuta primero `supabase/schema.sql` (crea perfiles y permisos).
 3. Pega y ejecuta `supabase/academia.sql` (crea el contenido por semanas y abre el registro por enlace). Se puede ejecutar más de una vez.
+3b. Pega y ejecuta `supabase/academia-archivos.sql` (crea el depósito privado para PDF y Word, de hasta 20 MB).
 4. En **Authentication → URL Configuration** pon como *Site URL* la dirección de la web y añade `https://TU-USUARIO.github.io/informate-academia/**` en *Redirect URLs*.
 5. Hazte administradora, con tu correo (después de crear tu cuenta en la web):
    `update public.profiles set role = 'admin' where email = 'TU_CORREO';`
@@ -18,6 +19,7 @@ GitHub Pages: repositorio → **Settings → Pages → Deploy from a branch → 
 - **Primera vez:** en cada página, *Editar contenido* → **Crear contenido inicial**.
 - **Preparar una semana:** elige al paciente arriba → **Añadir semana** (queda en *Borrador*) → rellénala → pulsa **Borrador** para pasarla a **Publicada**. El paciente la ve al volver a entrar con su cuenta.
 - **Contenido para todos:** la bienvenida y los Recursos (selector en *Contenido general*).
+- **Subir un PDF o Word:** entra en un documento (Recursos o Planificación) → *Editar contenido* → **Archivo (PDF o Word)** → **Subir PDF o Word**. El paciente lo ve como una tarjeta que se abre o descarga. Para cambiarlo, vuelve a subir otro; el anterior se borra.
 - **Borrar:** papelera → vuelve a pulsarla (*¿Eliminar?*). Se borra de la base de datos con todo lo que contiene.
 
 ## Probar sin base de datos

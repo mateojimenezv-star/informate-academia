@@ -222,6 +222,17 @@ h1.title .ed-input { font-size: inherit; font-weight: 600; line-height: 1.25; }
 .ed-meta { display: grid; gap: 8px; }
 .ed-item { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; margin-bottom: 6px; }
 .sec-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.file-edit { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.file-edit .ed-add { cursor: pointer; }
+.file-meta { font-size: 13px; color: var(--ink-soft); }
+.file-card { display: flex; align-items: center; gap: 14px; width: 100%; margin: 6px 0 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); text-align: left; transition: background 160ms var(--ease-out), transform 160ms var(--ease-out); }
+.file-card:active { transform: scale(0.99); }
+.file-card:disabled { opacity: .7; cursor: default; }
+.file-tag { flex: none; min-width: 52px; height: 44px; border-radius: 10px; background: var(--accent); color: var(--on-accent); font-size: 12px; font-weight: 700; display: grid; place-items: center; letter-spacing: .02em; }
+.file-body { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.file-title { font-weight: 600; overflow-wrap: anywhere; }
+.file-dl { width: 18px; height: 18px; color: var(--ink-soft); }
+@media (hover: hover) and (pointer: fine) { .file-card:not(:disabled):hover { background: var(--bg); } }
 
 .toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 16px); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px; opacity: 0; pointer-events: none; transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); z-index: 70; max-width: calc(100vw - 32px); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }

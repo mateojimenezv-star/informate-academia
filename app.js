@@ -28,7 +28,11 @@
     recursos: { title: "Recursos", tag: "Biblioteca", intro: "Material de apoyo para entender cómo comer mejor, con evidencia y sin promesas milagro." }
   };
   const TYPES = { plan: "Plan", compra: "Lista de compra", nota: "Documento" };
-  const BTYPES = { h: "Subtítulo", p: "Párrafo", li: "Viñeta", check: "Casilla" };
+  const BTYPES = { h: "Subtítulo", p: "Párrafo", li: "Viñeta", check: "Casilla", file: "Archivo (PDF o Word)" };
+  const MAX_FILE = 20 * 1024 * 1024;
+  const fmtSize = n => (n >= 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(n / 1024)) + " KB");
+  const fileKind = (mime, name = "") => /pdf/i.test(mime) || /\.pdf$/i.test(name) ? "PDF" : "Word";
+  const FILE_OK = /\.(pdf|docx?)$/i;
   const byPos = (a, b) => a.pos - b.pos;
   const bk = (b, i) => b.id || "i" + i;
 
@@ -194,7 +198,11 @@
     const blocks = editing
       ? item.blocks.map((b, i) => `<div class="ed-row">
           <div class="ed-ctl"><select class="ed-select" data-f="blk-type" data-bi="${i}" aria-label="Tipo de bloque">${Object.entries(BTYPES).map(([k, v]) => `<option value="${k}" ${b.t === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
-          <div class="ed-meta">${b.t === "p" ? `<textarea class="ed-text" data-f="blk-text" data-bi="${i}" aria-label="Texto">${esc(b.text)}</textarea>` : `<input class="ed-input" data-f="blk-text" data-bi="${i}" value="${esc(b.text)}" aria-label="Texto">`}</div>
+          <div class="ed-meta">${b.t === "p" ? `<textarea class="ed-text" data-f="blk-text" data-bi="${i}" aria-label="Texto">${esc(b.text)}</textarea>` : `<input class="ed-input" data-f="blk-text" data-bi="${i}" value="${esc(b.text)}" aria-label="${b.t === "file" ? "Nombre que verá el paciente" : "Texto"}">`}
+            ${b.t === "file" ? `<div class="file-edit">
+              ${b.path ? `<span class="file-meta">${fileKind(b.mime, b.name)} · ${fmtSize(b.size || 0)} · <span class="file-name">${esc(b.name)}</span></span>` : `<span class="file-meta">Sin archivo todavía</span>`}
+              <label class="ed-add">${ico("plus")} ${b.path ? "Cambiar archivo" : "Subir PDF o Word"}<input type="file" hidden accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-f="blk-file" data-bi="${i}"></label>
+            </div>` : ""}</div>
           <div class="ed-ctl"><button class="mini" data-act="blk-up" data-bi="${i}" aria-label="Subir" ${i === 0 ? "disabled" : ""}>${ico("up")}</button>
             <button class="mini" data-act="blk-down" data-bi="${i}" aria-label="Bajar" ${i === item.blocks.length - 1 ? "disabled" : ""}>${ico("down")}</button>
             <button class="mini danger" data-act="blk-del" data-bi="${i}" aria-label="Eliminar bloque">${ico("trash")}</button></div></div>`).join("")
@@ -202,6 +210,13 @@
       : item.blocks.map((b, i) => {
           if (b.t === "h") return `<h2 class="blk-h">${esc(b.text)}</h2>`;
           if (b.t === "li") return `<p class="blk-li">${esc(b.text)}</p>`;
+          if (b.t === "file") {
+            if (!b.path) return "";
+            return `<button class="file-card" data-act="open-file" data-bi="${i}" ${DEMO ? "disabled" : ""}>
+              <span class="file-tag">${fileKind(b.mime, b.name)}</span>
+              <span class="file-body"><span class="file-title">${esc(b.text || b.name)}</span><span class="file-meta">${fmtSize(b.size || 0)} · ${DEMO ? "Disponible con la base de datos conectada" : "Abrir o descargar"}</span></span>
+              ${ico("down", "file-dl")}</button>`;
+          }
           if (b.t === "check") { const on = !!chk[bk(b, i)]; return `<div class="blk-check ${on ? "on" : ""}"><button class="check" data-act="toggle-block" data-bi="${i}" aria-pressed="${on}" aria-label="Marcar «${esc(b.text)}»"><span class="circle">${ico("check")}</span></button><span class="txt">${esc(b.text)}</span></div>`; }
           return `<p class="blk-p">${esc(b.text)}</p>`;
         }).join("");
@@ -284,6 +299,30 @@
   const curItem = () => (route.itemId ? findItem(route.itemId) : null);
   const saveProg = id => run(() => B.progress(id));
 
+  function removeFile(path) { if (!DEMO && path) sb.storage.from("academia").remove([path]).then(({ error }) => { if (error) console.error(error); }); }
+
+  async function uploadBlockFile(el) {
+    const file = el.files && el.files[0];
+    el.value = "";
+    if (!file) return;
+    if (!FILE_OK.test(file.name)) return toast("Solo se admiten PDF o Word (.pdf, .doc, .docx)", 4500);
+    if (file.size > MAX_FILE) return toast("El archivo supera 20 MB. Compártelo más pequeño.", 4500);
+    if (DEMO) return toast("Para subir archivos, conecta la base de datos (ver GUIA.md).", 5000);
+    const item = curItem().item, b = item.blocks[+el.dataset.bi];
+    const safe = file.name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w.-]+/g, "_");
+    const path = `${item.id}/${uid()}-${safe}`;
+    setStatus("Subiendo archivo…");
+    const { error } = await sb.storage.from("academia").upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false });
+    if (error) { setStatus("Error al subir", true); return toast("No se pudo subir el archivo: " + error.message, 6000); }
+    const old = b.path;
+    Object.assign(b, { path, name: file.name, mime: file.type || (/\.pdf$/i.test(file.name) ? "application/pdf" : "application/msword"), size: file.size });
+    if (!b.text) b.text = file.name.replace(/\.\w+$/, "");
+    touch("acad_items", item); await flush();
+    if (old) removeFile(old);
+    render(false);
+    toast("Archivo subido. Ya lo pueden abrir los pacientes con acceso.", 4000);
+  }
+
   const acts = {
     "toggle-item"(el) {
       const p = ensureProg(el.dataset.iid); p.done = !p.done;
@@ -348,7 +387,15 @@
     "item-up"(el) { const f = findItem(el.dataset.iid), l = itemsOf(f.sec.id); move(l, l.indexOf(f.item), -1); renumber(l, "acad_items"); flush(); render(false); },
     "item-down"(el) { const f = findItem(el.dataset.iid), l = itemsOf(f.sec.id); move(l, l.indexOf(f.item), 1); renumber(l, "acad_items"); flush(); render(false); },
     "blk-add"(el) { const f = curItem(), t = el.dataset.t; f.item.blocks.push(window.academiaSeed.block(t, "")); touch("acad_items", f.item); render(false, "LAST:.ed-row [data-f=blk-text]"); },
-    "blk-del"(el) { const f = curItem(); f.item.blocks.splice(+el.dataset.bi, 1); touch("acad_items", f.item); render(false); },
+    "blk-del"(el) { const f = curItem(), b = f.item.blocks[+el.dataset.bi]; if (b.path) removeFile(b.path); f.item.blocks.splice(+el.dataset.bi, 1); touch("acad_items", f.item); render(false); },
+    async "open-file"(el) {
+      const b = curItem().item.blocks[+el.dataset.bi];
+      if (!b || !b.path) return;
+      const w = window.open("", "_blank", "noopener");
+      const { data, error } = await sb.storage.from("academia").createSignedUrl(b.path, 3600, { download: b.name });
+      if (error || !data) { if (w) w.close(); toast("No se pudo abrir el archivo: " + (error ? error.message : "sin respuesta"), 5000); return; }
+      if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
+    },
     "blk-up"(el) { const f = curItem(); move(f.item.blocks, +el.dataset.bi, -1); touch("acad_items", f.item); render(false); },
     "blk-down"(el) { const f = curItem(); move(f.item.blocks, +el.dataset.bi, 1); touch("acad_items", f.item); render(false); }
   };
@@ -373,6 +420,7 @@
   $("#view").addEventListener("change", e => {
     const el = e.target, f = el.dataset.f;
     if (f === "item-type") { const it = S.items.find(x => x.id === el.dataset.iid); it.type = el.value; touch("acad_items", it); }
+    if (f === "blk-file") { uploadBlockFile(el); return; }
     if (f === "blk-type") { const it = curItem().item, b = it.blocks[+el.dataset.bi]; b.t = el.value; if (!b.id) b.id = uid(); touch("acad_items", it); render(false); }
   });
 
