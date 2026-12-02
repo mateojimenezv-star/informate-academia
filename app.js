@@ -13,6 +13,9 @@
   const cfg = window.APP_CONFIG || {};
   const cfgOk = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) && !/TU-PROYECTO|TU_ANON/.test(cfg.SUPABASE_URL + cfg.SUPABASE_ANON_KEY);
   const DEMO = new URLSearchParams(location.search).has("demo") || !cfgOk;
+  /* leídos antes de crear el cliente, que limpia la dirección al procesar el enlace del correo */
+  const RECOVERY = /[#&?]type=recovery/.test(location.hash + location.search);
+  const LINK_ERR = /[#&?]error_code=/.test(location.hash + location.search);
   const sb = !DEMO && window.supabase ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } }) : null;
   const DEMO_KEY = "academia-demo-v2";
 
@@ -621,34 +624,53 @@
   /* ---------- acceso ---------- */
   const state = s => { document.body.dataset.state = s; };
   const fail = m => { state("auth"); $("#auth").innerHTML = `<div class="auth-card"><h1>Infórmate Academia</h1><p class="auth-msg err">${esc(m)}</p></div>`; };
-  const nice = m => /invalid login/i.test(m) ? "Correo o contraseña incorrectos." : /not confirmed/i.test(m) ? "Confirma primero tu correo: te hemos enviado un enlace." : /database error/i.test(m) ? "Código de invitación no válido o agotado." : /already registered/i.test(m) ? "Ese correo ya tiene cuenta. Entra con tu contraseña." : /password/i.test(m) ? "La contraseña debe tener al menos 8 caracteres." : m;
+  const nice = m => /invalid login/i.test(m) ? "Correo o contraseña incorrectos." : /not confirmed/i.test(m) ? "Confirma primero tu correo: te hemos enviado un enlace." : /database error/i.test(m) ? "Código de invitación no válido o agotado." : /already registered/i.test(m) ? "Ese correo ya tiene cuenta. Entra con tu contraseña." : /rate limit|too many|seconds/i.test(m) ? "Has pedido demasiados correos seguidos. Espera unos minutos y vuelve a probar." : /session missing|expired|invalid.*(token|link)/i.test(m) ? "El enlace ha caducado. Pide uno nuevo." : /different from the old|same password/i.test(m) ? "La contraseña nueva debe ser distinta de la anterior." : /password/i.test(m) ? "La contraseña debe tener al menos 8 caracteres." : m;
 
   function showAuth(mode = "login", msg = "", kind = "err") {
     state("auth");
-    const login = mode === "login";
+    const login = mode === "login", signup = mode === "signup", forgot = mode === "forgot", reset = mode === "reset";
+    const lede = reset ? "Elige una contraseña nueva para tu cuenta." : forgot ? "Escribe tu correo y te enviamos un enlace para elegir una contraseña nueva." : "Tu planificación nutricional, semana a semana, siempre en el mismo enlace.";
+    const label = login ? "Entrar" : signup ? "Crear mi cuenta" : forgot ? "Enviarme el enlace" : "Guardar contraseña nueva";
     $("#auth").innerHTML = `<div class="auth-card">
       <img class="auth-photo" src="assets/mateo-avatar.jpg" alt="Mateo, nutricionista y dietista" width="72" height="72">
       <h1>Infórmate Academia</h1>
-      <p class="lede">Tu planificación nutricional, semana a semana, siempre en el mismo enlace.</p>
-      <div class="tabs" role="tablist"><button role="tab" type="button" data-mode="login" aria-selected="${login}">Entrar</button><button role="tab" type="button" data-mode="signup" aria-selected="${!login}">Crear cuenta</button></div>
+      <p class="lede">${lede}</p>
+      ${login || signup ? `<div class="tabs" role="tablist"><button role="tab" type="button" data-mode="login" aria-selected="${login}">Entrar</button><button role="tab" type="button" data-mode="signup" aria-selected="${signup}">Crear cuenta</button></div>` : ""}
       <form class="auth-form" id="auth-form" novalidate>
-        ${login ? "" : `<label class="field">Nombre<input name="name" autocomplete="name" required></label>`}
-        <label class="field">Correo<input name="email" type="email" autocomplete="email" required></label>
-        <label class="field">Contraseña<input name="password" type="password" autocomplete="${login ? "current-password" : "new-password"}" minlength="8" required></label>
-        ${login ? "" : `<label class="field">Código de invitación (opcional)<input name="code" autocomplete="off" style="text-transform:uppercase"></label>
-        <label class="consent"><input type="checkbox" name="consent" required><span>He leído y acepto la <a href="legal.html" target="_blank" rel="noopener">política de privacidad</a>.</span></label>`}
+        ${signup ? `<label class="field">Nombre<input name="name" autocomplete="name" required></label>` : ""}
+        ${reset ? "" : `<label class="field">Correo<input name="email" type="email" autocomplete="email" required></label>`}
+        ${forgot ? "" : `<label class="field">${reset ? "Contraseña nueva" : "Contraseña"}<input name="password" type="password" autocomplete="${login ? "current-password" : "new-password"}" minlength="8" required></label>`}
+        ${reset ? `<label class="field">Repite la contraseña<input name="password2" type="password" autocomplete="new-password" minlength="8" required></label>` : ""}
+        ${signup ? `<label class="field">Código de invitación (opcional)<input name="code" autocomplete="off" style="text-transform:uppercase"></label>
+        <label class="consent"><input type="checkbox" name="consent" required><span>He leído y acepto la <a href="legal.html" target="_blank" rel="noopener">política de privacidad</a>.</span></label>` : ""}
         <p class="auth-msg ${kind}" id="auth-msg" role="alert">${esc(msg)}</p>
-        <button class="btn-solid" type="submit">${login ? "Entrar" : "Crear mi cuenta"}</button>
+        <button class="btn-solid" type="submit">${label}</button>
+        ${login ? `<button class="link-btn" type="button" data-mode="forgot">He olvidado mi contraseña</button>` : ""}
+        ${forgot || reset ? `<button class="link-btn" type="button" data-mode="login">Volver a entrar</button>` : ""}
       </form></div>`;
-    $$(".tabs button").forEach(b => b.addEventListener("click", () => showAuth(b.dataset.mode)));
+    $$("#auth [data-mode]").forEach(b => b.addEventListener("click", () => showAuth(b.dataset.mode)));
     $("#auth-form").addEventListener("submit", async e => {
       e.preventDefault();
       const f = new FormData(e.target), btn = $(".btn-solid"), say = (m, k = "err") => { const el = $("#auth-msg"); el.textContent = m; el.className = "auth-msg " + k; };
       const email = String(f.get("email") || "").trim(), password = String(f.get("password") || "");
-      if (!email || !password) return say("Escribe tu correo y tu contraseña.");
+      if (forgot && !email) return say("Escribe tu correo.");
+      if (reset && !password) return say("Escribe la contraseña nueva.");
+      if (!forgot && !reset && (!email || !password)) return say("Escribe tu correo y tu contraseña.");
       btn.disabled = true;
       try {
-        if (login) {
+        if (forgot) {
+          const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+          if (error) throw error;
+          say("Si ese correo tiene cuenta, te hemos enviado un enlace. Ábrelo desde este mismo dispositivo.", "ok");
+        } else if (reset) {
+          if (password.length < 8) throw new Error("La contraseña debe tener al menos 8 caracteres.");
+          if (password !== String(f.get("password2") || "")) throw new Error("Las dos contraseñas no coinciden.");
+          const { data, error } = await sb.auth.updateUser({ password });
+          if (error) throw error;
+          history.replaceState(null, "", location.pathname);
+          await enter(data.user);
+          toast("Contraseña cambiada. Ya estás dentro.", 4000);
+        } else if (login) {
           const { data, error } = await sb.auth.signInWithPassword({ email, password });
           if (error) throw error; await enter(data.user);
         } else {
@@ -700,8 +722,13 @@
   (async function boot() {
     if (DEMO) { S.me = { id: "demo", email: "", name: "Mateo", role: "admin" }; demo.load(); return start(); }
     if (!sb) return fail("No se pudo cargar la conexión con Supabase. Comprueba tu conexión a internet y recarga.");
-    sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT" && S.me) { resetApp(); showAuth("login"); } });
+    sb.auth.onAuthStateChange(ev => {
+      if (ev === "SIGNED_OUT" && S.me) { resetApp(); showAuth("login"); }
+      if (ev === "PASSWORD_RECOVERY") showAuth("reset");
+    });
     const { data: { session } } = await sb.auth.getSession();
+    if (RECOVERY && session) return showAuth("reset");   /* el enlace del correo: primero elige contraseña, no entres sin más */
+    if (LINK_ERR && !session) { history.replaceState(null, "", location.pathname); return showAuth("forgot", "El enlace ha caducado o ya se usó. Pide uno nuevo."); }
     if (session) await enter(session.user); else showAuth(new URLSearchParams(location.search).has("registro") ? "signup" : "login");
   })();
 })();

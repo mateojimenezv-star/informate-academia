@@ -380,3 +380,8 @@ h1.title .ed-input { font-size: inherit; font-weight: 600; line-height: 1.25; }
   hyphens: auto;
   -webkit-hyphens: auto;
 }
+
+/* ---------- recuperar contraseña ---------- */
+.link-btn { min-height: 44px; padding: 8px; border: 0; background: transparent; color: var(--ink-soft); font-size: 14px; text-decoration: underline; text-underline-offset: 3px; transition: color 160ms, transform 160ms var(--ease-out); }
+.link-btn:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .link-btn:hover { color: var(--ink); } }
