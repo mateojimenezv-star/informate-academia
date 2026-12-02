@@ -1,4 +1,4 @@
-param([int]$Port = $(if ($env:PORT) { [int]$env:PORT } else { 5190 }), [string]$Root = "academia")
+param([int]$Port = $(if ($env:PORT) { [int]$env:PORT } else { 5190 }), [string]$Root = ".")
 $root = (Resolve-Path $Root).Path
 $l = New-Object System.Net.HttpListener
 $l.Prefixes.Add("http://localhost:$Port/")

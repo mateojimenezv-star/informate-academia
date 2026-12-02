@@ -1,29 +1,99 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-type="service">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F2F3EE">
-  <meta name="description" content="Los documentos de tu plan nutricional, siempre a mano">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Infórmate">
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <meta name="description" content="Infórmate Academia: tu planificación nutricional semana a semana y tus recursos, con evidencia y sin promesas milagro.">
+  <meta name="theme-color" content="#F5F5F5">
+  <link rel="icon" href="assets/mateo-avatar.jpg" type="image/jpeg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&family=Young+Serif&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="styles.css">
   <title>Infórmate Academia</title>
 </head>
-<body>
-  <div id="app" aria-live="polite">Cargando…</div>
+<body data-state="loading">
+  <a class="skip" href="#view">Saltar al contenido</a>
+  <script>try{var t=localStorage.getItem("academia-tema");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+
+  <!-- Acceso -->
+  <div class="auth" id="auth"></div>
+
+  <!-- Aplicación -->
+  <div class="shell" id="shell">
+    <div class="rail" aria-hidden="false">
+      <a href="#/planificacion" class="rail-logo" aria-label="Infórmate Academia, inicio"><img src="assets/mateo-avatar.jpg" alt="" width="40" height="40"></a>
+    </div>
+
+    <aside class="side" id="side">
+      <div class="brand">
+        <a href="#/planificacion" class="mini-logo" aria-hidden="true" tabindex="-1"><img src="assets/mateo-avatar.jpg" alt="" width="32" height="32"></a>
+        <span class="brand-name">Infórmate Academia</span>
+      </div>
+
+      <nav class="nav" aria-label="Principal">
+        <a href="#/planificacion" data-nav="planificacion" class="nav-item">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>
+          <span>Planificación nutricional</span>
+        </a>
+        <a href="#/recursos" data-nav="recursos" class="nav-item">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13z"/></svg>
+          <span>Recursos</span>
+        </a>
+        <span class="nav-ink" aria-hidden="true"></span>
+      </nav>
+
+      <div class="side-foot">
+        <div class="admin-only" hidden>
+          <button class="btn-quiet" id="btn-edit" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/></svg>
+            <span>Editar contenido</span>
+          </button>
+          <div class="edit-tools" id="edit-tools" hidden>
+            <button class="btn-quiet small" id="btn-invite" type="button">Copiar enlace de registro</button>
+            <button class="btn-quiet small" id="btn-demo-reset" type="button" hidden>Restaurar ejemplo</button>
+          </div>
+        </div>
+        <button class="btn-quiet" id="btn-theme" type="button" aria-label="Cambiar a modo oscuro">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>
+          <span>Modo oscuro</span>
+        </button>
+        <div class="account">
+          <p class="account-name" id="account-name"></p>
+          <button class="btn-quiet small" id="btn-logout" type="button">Cerrar sesión</button>
+          <button class="btn-quiet small danger" id="btn-delete-account" type="button" hidden>Eliminar mi cuenta</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar" id="topbar">
+        <button class="icon-btn" id="btn-back" type="button" aria-label="Volver" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <label class="pick" id="pick-wrap" hidden>
+          <span>Paciente</span>
+          <select id="pick"></select>
+        </label>
+        <span class="edit-pill" id="edit-pill" hidden>Modo edición</span>
+        <span class="save-state" id="save-state" role="status" aria-live="polite"></span>
+        <span class="spacer"></span>
+        <button class="btn-link" id="btn-continue" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+          <span>Continuar</span>
+        </button>
+      </header>
+      <div id="view" tabindex="-1"></div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
-  <script src="contenido.js"></script>
-  <script src="secciones.js"></script>
-  <script src="landing.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="data.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -1,1045 +1,518 @@
-const cfg = window.APP_CONFIG;
-const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
-const app = document.getElementById("app");
-const OFFLINE_CACHE = "offline-docs";
-const DOC_FIELDS = "id,title,kind,position,storage_path,url,folders(id,name,position)";
-const KIND_LABEL = { pdf: "PDF", image: "Imagen", video: "Vídeo", link: "Enlace" };
-const ADMIN_TABS = [
-  ["documentos", "Documentos"],
-  ["pacientes", "Pacientes"],
-  ["grupos", "Grupos"],
-  ["codigos", "Códigos"],
-  ["avisos", "Avisos"],
-];
+/* Infórmate Academia — app estática con cuentas y sincronización (Supabase).
+   Sin configuración de Supabase, o con ?demo en la dirección, funciona en modo demostración (datos solo en este navegador). */
+(() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const uid = () => window.academiaSeed.uid();
+  const hasGsap = typeof window.gsap !== "undefined";
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches || !hasGsap;
+  if (hasGsap && window.ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
 
-let recoveryMode = location.hash.includes("type=recovery");
-let blobUrl = null;
+  const cfg = window.APP_CONFIG || {};
+  const cfgOk = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) && !/TU-PROYECTO|TU_ANON/.test(cfg.SUPABASE_URL + cfg.SUPABASE_ANON_KEY);
+  const DEMO = new URLSearchParams(location.search).has("demo") || !cfgOk;
+  const sb = !DEMO && window.supabase ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } }) : null;
+  const DEMO_KEY = "academia-demo-v2";
 
-/* ---------- utilidades ---------- */
-
-const $ = (s, root = document) => root.querySelector(s);
-const $$ = (s, root = document) => [...root.querySelectorAll(s)];
-const esc = (s) =>
-  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-
-const store = {
-  get(k, fallback) {
-    try { return JSON.parse(localStorage.getItem(k)) ?? fallback; } catch { return fallback; }
-  },
-  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
-  remove(k) { try { localStorage.removeItem(k); } catch {} },
-};
-
-function toast(msg) {
-  const t = document.createElement("div");
-  t.className = "toast";
-  t.textContent = msg;
-  document.body.appendChild(t);
-  setTimeout(() => t.remove(), 3500);
-}
-
-function go(hash) {
-  if (location.hash === hash) route();
-  else location.hash = hash;
-}
-
-function applyTheme() {
-  const saved = store.get("tema", null);
-  if (saved) document.documentElement.dataset.theme = saved;
-}
-
-function toggleTheme() {
-  const current = document.documentElement.dataset.theme
-    || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-  const next = current === "dark" ? "light" : "dark";
-  document.documentElement.dataset.theme = next;
-  store.set("tema", next);
-}
-
-function bindCommon() {
-  const t = $("#theme");
-  if (t) t.onclick = toggleTheme;
-}
-
-function setView(html) {
-  app.innerHTML = html;
-}
-
-async function moveItem(table, items, id, dir) {
-  const i = items.findIndex((x) => x.id === id);
-  const j = i + dir;
-  if (i < 0 || j < 0 || j >= items.length) return;
-  const ordered = [...items];
-  [ordered[i], ordered[j]] = [ordered[j], ordered[i]];
-  await Promise.all(ordered.map((x, k) => sb.from(table).update({ position: k }).eq("id", x.id)));
-  route();
-}
-
-/* ---------- sesión y perfil ---------- */
-
-async function getProfile() {
-  if (!navigator.onLine) return store.get("perfil", null);
-  const { data: { user } } = await sb.auth.getUser();
-  if (!user) return null;
-  const { data } = await sb.from("profiles").select("*").eq("id", user.id).maybeSingle();
-  if (data) store.set("perfil", data);
-  return data;
-}
-
-async function logout(deleted = false) {
-  await sb.auth.signOut();
-  await caches.delete(OFFLINE_CACHE).catch(() => {});
-  store.remove("listado");
-  store.remove("perfil");
-  if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
-  toast(deleted ? "Tu cuenta se ha eliminado" : "Sesión cerrada");
-  go("#/login");
-}
-
-/* ---------- pantallas de acceso ---------- */
-
-const ICONS = {
-  plan: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-  receta: '<path d="M4 11h16v3a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z"/><path d="M2 11h20M9 7c0-1.5 1-2 1-3.5M14 7c0-1.5 1-2 1-3.5"/>',
-  guia: '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5V4.5M9 7h7"/>',
-  compra: '<path d="M4 9h16l-1.5 10a2 2 0 0 1-2 1.7h-9a2 2 0 0 1-2-1.7z"/><path d="M8 9l3-6M16 9l-3-6"/>',
-  otro: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
-  inicio: '<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
-  perfil: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.5-6 8-6s8 2 8 6"/>',
-  panel: '<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
-};
-const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
-const MOON = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
-
-function folderIcon(name) {
-  const n = String(name || "").toLowerCase();
-  const key = /plan|semana|men[uú]/.test(n) ? "plan"
-    : /receta|cocin/.test(n) ? "receta"
-    : /gu[ií]a|manual|lectura/.test(n) ? "guia"
-    : /compra|lista|super/.test(n) ? "compra"
-    : "otro";
-  return `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[key]}</svg>`;
-}
-
-const firstName = (p) => (p.full_name || "").trim().split(/\s+/)[0] || "";
-
-function authLayout(title, body) {
-  return `
-    <section class="auth-simple">
-      <div class="card">
-        <img class="mini-avatar" src="assets/avatar.png" alt="">
-        <h1>${esc(title)}</h1>
-        ${body}
-      </div>
-    </section>`;
-}
-
-function renderLogin(msg = "") {
-  setView(`
-    <section class="login">
-      <figure class="login-photo"><img src="assets/avatar.png" alt="${esc(cfg.NUTRI_NAME)}"></figure>
-      <div class="login-intro">
-        <p class="brand">${esc(cfg.APP_NAME)}</p>
-        <h1 class="welcome">${esc(cfg.WELCOME)}</h1>
-        <p class="muted">${esc(cfg.LEDE)}</p>
-      </div>
-      <form id="f-login" class="login-sheet">
-        ${msg ? `<p class="alert">${esc(msg)}</p>` : ""}
-        <label>Correo <input type="email" name="email" required autocomplete="email"></label>
-        <label>Contraseña <input type="password" name="password" required autocomplete="current-password"></label>
-        <button class="btn primary">Entrar</button>
-        <div class="sheet-links">
-          <a href="#/recuperar">He olvidado la contraseña</a>
-          <a href="#/registro">Tengo un código de invitación</a>
-        </div>
-      </form>
-    </section>`);
-
-  $("#f-login").onsubmit = async (e) => {
-    e.preventDefault();
-    const f = new FormData(e.target);
-    const { error } = await sb.auth.signInWithPassword({
-      email: f.get("email").trim(),
-      password: f.get("password"),
-    });
-    if (error) return toast("No hemos podido entrar. Revisa el correo y la contraseña.");
-    go("#/");
+  /* ---------- estado ---------- */
+  const S = { me: null, sections: [], items: [], progress: {}, settings: {}, patients: [], viewPatient: null };
+  let editing = false;
+  let route = { area: "planificacion", itemId: null };
+  let mm = null;
+  const closed = new Set();
+  const isAdmin = () => S.me && S.me.role === "admin";
+  const AREAS = {
+    planificacion: { title: "Planificación nutricional", tag: "Plan personalizado", intro: "Tu plan semana a semana y tu lista de la compra. Cada semana aparecerá aquí cuando esté lista." },
+    recursos: { title: "Recursos", tag: "Biblioteca", intro: "Material de apoyo para entender cómo comer mejor, con evidencia y sin promesas milagro." }
   };
-}
+  const TYPES = { plan: "Plan", compra: "Lista de compra", nota: "Documento" };
+  const BTYPES = { h: "Subtítulo", p: "Párrafo", li: "Viñeta", check: "Casilla" };
+  const byPos = (a, b) => a.pos - b.pos;
+  const bk = (b, i) => b.id || "i" + i;
 
-function renderRegister() {
-  setView(authLayout("Crea tu cuenta", `
-    <p class="muted">Necesitas el código de invitación que te ha dado tu nutricionista.</p>
-    <form id="f-reg" class="stack">
-      <label>Nombre <input name="name" required autocomplete="name"></label>
-      <label>Correo <input type="email" name="email" required autocomplete="email"></label>
-      <label>Contraseña (mínimo 8 caracteres)
-        <input type="password" name="password" minlength="8" required autocomplete="new-password"></label>
-      <label>Código de invitación <input name="code" required autocapitalize="characters" autocomplete="off"></label>
-      <label class="check-label">
-        <input type="checkbox" name="consent" required>
-        <span>He leído y acepto la <a href="legal.html#privacidad" target="_blank">política de privacidad</a>
-        y el <a href="legal.html#aviso" target="_blank">aviso legal</a>, y doy mi consentimiento para tratar mis datos de salud
-        con la finalidad de prestarme el servicio de nutrición.</span>
-      </label>
-      <button class="btn primary">Crear cuenta</button>
-    </form>
-    <p class="links"><a href="#/login">Ya tengo cuenta</a></p>`));
+  /* ---------- aviso y estado de guardado ---------- */
+  let toastT;
+  const toast = (msg, ms = 2400) => { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), ms); };
+  let stT;
+  const setStatus = (txt, err = false) => { const el = $("#save-state"); el.textContent = txt; el.classList.toggle("err", err); clearTimeout(stT); if (txt === "Guardado") stT = setTimeout(() => (el.textContent = ""), 2000); };
 
-  $("#f-reg").onsubmit = async (e) => {
-    e.preventDefault();
-    const f = new FormData(e.target);
-    const btn = e.target.querySelector("button");
-    btn.disabled = true;
-    const { error } = await sb.auth.signUp({
-      email: f.get("email").trim(),
-      password: f.get("password"),
-      options: {
-        data: {
-          full_name: f.get("name").trim(),
-          invite_code: f.get("code").trim().toUpperCase(),
-          consent: f.get("consent") ? "true" : "false",
-        },
-        emailRedirectTo: location.origin + location.pathname,
-      },
-    });
-    btn.disabled = false;
-    if (error) {
-      return toast("No hemos podido crear tu cuenta. Revisa el código y que el correo no esté ya registrado.");
-    }
-    renderLogin("Te hemos enviado un correo para confirmar tu cuenta. Confírmalo y vuelve a entrar.");
+  /* ---------- acceso a datos ---------- */
+  const demo = {
+    load() {
+      let d = null; try { d = JSON.parse(localStorage.getItem(DEMO_KEY)); } catch {}
+      if (!d || !d.sections) d = window.academiaSeed.demo();
+      S.sections = d.sections; S.items = d.items; S.progress = d.progress || {}; S.settings = d.settings || {};
+      S.patients = [{ id: "demo-paciente", full_name: "Paciente de ejemplo", email: "" }];
+    },
+    persist() { try { localStorage.setItem(DEMO_KEY, JSON.stringify({ sections: S.sections, items: S.items, progress: S.progress, settings: S.settings })); } catch {} },
+    async upsert() { this.persist(); },
+    async del() { this.persist(); },
+    async progress() { this.persist(); }
   };
-}
-
-function renderRecover() {
-  setView(authLayout("Recupera tu contraseña", `
-    <p class="muted">Escribe tu correo y te enviaremos un enlace para elegir una contraseña nueva.</p>
-    <form id="f-rec" class="stack">
-      <label>Correo <input type="email" name="email" required autocomplete="email"></label>
-      <button class="btn primary">Enviarme el enlace</button>
-    </form>
-    <p class="links"><a href="#/login">Volver</a></p>`));
-
-  $("#f-rec").onsubmit = async (e) => {
-    e.preventDefault();
-    const email = new FormData(e.target).get("email").trim();
-    await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
-    renderLogin("Si ese correo está registrado, te llegará un enlace en unos minutos. Mira también el spam.");
-  };
-}
-
-function renderReset() {
-  setView(authLayout("Elige una contraseña nueva", `
-    <form id="f-res" class="stack">
-      <label>Contraseña nueva (mínimo 8 caracteres)
-        <input type="password" name="password" minlength="8" required autocomplete="new-password"></label>
-      <button class="btn primary">Guardar contraseña</button>
-    </form>`));
-
-  $("#f-res").onsubmit = async (e) => {
-    e.preventDefault();
-    const { error } = await sb.auth.updateUser({ password: new FormData(e.target).get("password") });
-    if (error) return toast("No hemos podido cambiar la contraseña. Inténtalo de nuevo.");
-    recoveryMode = false;
-    toast("Contraseña cambiada");
-    go("#/");
-  };
-}
-
-/* ---------- shell (estructura de navegación) ---------- */
-
-function shell({ profile, active, title, body, side = "" }) {
-  const links = [
-    ["#/", "Inicio", "inicio", "inicio"],
-    [`#/plan/${store.get("semana", 1)}`, "Plan", "plan", "plan"],
-    ["#/recetas", "Recetas", "recetas", "receta"],
-    ["#/recursos", "Guías", "recursos", "guia"],
-    ["#/perfil", "Perfil", "perfil", "perfil"],
-    ...(profile.role === "admin" ? [["#/admin/documentos", "Panel", "admin", "panel"]] : []),
-  ];
-  const nav = links
-    .map(([href, label, key, icon]) =>
-      `<a href="${href}" class="${active === key ? "on" : ""}"${active === key ? ' aria-current="page"' : ""}>` +
-      `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon]}</svg><span>${label}</span></a>`)
-    .join("");
-
-  return `
-    <div class="layout">
-      <aside class="sidebar">
-        <span class="brand">${esc(cfg.APP_NAME)}</span>
-        <nav>${nav}</nav>
-      </aside>
-      <div class="main">
-        <header class="topbar">
-          ${title ? `<h1 class="page-title">${esc(title)}</h1>` : `<span class="brand">${esc(cfg.APP_NAME)}</span>`}
-          <button class="icon-btn" id="theme" aria-label="Cambiar entre modo claro y oscuro">${MOON}</button>
-        </header>
-        <div class="content ${side ? "" : "single"}">
-          <div class="col">${body}</div>
-          ${side ? `<aside class="side">${side}</aside>` : ""}
-        </div>
-      </div>
-      <nav class="bottom-nav" aria-label="Principal">${nav}</nav>
-    </div>`;
-}
-
-/* ---------- paciente: inicio ---------- */
-
-async function renderHome(profile) {
-  const [dRes, vRes, nRes] = await Promise.all([
-    sb.from("documents").select(DOC_FIELDS).order("position"),
-    sb.from("document_views").select("document_id").eq("user_id", profile.id),
-    sb.from("announcements").select("*").order("created_at", { ascending: false }).limit(5),
-  ]);
-
-  let docs;
-  if (dRes.error) docs = store.get("listado", []);
-  else { docs = dRes.data || []; store.set("listado", docs); }
-
-  const viewed = new Set((vRes.data || []).map((v) => v.document_id));
-  const news = nRes.data || [];
-  const total = docs.length;
-  const done = docs.filter((d) => viewed.has(d.id)).length;
-  const pct = total ? Math.round((done * 100) / total) : 0;
-  const next = docs.find((d) => !viewed.has(d.id)) || docs[0];
-  const recent = store.get("recien", null);
-  store.remove("recien");
-
-  const folders = new Map();
-  const sorted = [...docs].sort(
-    (a, b) => (a.folders?.position ?? 0) - (b.folders?.position ?? 0) || a.position - b.position
-  );
-  for (const d of sorted) {
-    const key = d.folders?.id || "sin-carpeta";
-    if (!folders.has(key)) folders.set(key, { name: d.folders?.name || "Documentos", docs: [] });
-    folders.get(key).docs.push(d);
-  }
-
-  const name = firstName(profile);
-  let msg;
-  if (!total) msg = "Tu nutricionista aún no te ha asignado documentos. Cuando lo haga, aparecerán aquí.";
-  else if (done === 0) msg = "Aún no has abierto ningún documento. Empieza por el primero.";
-  else if (done < total) msg = `Ya llevas ${done} de ${total}. Lo siguiente es «${next.title}».`;
-  else msg = "Lo has visto todo. Puedes volver a cualquier documento cuando quieras repasar.";
-
-  const modules = [...folders.values()]
-    .map((f) => `
-      <details class="module" open>
-        <summary>
-          ${folderIcon(f.name)}
-          <h2>${esc(f.name)}</h2>
-          <span class="count">${f.docs.filter((d) => viewed.has(d.id)).length} de ${f.docs.length}</span>
-        </summary>
-        <ul class="docs">
-          ${f.docs.map((d) => `
-            <li class="${viewed.has(d.id) ? "seen" : ""} ${d.id === recent ? "just-seen" : ""}">
-              <a href="#/doc/${d.id}">
-                <span class="tick">${viewed.has(d.id) ? TICK : ""}</span>
-                <span class="doc-title">${esc(d.title)}</span>
-                <span class="kind">${KIND_LABEL[d.kind] || ""}</span>
-              </a>
-            </li>`).join("")}
-        </ul>
-      </details>`)
-    .join("");
-
-  const body = `
-    ${dRes.error ? '<p class="notice">Sin conexión: te enseño lo último que guardamos en este dispositivo.</p>' : ""}
-    <section class="hello">
-      <h1>${name ? `Hola, ${esc(name)}` : "Hola"}</h1>
-      <p class="msg">${esc(msg)}</p>
-      ${total ? `
-        <div class="progress" role="progressbar" aria-valuenow="${done}" aria-valuemin="0" aria-valuemax="${total}"
-             aria-label="Documentos vistos"><span style="--p:${pct}%"></span></div>
-        <p class="progress-label">${done} de ${total} documentos vistos</p>` : ""}
-      ${next ? `<a class="btn primary" href="#/doc/${next.id}">${done < total ? "Seguir con" : "Repasar"} «${esc(next.title)}»</a>` : ""}
-    </section>
-
-    ${homeTiles()}
-
-    <section class="nutri">
-      <img src="assets/avatar.png" alt="">
-      <div><h2>${esc(cfg.NUTRI_NAME)}</h2><p>${esc(cfg.NUTRI_BIO)}</p></div>
-    </section>
-
-    ${modules || `
-      <section class="card empty">
-        <h2>Todavía no tienes documentos</h2>
-        <p class="muted">Cuando tu nutricionista te asigne tu plan, lo verás aquí. Si crees que ya debería estar, escríbele.</p>
-      </section>`}`;
-
-  const side = `
-    <section class="card">
-      <h2>Avisos</h2>
-      ${news.map((n) => `
-        <article class="item" style="display:grid;gap:4px;justify-content:stretch">
-          <h3 style="margin:0">${esc(n.title)}</h3>
-          <p>${esc(n.body)}</p>
-          <small class="muted">${new Date(n.created_at).toLocaleDateString("es-ES")}</small>
-        </article>`).join("") || '<p class="muted">No hay avisos por ahora.</p>'}
-    </section>`;
-
-  setView(shell({ profile, active: "inicio", title: "", body, side }));
-  bindCommon();
-}
-
-/* ---------- paciente: visor de documento ---------- */
-
-async function loadFile(meta) {
-  const cache = await caches.open(OFFLINE_CACHE);
-  const key = `/offline/${meta.id}`;
-  if (navigator.onLine && meta.storage_path) {
-    try {
-      const { data, error } = await sb.storage.from("documents").createSignedUrl(meta.storage_path, 600);
+  const cloud = {
+    async load() {
+      const q = await Promise.all([
+        sb.from("acad_sections").select("*").order("pos"),
+        sb.from("acad_items").select("*").order("pos"),
+        sb.from("acad_progress").select("*").eq("user_id", S.me.id),
+        sb.from("acad_settings").select("*")
+      ]);
+      for (const r of q) if (r.error) throw r.error;
+      S.sections = q[0].data; S.items = q[1].data;
+      S.progress = Object.fromEntries(q[2].data.map(r => [r.item_id, { done: r.done, checks: r.checks || {} }]));
+      S.settings = Object.fromEntries(q[3].data.map(r => [r.key, r.value]));
+      if (isAdmin()) {
+        const p = await sb.from("profiles").select("id,email,full_name,role").eq("role", "patient").order("created_at");
+        S.patients = p.data || [];
+      }
+    },
+    async upsert(table, rows) { const { error } = await sb.from(table).upsert(rows); if (error) throw error; },
+    async del(table, id) {
+      const { data, error } = await sb.from(table).delete().eq("id", id).select("id");
       if (error) throw error;
-      const res = await fetch(data.signedUrl);
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      await cache.put(key, res.clone());
-      return { url: URL.createObjectURL(await res.blob()), source: "red" };
-    } catch (err) {
-      console.warn("No se pudo descargar el fichero:", err);
+      if (!data || !data.length) throw new Error("La base de datos no ha eliminado nada (permisos)");
+    },
+    async progress(itemId) {
+      const p = S.progress[itemId];
+      const { error } = await sb.from("acad_progress").upsert({ user_id: S.me.id, item_id: itemId, done: !!p.done, checks: p.checks || {}, updated_at: new Date().toISOString() }, { onConflict: "user_id,item_id" });
+      if (error) throw error;
     }
+  };
+  const B = DEMO ? demo : cloud;
+
+  /* cola de guardado con espera corta; las operaciones estructurales hacen flush al momento */
+  const dirty = new Map();
+  let flushT;
+  const touch = (table, row) => { dirty.set(table + ":" + (row.id || row.key), { table, row }); setStatus("Guardando…"); clearTimeout(flushT); flushT = setTimeout(flush, 600); };
+  async function flush() {
+    clearTimeout(flushT);
+    if (!dirty.size) return;
+    const jobs = [...dirty.values()]; dirty.clear();
+    try {
+      for (const t of ["acad_sections", "acad_items", "acad_settings"]) {
+        const rows = jobs.filter(j => j.table === t).map(j => j.row);
+        if (rows.length) await B.upsert(t, rows);
+      }
+      setStatus("Guardado");
+    } catch (e) { console.error(e); setStatus("Error al guardar", true); toast("No se pudo guardar: " + (e.message || e), 5000); }
   }
-  const cached = await cache.match(key);
-  if (cached) return { url: URL.createObjectURL(await cached.blob()), source: "offline" };
-  return null;
-}
-
-async function markViewed(docId, profile) {
-  await sb.from("document_views").upsert({
-    user_id: profile.id,
-    document_id: docId,
-    viewed_at: new Date().toISOString(),
-  });
-}
-
-async function renderDoc(id, profile) {
-  if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
-
-  const { data: remote } = await sb.from("documents").select(DOC_FIELDS).eq("id", id).maybeSingle();
-  const meta = remote || store.get("listado", []).find((d) => d.id === id);
-
-  if (!meta) {
-    setView(shell({
-      profile, active: "inicio", title: "Documento",
-      body: '<section class="card"><p>No tienes acceso a este documento o ya no existe.</p><a class="btn" href="#/">Volver</a></section>',
-    }));
-    bindCommon();
-    return;
+  async function run(fn) {
+    try { await fn(); }
+    catch (e) { console.error(e); toast("No se pudo completar: " + (e.message || e), 5000); try { await B.load(); } catch {} render(false); }
   }
 
-  let body;
-  if (meta.kind === "link") {
-    const safe = /^https:\/\//.test(meta.url || "");
-    body = safe
-      ? `<section class="card"><p>Enlace externo</p>
-           <a class="btn primary" href="${esc(meta.url)}" target="_blank" rel="noopener noreferrer">Abrir enlace</a></section>`
-      : '<section class="card"><p>Este enlace no es válido.</p></section>';
-    if (remote) { markViewed(id, profile); store.set("recien", id); }
-  } else {
-    const file = await loadFile(meta);
-    if (!file) {
-      body = '<section class="card"><p>Sin conexión. Ábrelo una vez con internet para poder verlo después aquí.</p></section>';
-    } else {
-      blobUrl = file.url;
-      const viewer =
-        meta.kind === "image" ? `<img class="viewer-img" src="${file.url}" alt="${esc(meta.title)}">`
-        : meta.kind === "video" ? `<video class="viewer-video" controls playsinline src="${file.url}"></video>`
-        : `<iframe class="viewer" src="${file.url}" title="${esc(meta.title)}"></iframe>`;
-      body = `
-        <section class="card stack">
-          ${file.source === "offline" ? '<p class="notice">Sin conexión: copia guardada en este dispositivo.</p>' : ""}
-          ${viewer}
-          <a class="btn" href="${file.url}" download="${esc(meta.title)}" target="_blank">Abrir o descargar</a>
-        </section>`;
-      if (remote) { markViewed(id, profile); store.set("recien", id); }
-    }
-  }
-
-  setView(shell({
-    profile, active: "inicio", title: meta.title,
-    body: `<a class="back" href="#/">← Volver a ${esc(meta.folders?.name || "inicio")}</a>${body}`,
-  }));
-  bindCommon();
-}
-
-/* ---------- paciente: perfil ---------- */
-
-function renderProfile(profile) {
-  setView(shell({
-    profile, active: "perfil", title: "Mi perfil",
-    body: `
-      <section class="card">
-        <h2>Datos</h2>
-        <p class="muted">${esc(profile.email)}</p>
-        <form id="f-name" class="stack">
-          <label>Nombre <input name="name" value="${esc(profile.full_name || "")}"></label>
-          <button class="btn">Guardar nombre</button>
-        </form>
-      </section>
-      <section class="card">
-        <h2>Cambiar contraseña</h2>
-        <form id="f-pass" class="stack">
-          <label>Contraseña nueva (mínimo 8 caracteres)
-            <input type="password" name="password" minlength="8" required autocomplete="new-password"></label>
-          <button class="btn">Cambiar contraseña</button>
-        </form>
-      </section>
-      <section class="card">
-        <h2>Sesión</h2>
-        <button class="btn" id="logout">Cerrar sesión</button>
-      </section>
-      <section class="card danger">
-        <h2>Eliminar mi cuenta</h2>
-        <p class="muted">Se borrarán tu cuenta y tu progreso. No se puede deshacer.</p>
-        <form id="f-del" class="stack">
-          <label>Escribe ELIMINAR para confirmar <input name="confirm" required autocomplete="off"></label>
-          <button class="btn danger">Eliminar cuenta</button>
-        </form>
-      </section>`,
-  }));
-  bindCommon();
-
-  $("#f-name").onsubmit = async (e) => {
-    e.preventDefault();
-    const name = new FormData(e.target).get("name").trim();
-    const { error } = await sb.from("profiles").update({ full_name: name }).eq("id", profile.id);
-    toast(error ? "No se pudo guardar" : "Nombre guardado");
+  /* ---------- consultas ---------- */
+  const secsFor = area => {
+    let l = S.sections.filter(s => s.area === area);
+    if (area === "planificacion") l = isAdmin() ? l.filter(s => s.patient_id === null || s.patient_id === S.viewPatient) : l.filter(s => s.patient_id === null || s.patient_id === S.me.id);
+    return l.sort((a, b) => ((a.patient_id === null ? 0 : 1) - (b.patient_id === null ? 0 : 1)) || byPos(a, b));
   };
+  const itemsOf = sid => S.items.filter(i => i.section_id === sid).sort(byPos);
+  const areaItems = area => secsFor(area).flatMap(s => itemsOf(s.id));
+  const prog = id => S.progress[id] || { done: false, checks: {} };
+  const ensureProg = id => (S.progress[id] ||= { done: false, checks: {} });
+  const findItem = id => { const item = S.items.find(i => i.id === id); if (!item) return null; const sec = S.sections.find(s => s.id === item.section_id); return sec ? { item, sec } : null; };
+  const stats = area => { const it = areaItems(area), d = it.filter(i => prog(i.id).done).length; return { done: d, total: it.length, pct: it.length ? d / it.length : 0 }; };
+  const area = () => AREAS[route.area];
+  const intro = a => (S.settings["intro:" + a] ?? AREAS[a].intro);
 
-  $("#f-pass").onsubmit = async (e) => {
-    e.preventDefault();
-    const { error } = await sb.auth.updateUser({ password: new FormData(e.target).get("password") });
-    if (error) return toast("No se pudo cambiar la contraseña");
-    e.target.reset();
-    toast("Contraseña cambiada");
+  /* ---------- iconos y piezas ---------- */
+  const I = {
+    plan: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16"/>',
+    compra: '<path d="M5 7h14l-1.4 11a2 2 0 0 1-2 1.7H8.4a2 2 0 0 1-2-1.7z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
+    nota: '<path d="M6 4h9l3 3v13H6z"/><path d="M9 11h6M9 15h6"/>',
+    recurso: '<path d="M6 4h9l3 3v13H6z"/><path d="M9 11h6M9 15h6"/>',
+    up: '<path d="M6 14l6-6 6 6"/>', down: '<path d="M6 10l6 6 6-6"/>', trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>'
   };
+  const ico = (n, c = "") => `<svg viewBox="0 0 24 24" class="${c}" aria-hidden="true">${I[n] || I.nota}</svg>`;
+  const words = t => esc(t).split(/\s+/).filter(Boolean).map(w => `<span class="w">${w}</span>`).join(" ");
+  const delBtn = (act, attrs, label) => `<button class="mini danger" data-act="${act}" ${attrs} aria-label="${label}">${ico("trash")}<span class="arm-t">¿Eliminar?</span></button>`;
+  const cover = () => `<div class="cover"><img src="assets/mateo-retrato.jpg" alt="Mateo, nutricionista y dietista" width="760" height="636"></div>`;
 
-  $("#logout").onclick = () => logout();
+  /* ---------- vista: lista ---------- */
+  function renderList() {
+    const a = area(), s = stats(route.area), pct = Math.round(s.pct * 100), secs = secsFor(route.area);
+    const flat = route.area === "recursos" && secs.length === 1 && !editing;
+    const secHtml = secs.map((sec, si) => {
+      const items = itemsOf(sec.id), done = items.filter(i => prog(i.id).done).length;
+      const allSecs = secs.filter(x => x.patient_id === sec.patient_id);
+      const ix = allSecs.indexOf(sec);
+      const forAll = route.area === "planificacion" && sec.patient_id === null && S.viewPatient;
+      const head = editing
+        ? `<div class="sec-head"><h2 class="sec-title" style="flex:1"><input class="ed-input" data-f="sec-title" data-sid="${sec.id}" value="${esc(sec.title)}" aria-label="Nombre de la sección"></h2>
+            <button class="mini ${sec.published ? "on" : ""}" data-act="sec-pub" data-sid="${sec.id}" aria-pressed="${!!sec.published}" title="Los pacientes solo ven las secciones publicadas">${sec.published ? "Publicada" : "Borrador"}</button>
+            <button class="mini" data-act="sec-up" data-sid="${sec.id}" aria-label="Subir sección" ${ix === 0 ? "disabled" : ""}>${ico("up")}</button>
+            <button class="mini" data-act="sec-down" data-sid="${sec.id}" aria-label="Bajar sección" ${ix === allSecs.length - 1 ? "disabled" : ""}>${ico("down")}</button>
+            ${delBtn("sec-del", `data-sid="${sec.id}"`, "Eliminar sección")}</div>${forAll ? `<p class="small pill all" style="display:inline-block;margin-bottom:6px">Visible para todos los pacientes</p>` : ""}`
+        : `<h2 class="sec-head"><button class="sec-toggle" type="button" data-act="sec-toggle" data-sid="${sec.id}" aria-expanded="${!closed.has(sec.id)}" aria-controls="body-${sec.id}"><span class="sec-title">${esc(sec.title)}</span><span class="sec-count">${done}/${items.length}</span>${!sec.published && isAdmin() ? `<span class="pill draft">Borrador</span>` : ""}${ico("down", "chev")}</button></h2>`;
+      const rows = items.map((it, ii) => editing
+        ? `<div class="ed-item"><div class="ed-bar">
+            ${route.area === "planificacion" ? `<select class="ed-select" data-f="item-type" data-iid="${it.id}" aria-label="Tipo">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${it.type === k ? "selected" : ""}>${v}</option>`).join("")}</select>` : ""}
+            <input class="ed-input" style="flex:1;min-width:140px;width:auto" data-f="item-title" data-iid="${it.id}" value="${esc(it.title)}" aria-label="Título del documento"></div>
+            <div class="ed-bar"><a class="mini" href="#/${route.area}/${it.id}" aria-label="Editar el contenido de ${esc(it.title)}">${ico("nota")}</a>
+            <button class="mini" data-act="item-up" data-iid="${it.id}" aria-label="Subir" ${ii === 0 ? "disabled" : ""}>${ico("up")}</button>
+            <button class="mini" data-act="item-down" data-iid="${it.id}" aria-label="Bajar" ${ii === items.length - 1 ? "disabled" : ""}>${ico("down")}</button>
+            ${delBtn("item-del", `data-iid="${it.id}"`, "Eliminar documento")}</div></div>`
+        : `<div class="item ${prog(it.id).done ? "done" : ""}">
+            <button class="check" data-act="toggle-item" data-iid="${it.id}" aria-pressed="${!!prog(it.id).done}" aria-label="Marcar «${esc(it.title)}» como completado"><span class="circle">${ico("check")}</span></button>
+            <a class="item-link" href="#/${route.area}/${it.id}"><span class="item-ico">${ico(it.type)}</span><span class="item-title">${esc(it.title)}</span></a></div>`).join("");
+      const add = editing ? `<button class="ed-add" data-act="item-add" data-sid="${sec.id}">${ico("plus")} Añadir documento</button>` : "";
+      const isClosed = closed.has(sec.id) && !editing && !flat;
+      return `<section class="sec${isClosed ? " closed" : ""}">${flat ? "" : head}<div class="sec-body" id="body-${sec.id}" ${isClosed ? "hidden" : ""}>${rows}${add}</div></section>`;
+    }).join("");
 
-  $("#f-del").onsubmit = async (e) => {
-    e.preventDefault();
-    if (new FormData(e.target).get("confirm") !== "ELIMINAR") return toast("Escribe ELIMINAR para confirmar");
-    if (!confirm("¿Seguro? Se borrarán tu cuenta y tus datos. No se puede deshacer.")) return;
-    const { error } = await sb.rpc("delete_my_account");
-    if (error) return toast("No se pudo eliminar la cuenta");
-    await logout(true);
-  };
-}
+    /* avisos y acciones de administración */
+    let notes = "";
+    const hasGeneral = S.sections.some(x => x.area === route.area && x.patient_id === null);
+    if (isAdmin() && !hasGeneral) notes += `<p class="empty">Aún no hay contenido inicial en esta página.</p><button class="ed-add" data-act="seed" style="margin-bottom:24px">${ico("plus")} Crear contenido inicial</button>`;
+    if (!isAdmin() && route.area === "planificacion" && !secs.some(x => x.patient_id !== null)) notes += `<p class="empty">Tu planificación aparecerá aquí en cuanto esté lista. Vuelve a entrar con tu cuenta cuando te avise.</p>`;
+    if (!isAdmin() && !secs.length && route.area === "recursos") notes += `<p class="empty">Todavía no hay recursos publicados.</p>`;
+    if (isAdmin() && route.area === "planificacion" && !S.viewPatient && !editing) notes += `<p class="empty">Estás viendo el contenido general. Elige un paciente arriba para ver y preparar sus semanas.</p>`;
+    const adds = editing ? `<div class="sec-actions">
+        ${route.area === "planificacion" && S.viewPatient ? `<button class="ed-add" data-act="week-add">${ico("plus")} Añadir semana</button>` : ""}
+        <button class="ed-add" data-act="sec-add">${ico("plus")} Añadir sección${route.area === "recursos" ? " (opcional)" : ""}</button></div>` : "";
 
-/* ---------- administración ---------- */
-
-function adminTabs(active) {
-  return `<nav class="tabs">${ADMIN_TABS
-    .map(([k, l]) => `<a href="#/admin/${k}" class="${k === active ? "on" : ""}">${l}</a>`)
-    .join("")}</nav>`;
-}
-
-async function openAccess(title, docIds) {
-  const [gRes, pRes, aRes] = await Promise.all([
-    sb.from("groups").select("id,name").order("name"),
-    sb.from("profiles").select("id,full_name,email").eq("role", "patient").order("full_name"),
-    sb.from("document_access").select("*").in("document_id", docIds),
-  ]);
-  const groups = gRes.data || [];
-  const patients = pRes.data || [];
-  const acc = aRes.data || [];
-  const groupSet = new Set(acc.filter((a) => a.group_id).map((a) => a.group_id));
-  const userSet = new Set(acc.filter((a) => a.user_id).map((a) => a.user_id));
-
-  const modal = document.createElement("div");
-  modal.className = "modal";
-  modal.innerHTML = `
-    <div class="sheet">
-      <h2>Acceso: ${esc(title)}</h2>
-      <p class="muted">Marca los grupos y pacientes que pueden ver este contenido. Si es una carpeta, se aplica a todos sus documentos.</p>
-      <h3>Grupos</h3>
-      ${groups.map((g) => `<label class="check-label"><input type="checkbox" name="g" value="${g.id}" ${groupSet.has(g.id) ? "checked" : ""}> <span>${esc(g.name)}</span></label>`).join("") || '<p class="muted">No hay grupos.</p>'}
-      <h3>Pacientes</h3>
-      ${patients.map((p) => `<label class="check-label"><input type="checkbox" name="u" value="${p.id}" ${userSet.has(p.id) ? "checked" : ""}> <span>${esc(p.full_name || p.email)}</span></label>`).join("") || '<p class="muted">No hay pacientes.</p>'}
-      <div class="row between" style="margin-top:12px">
-        <button class="btn" data-cancel>Cancelar</button>
-        <button class="btn primary" data-save>Guardar</button>
+    const title = words(a.title);
+    const about = editing && isAdmin() ? `<textarea class="ed-text" data-f="area-intro" aria-label="Descripción de la página">${esc(intro(route.area))}</textarea>` : `<p>${esc(intro(route.area))}</p>`;
+    return `<div class="page">
+      <div class="col-main">
+        <h1 class="title">${title}</h1>
+        <div class="progress" role="progressbar" aria-label="Progreso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="transform:scaleX(${s.pct})"></i></div>
+        <p class="progress-label"><span class="n">${s.done}</span> de ${s.total} completadas (<span class="p">${pct}</span>%)</p>
+        ${notes}${secHtml}${adds}
       </div>
+      <aside class="aside">${cover()}<div class="about"><h3>Acerca de</h3><span class="tag">${esc(a.tag)}</span>${about}</div></aside>
     </div>`;
-  document.body.appendChild(modal);
+  }
 
-  modal.querySelector("[data-cancel]").onclick = () => modal.remove();
-  modal.querySelector("[data-save]").onclick = async () => {
-    const gs = $$("input[name=g]:checked", modal).map((i) => i.value);
-    const us = $$("input[name=u]:checked", modal).map((i) => i.value);
-    const { error: delErr } = await sb.from("document_access").delete().in("document_id", docIds);
-    if (delErr) return toast("Error al guardar");
-    const rows = docIds.flatMap((id) => [
-      ...gs.map((g) => ({ document_id: id, group_id: g })),
-      ...us.map((u) => ({ document_id: id, user_id: u })),
-    ]);
-    if (rows.length) {
-      const { error } = await sb.from("document_access").insert(rows);
-      if (error) return toast("Error al guardar");
+  /* ---------- vista: documento ---------- */
+  function renderDoc({ item, sec }) {
+    const chk = prog(item.id).checks;
+    const blocks = editing
+      ? item.blocks.map((b, i) => `<div class="ed-row">
+          <div class="ed-ctl"><select class="ed-select" data-f="blk-type" data-bi="${i}" aria-label="Tipo de bloque">${Object.entries(BTYPES).map(([k, v]) => `<option value="${k}" ${b.t === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
+          <div class="ed-meta">${b.t === "p" ? `<textarea class="ed-text" data-f="blk-text" data-bi="${i}" aria-label="Texto">${esc(b.text)}</textarea>` : `<input class="ed-input" data-f="blk-text" data-bi="${i}" value="${esc(b.text)}" aria-label="Texto">`}</div>
+          <div class="ed-ctl"><button class="mini" data-act="blk-up" data-bi="${i}" aria-label="Subir" ${i === 0 ? "disabled" : ""}>${ico("up")}</button>
+            <button class="mini" data-act="blk-down" data-bi="${i}" aria-label="Bajar" ${i === item.blocks.length - 1 ? "disabled" : ""}>${ico("down")}</button>
+            <button class="mini danger" data-act="blk-del" data-bi="${i}" aria-label="Eliminar bloque">${ico("trash")}</button></div></div>`).join("")
+        + `<div class="ed-bar" style="margin-top:12px">${Object.entries(BTYPES).map(([k, v]) => `<button class="ed-add" data-act="blk-add" data-t="${k}">${ico("plus")} ${v}</button>`).join("")}</div>`
+      : item.blocks.map((b, i) => {
+          if (b.t === "h") return `<h2 class="blk-h">${esc(b.text)}</h2>`;
+          if (b.t === "li") return `<p class="blk-li">${esc(b.text)}</p>`;
+          if (b.t === "check") { const on = !!chk[bk(b, i)]; return `<div class="blk-check ${on ? "on" : ""}"><button class="check" data-act="toggle-block" data-bi="${i}" aria-pressed="${on}" aria-label="Marcar «${esc(b.text)}»"><span class="circle">${ico("check")}</span></button><span class="txt">${esc(b.text)}</span></div>`; }
+          return `<p class="blk-p">${esc(b.text)}</p>`;
+        }).join("");
+    const title = editing ? `<input class="ed-input" data-f="item-title" data-iid="${item.id}" value="${esc(item.title)}" aria-label="Título">` : words(item.title);
+    const checks = item.blocks.map((b, i) => [b, i]).filter(([b]) => b.t === "check"), cd = checks.filter(([b, i]) => chk[bk(b, i)]).length;
+    return `<article class="doc">
+      <p class="crumb">${esc(area().title)} · ${esc(sec.title)}${checks.length ? ` · <span class="cc">${cd}/${checks.length}</span> en la cesta` : ""}${!sec.published && isAdmin() ? ` · <span class="pill draft">Borrador</span>` : ""}</p>
+      <h1 class="title">${title}</h1>
+      <div class="body">${blocks}</div>
+      <div class="doc-actions">
+        <button class="btn-line ${prog(item.id).done ? "on" : ""}" data-act="doc-done">${ico("check")} ${prog(item.id).done ? "Completado" : "Marcar como completado"}</button>
+        ${checks.length && !editing ? `<button class="btn-line" data-act="uncheck-all">Vaciar la cesta</button>` : ""}
+      </div></article>`;
+  }
+
+  /* ---------- render y movimiento ---------- */
+  function renderPick() {
+    const wrap = $("#pick-wrap"), show = isAdmin() && route.area === "planificacion";
+    wrap.hidden = !show; if (!show) return;
+    $("#pick").innerHTML = `<option value="">Contenido general (todos)</option>` + S.patients.map(p => `<option value="${p.id}" ${p.id === S.viewPatient ? "selected" : ""}>${esc(p.full_name || p.email || "Paciente")}</option>`).join("");
+  }
+
+  function render(animate = true, focusSel = null) {
+    if (mm) { mm.revert(); mm = null; }
+    const f = route.itemId ? findItem(route.itemId) : null;
+    if (route.itemId && !f) { location.hash = "#/" + route.area; return; }
+    $("#view").innerHTML = f ? renderDoc(f) : renderList();
+    $$(".nav-item").forEach(n => n.dataset.nav === route.area ? n.setAttribute("aria-current", "page") : n.removeAttribute("aria-current"));
+    $("#btn-back").hidden = !route.itemId;
+    $("#btn-continue").hidden = editing;
+    $("#edit-pill").hidden = !editing;
+    renderPick();
+    document.title = (f ? f.item.title + " · " : "") + area().title + " · Infórmate Academia";
+    moveInk();
+    if (animate) motion(!!f);
+    if (focusSel) { const el = focusSel.startsWith("LAST:") ? $$(focusSel.slice(5)).pop() : $(focusSel); if (el) el.focus(); }
+  }
+
+  function moveInk() {
+    const ink = $(".nav-ink"), act = $('.nav-item[aria-current="page"]');
+    if (!ink || !act || getComputedStyle(ink).display === "none") return;
+    const y = act.offsetTop; ink.style.height = act.offsetHeight + "px";
+    if (hasGsap && !calm()) gsap.to(ink, { y, duration: .28, ease: "power3.out", overwrite: true });
+    else ink.style.transform = `translateY(${y}px)`;
+  }
+
+  function motion(isDoc) {
+    if (!hasGsap) return;
+    mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+      tl.from(".title .w", { yPercent: 70, autoAlpha: 0, duration: .6, stagger: .04 });
+      if (!isDoc) {
+        tl.from(".progress i", { scaleX: 0, duration: .9, ease: "power2.inOut" }, "-=.35")
+          .from(".sec", { y: 12, autoAlpha: 0, duration: .45, stagger: .07 }, "-=.7")
+          .from(".aside", { y: 20, autoAlpha: 0, duration: .6 }, .15)
+          .from(".cover img", { scale: 1.14, duration: 1.2 }, .15);
+        const n = $(".progress-label .n"), o = { v: 0 }, tot = stats(route.area).done;
+        if (n && tot) gsap.to(o, { v: tot, duration: .9, ease: "power2.out", onUpdate: () => (n.textContent = Math.round(o.v)) });
+        if (window.ScrollTrigger) gsap.fromTo(".cover img", { scale: 1 }, { scale: 1.08, ease: "none", scrollTrigger: { trigger: "#view", start: "top top", end: "bottom bottom", scrub: .6 } });
+      } else {
+        tl.from(".crumb, .doc-actions", { autoAlpha: 0, y: 8, duration: .4, stagger: .1 }, 0)
+          .from(".body > *", { y: 10, autoAlpha: 0, duration: .4, stagger: { each: .04, amount: .5 } }, "-=.4");
+      }
+    });
+  }
+
+  function setProgress() {
+    const s = stats(route.area), bar = $(".progress i"), pct = Math.round(s.pct * 100);
+    if (!bar) return;
+    $(".progress").setAttribute("aria-valuenow", pct);
+    $(".progress-label .n").textContent = s.done; $(".progress-label .p").textContent = pct;
+    if (calm()) bar.style.transform = `scaleX(${s.pct})`; else gsap.to(bar, { scaleX: s.pct, duration: .55, ease: "power3.out", overwrite: true });
+  }
+
+  /* ---------- acciones ---------- */
+  const move = (arr, i, d) => { const j = i + d; if (j < 0 || j >= arr.length) return false; [arr[i], arr[j]] = [arr[j], arr[i]]; return true; };
+  const renumber = (list, table) => list.forEach((x, i) => { if (x.pos !== i) { x.pos = i; touch(table, x); } });
+  const sibs = sec => S.sections.filter(s => s.area === sec.area && s.patient_id === sec.patient_id).sort(byPos);
+  const curItem = () => (route.itemId ? findItem(route.itemId) : null);
+  const saveProg = id => run(() => B.progress(id));
+
+  const acts = {
+    "toggle-item"(el) {
+      const p = ensureProg(el.dataset.iid); p.done = !p.done;
+      el.setAttribute("aria-pressed", p.done); el.closest(".item").classList.toggle("done", p.done);
+      const sec = S.sections.find(s => s.id === findItem(el.dataset.iid).sec.id), c = el.closest(".sec").querySelector(".sec-count");
+      if (c) c.textContent = `${itemsOf(sec.id).filter(i => prog(i.id).done).length}/${itemsOf(sec.id).length}`;
+      setProgress(); saveProg(el.dataset.iid);
+    },
+    "sec-toggle"(el) {
+      const id = el.dataset.sid; closed.has(id) ? closed.delete(id) : closed.add(id);
+      const box = el.closest(".sec"), body = $("#body-" + id), isC = closed.has(id);
+      el.setAttribute("aria-expanded", !isC); box.classList.toggle("closed", isC); body.hidden = isC;
+      if (!isC && !calm()) gsap.from(body, { autoAlpha: 0, y: -6, duration: .24, ease: "power3.out", clearProps: "all" });
+    },
+    "toggle-block"(el) {
+      const f = curItem(), i = +el.dataset.bi, b = f.item.blocks[i], p = ensureProg(f.item.id);
+      p.checks[bk(b, i)] = !p.checks[bk(b, i)];
+      el.setAttribute("aria-pressed", !!p.checks[bk(b, i)]); el.closest(".blk-check").classList.toggle("on", !!p.checks[bk(b, i)]);
+      const ch = f.item.blocks.map((x, j) => [x, j]).filter(([x]) => x.t === "check"), cc = $(".cc");
+      if (cc) cc.textContent = `${ch.filter(([x, j]) => p.checks[bk(x, j)]).length}/${ch.length}`;
+      saveProg(f.item.id);
+    },
+    "uncheck-all"() { const f = curItem(); ensureProg(f.item.id).checks = {}; saveProg(f.item.id); render(false); toast("Cesta vaciada"); },
+    "doc-done"() { const f = curItem(), p = ensureProg(f.item.id); p.done = !p.done; saveProg(f.item.id); render(false); toast(p.done ? "Marcado como completado" : "Marcado como pendiente"); },
+
+    seed() { run(async () => {
+      const d = window.academiaSeed[route.area](); S.sections.push(...d.sections); S.items.push(...d.items);
+      d.sections.forEach(x => touch("acad_sections", x)); d.items.forEach(x => touch("acad_items", x)); await flush(); render(false); toast("Contenido inicial creado");
+    }); },
+    "sec-add"() { run(async () => {
+      const patient = route.area === "planificacion" ? S.viewPatient : null;
+      const sec = { id: uid(), area: route.area, patient_id: patient, title: "Nueva sección", pos: S.sections.filter(s => s.area === route.area && s.patient_id === patient).length, published: patient === null };
+      S.sections.push(sec); touch("acad_sections", sec); await flush(); render(false, "LAST:[data-f=sec-title]");
+    }); },
+    "week-add"() { run(async () => {
+      const mine = S.sections.filter(s => s.area === "planificacion" && s.patient_id === S.viewPatient);
+      const n = Math.max(0, ...mine.map(s => +((/^Semana (\d+)/.exec(s.title) || [])[1] || 0))) + 1;
+      const w = window.academiaSeed.week(n, S.viewPatient); w.sections[0].pos = mine.length;
+      S.sections.push(...w.sections); S.items.push(...w.items);
+      w.sections.forEach(x => touch("acad_sections", x)); w.items.forEach(x => touch("acad_items", x)); await flush(); render(false);
+      toast(`Semana ${n} creada en borrador. Publícala cuando esté lista.`, 4500);
+    }); },
+    "sec-pub"(el) { const s = S.sections.find(x => x.id === el.dataset.sid); s.published = !s.published; touch("acad_sections", s); flush(); render(false); toast(s.published ? "Publicada: el paciente ya la ve" : "En borrador: el paciente no la ve"); },
+    "sec-del"(el) { run(async () => {
+      const id = el.dataset.sid; S.sections = S.sections.filter(x => x.id !== id); S.items = S.items.filter(x => x.section_id !== id);
+      [...dirty].forEach(([k, j]) => { if (j.row.id === id || j.row.section_id === id) dirty.delete(k); });
+      render(false); await B.del("acad_sections", id); toast("Sección eliminada");
+    }); },
+    "sec-up"(el) { const s = S.sections.find(x => x.id === el.dataset.sid), l = sibs(s); move(l, l.indexOf(s), -1); renumber(l, "acad_sections"); flush(); render(false); },
+    "sec-down"(el) { const s = S.sections.find(x => x.id === el.dataset.sid), l = sibs(s); move(l, l.indexOf(s), 1); renumber(l, "acad_sections"); flush(); render(false); },
+    "item-add"(el) { run(async () => {
+      const sec = S.sections.find(x => x.id === el.dataset.sid), id = uid();
+      const it = { id, section_id: sec.id, pos: itemsOf(sec.id).length, type: route.area === "planificacion" ? "nota" : "recurso", title: "Nuevo documento", blocks: [window.academiaSeed.block("p", "")] };
+      S.items.push(it); touch("acad_items", it); await flush(); render(false, `[data-iid="${id}"][data-f=item-title]`);
+    }); },
+    "item-del"(el) { run(async () => {
+      const id = el.dataset.iid, f = findItem(id), secId = f.sec.id;
+      S.items = S.items.filter(x => x.id !== id); dirty.delete("acad_items:" + id); delete S.progress[id];
+      renumber(itemsOf(secId), "acad_items"); render(false);
+      await B.del("acad_items", id); await flush(); toast("Documento eliminado");
+    }); },
+    "item-up"(el) { const f = findItem(el.dataset.iid), l = itemsOf(f.sec.id); move(l, l.indexOf(f.item), -1); renumber(l, "acad_items"); flush(); render(false); },
+    "item-down"(el) { const f = findItem(el.dataset.iid), l = itemsOf(f.sec.id); move(l, l.indexOf(f.item), 1); renumber(l, "acad_items"); flush(); render(false); },
+    "blk-add"(el) { const f = curItem(), t = el.dataset.t; f.item.blocks.push(window.academiaSeed.block(t, "")); touch("acad_items", f.item); render(false, "LAST:.ed-row [data-f=blk-text]"); },
+    "blk-del"(el) { const f = curItem(); f.item.blocks.splice(+el.dataset.bi, 1); touch("acad_items", f.item); render(false); },
+    "blk-up"(el) { const f = curItem(); move(f.item.blocks, +el.dataset.bi, -1); touch("acad_items", f.item); render(false); },
+    "blk-down"(el) { const f = curItem(); move(f.item.blocks, +el.dataset.bi, 1); touch("acad_items", f.item); render(false); }
+  };
+  const ARM = new Set(["sec-del", "item-del"]);
+
+  $("#view").addEventListener("click", e => {
+    const el = e.target.closest("[data-act]"); if (!el || !acts[el.dataset.act]) return;
+    if (ARM.has(el.dataset.act) && !el.classList.contains("armed")) {
+      el.classList.add("armed"); el.setAttribute("aria-label", "Confirmar: eliminar");
+      clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("armed"), 3500); return;
     }
-    modal.remove();
-    toast("Acceso guardado");
-  };
-}
+    acts[el.dataset.act](el);
+  });
 
-async function sectionDocs() {
-  const [fRes, dRes] = await Promise.all([
-    sb.from("folders").select("*").order("position"),
-    sb.from("documents").select("*").order("position"),
-  ]);
-  const folders = fRes.data || [];
-  const docs = dRes.data || [];
+  $("#view").addEventListener("input", e => {
+    const el = e.target, f = el.dataset.f; if (!f || !isAdmin()) return;
+    if (f === "area-intro") { S.settings["intro:" + route.area] = el.value; touch("acad_settings", { key: "intro:" + route.area, value: el.value }); return; }
+    if (f === "sec-title") { const s = S.sections.find(x => x.id === el.dataset.sid); s.title = el.value; touch("acad_sections", s); }
+    else if (f === "item-title") { const it = S.items.find(x => x.id === el.dataset.iid); it.title = el.value; touch("acad_items", it); }
+    else if (f === "blk-text") { const it = curItem().item; it.blocks[+el.dataset.bi].text = el.value; touch("acad_items", it); }
+  });
+  $("#view").addEventListener("change", e => {
+    const el = e.target, f = el.dataset.f;
+    if (f === "item-type") { const it = S.items.find(x => x.id === el.dataset.iid); it.type = el.value; touch("acad_items", it); }
+    if (f === "blk-type") { const it = curItem().item, b = it.blocks[+el.dataset.bi]; b.t = el.value; if (!b.id) b.id = uid(); touch("acad_items", it); render(false); }
+  });
 
-  const body = `
-    <section class="card">
-      <h2>Nueva carpeta</h2>
-      <form id="f-folder" class="row">
-        <input name="name" placeholder="Ej.: Recetas" required style="flex:1">
-        <button class="btn primary">Crear</button>
-      </form>
-    </section>
-    ${folders.map((f, i) => {
-      const fd = docs.filter((d) => d.folder_id === f.id);
-      return `
-      <section class="card">
-        <div class="row between">
-          <h2>${esc(f.name)}</h2>
-          <div class="row">
-            <button class="btn small" data-folder-up="${f.id}" ${i === 0 ? "disabled" : ""}>↑</button>
-            <button class="btn small" data-folder-down="${f.id}" ${i === folders.length - 1 ? "disabled" : ""}>↓</button>
-            <button class="btn small" data-folder-rename="${f.id}">Renombrar</button>
-            <button class="btn small" data-folder-access="${f.id}">Acceso</button>
-            <button class="btn small danger" data-folder-del="${f.id}">Borrar</button>
-          </div>
-        </div>
-        ${fd.map((d, j) => `
-          <div class="item wrap">
-            <div><strong>${esc(d.title)}</strong><br><small class="muted">${KIND_LABEL[d.kind]}</small></div>
-            <div class="row">
-              <button class="btn small" data-doc-up="${d.id}" ${j === 0 ? "disabled" : ""}>↑</button>
-              <button class="btn small" data-doc-down="${d.id}" ${j === fd.length - 1 ? "disabled" : ""}>↓</button>
-              <button class="btn small" data-doc-rename="${d.id}">Renombrar</button>
-              <button class="btn small" data-doc-access="${d.id}">Acceso</button>
-              <button class="btn small danger" data-doc-del="${d.id}">Borrar</button>
-            </div>
-          </div>`).join("") || '<p class="muted">Carpeta vacía.</p>'}
-        <details class="add">
-          <summary>+ Añadir documento</summary>
-          <form class="stack" data-add-doc="${f.id}">
-            <input name="title" placeholder="Título" required>
-            <select name="kind">
-              <option value="pdf">PDF</option>
-              <option value="image">Imagen</option>
-              <option value="video">Vídeo (fichero)</option>
-              <option value="link">Enlace externo</option>
-            </select>
-            <input name="file" type="file" accept="application/pdf,image/*,video/*">
-            <input name="url" type="url" placeholder="https://… (solo para enlaces)">
-            <p class="muted small">Máximo 50 MB por fichero. Comprime los PDF antes de subirlos.</p>
-            <button class="btn primary">Subir</button>
-          </form>
-        </details>
-      </section>`;
-    }).join("")}`;
+  /* ---------- barra superior y lateral ---------- */
+  $("#btn-back").addEventListener("click", () => { location.hash = "#/" + route.area; });
+  $("#pick").addEventListener("change", e => { S.viewPatient = e.target.value || null; try { sessionStorage.setItem("academia-paciente", S.viewPatient || ""); } catch {} render(true); });
+  $("#btn-continue").addEventListener("click", () => {
+    const items = areaItems(route.area); let next;
+    if (route.itemId) { const i = items.findIndex(x => x.id === route.itemId); next = items[i + 1] || items.find(x => !prog(x.id).done); } else next = items.find(x => !prog(x.id).done);
+    if (!next) { toast("¡Todo completado!"); return; }
+    location.hash = `#/${route.area}/${next.id}`;
+  });
+  $("#btn-edit").addEventListener("click", async e => {
+    editing = !editing;
+    e.currentTarget.setAttribute("aria-pressed", editing); e.currentTarget.querySelector("span").textContent = editing ? "Terminar edición" : "Editar contenido";
+    $("#edit-tools").hidden = !editing;
+    if (!editing) await flush();
+    render(false);
+    toast(editing ? "Modo edición activado" : "Cambios guardados");
+  });
+  $("#btn-invite").addEventListener("click", async () => {
+    const link = location.origin + location.pathname.replace(/index\.html$/, "") + "?registro";
+    let ok = true; try { await navigator.clipboard.writeText(link); } catch { ok = false; }
+    toast(ok ? "Enlace de registro copiado. Envíaselo a quien quieras." : "Enlace de registro: " + link, ok ? 4000 : 12000);
+  });
+  $("#btn-delete-account").addEventListener("click", async e => {
+    const b = e.currentTarget;
+    if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Pulsa otra vez: se borra todo"; setTimeout(() => { delete b.dataset.armed; b.textContent = "Eliminar mi cuenta"; }, 4000); return; }
+    const { error } = await sb.rpc("delete_my_account");
+    if (error) { toast("No se pudo eliminar la cuenta: " + error.message, 5000); return; }
+    await sb.auth.signOut(); resetApp(); showAuth("login", "Tu cuenta y tus datos se han eliminado.", "ok");
+  });
+  $("#btn-demo-reset").addEventListener("click", e => {
+    const b = e.currentTarget;
+    if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Pulsa otra vez para confirmar"; setTimeout(() => { delete b.dataset.armed; b.textContent = "Restaurar ejemplo"; }, 3500); return; }
+    delete b.dataset.armed; b.textContent = "Restaurar ejemplo";
+    localStorage.removeItem(DEMO_KEY); demo.load(); render(false); toast("Ejemplo restaurado");
+  });
+  $("#btn-logout").addEventListener("click", async () => { await flush(); await sb.auth.signOut(); resetApp(); showAuth("login"); });
 
-  return {
-    title: "Documentos",
-    body,
-    bind() {
-      $("#f-folder").onsubmit = async (e) => {
-        e.preventDefault();
-        const name = new FormData(e.target).get("name").trim();
-        const { error } = await sb.from("folders").insert({ name, position: folders.length });
-        if (error) return toast("Error al crear la carpeta");
-        route();
-      };
+  const themeBtn = $("#btn-theme");
+  const isDark = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
+  const syncTheme = () => { const d = isDark(); themeBtn.querySelector("span").textContent = d ? "Modo claro" : "Modo oscuro"; themeBtn.setAttribute("aria-label", d ? "Cambiar a modo claro" : "Cambiar a modo oscuro"); $('meta[name="theme-color"]').setAttribute("content", d ? "#151515" : "#F5F5F5"); };
+  themeBtn.addEventListener("click", () => { const n = isDark() ? "light" : "dark"; document.documentElement.dataset.theme = n; try { localStorage.setItem("academia-tema", n); } catch {} syncTheme(); });
+  syncTheme();
 
-      $$("[data-folder-up],[data-folder-down]").forEach((b) => {
-        b.onclick = () => {
-          const id = b.dataset.folderUp || b.dataset.folderDown;
-          moveItem("folders", folders, id, b.dataset.folderUp ? -1 : 1);
-        };
-      });
-
-      $$("[data-folder-rename]").forEach((b) => {
-        b.onclick = async () => {
-          const f = folders.find((x) => x.id === b.dataset.folderRename);
-          const name = prompt("Nuevo nombre", f.name);
-          if (!name) return;
-          await sb.from("folders").update({ name: name.trim() }).eq("id", f.id);
-          route();
-        };
-      });
-
-      $$("[data-folder-access]").forEach((b) => {
-        b.onclick = () => {
-          const ids = docs.filter((d) => d.folder_id === b.dataset.folderAccess).map((d) => d.id);
-          const f = folders.find((x) => x.id === b.dataset.folderAccess);
-          if (!ids.length) return toast("La carpeta no tiene documentos");
-          openAccess(f.name, ids);
-        };
-      });
-
-      $$("[data-folder-del]").forEach((b) => {
-        b.onclick = async () => {
-          if (!confirm("¿Borrar la carpeta y todos sus documentos y ficheros?")) return;
-          const files = docs
-            .filter((d) => d.folder_id === b.dataset.folderDel && d.storage_path)
-            .map((d) => d.storage_path);
-          if (files.length) await sb.storage.from("documents").remove(files);
-          await sb.from("folders").delete().eq("id", b.dataset.folderDel);
-          route();
-        };
-      });
-
-      $$("[data-doc-up],[data-doc-down]").forEach((b) => {
-        b.onclick = () => {
-          const id = b.dataset.docUp || b.dataset.docDown;
-          const d = docs.find((x) => x.id === id);
-          const siblings = docs
-            .filter((x) => x.folder_id === d.folder_id)
-            .sort((x, y) => x.position - y.position);
-          moveItem("documents", siblings, id, b.dataset.docUp ? -1 : 1);
-        };
-      });
-
-      $$("[data-doc-rename]").forEach((b) => {
-        b.onclick = async () => {
-          const d = docs.find((x) => x.id === b.dataset.docRename);
-          const title = prompt("Nuevo título", d.title);
-          if (!title) return;
-          await sb.from("documents").update({ title: title.trim() }).eq("id", d.id);
-          route();
-        };
-      });
-
-      $$("[data-doc-access]").forEach((b) => {
-        b.onclick = () => {
-          const d = docs.find((x) => x.id === b.dataset.docAccess);
-          openAccess(d.title, [d.id]);
-        };
-      });
-
-      $$("[data-doc-del]").forEach((b) => {
-        b.onclick = async () => {
-          const d = docs.find((x) => x.id === b.dataset.docDel);
-          if (!confirm(`¿Borrar "${d.title}"?`)) return;
-          if (d.storage_path) await sb.storage.from("documents").remove([d.storage_path]);
-          await sb.from("documents").delete().eq("id", d.id);
-          route();
-        };
-      });
-
-      $$("[data-add-doc]").forEach((form) => {
-        form.onsubmit = async (e) => {
-          e.preventDefault();
-          const fd = new FormData(form);
-          const kind = fd.get("kind");
-          const title = fd.get("title").trim();
-          const folderId = form.dataset.addDoc;
-          const position = docs.filter((d) => d.folder_id === folderId).length;
-          const row = { folder_id: folderId, title, kind, position };
-          const btn = form.querySelector("button");
-
-          if (kind === "link") {
-            const url = (fd.get("url") || "").trim();
-            if (!/^https:\/\//.test(url)) return toast("El enlace debe empezar por https://");
-            row.url = url;
-          } else {
-            const file = fd.get("file");
-            if (!file || !file.size) return toast("Selecciona un fichero");
-            if (file.size > 50 * 1024 * 1024) return toast("Fichero demasiado grande (máx. 50 MB)");
-            const path = `${crypto.randomUUID()}/${file.name.replace(/[^\w.\-]+/g, "_")}`;
-            btn.disabled = true;
-            btn.textContent = "Subiendo…";
-            const { error: upErr } = await sb.storage.from("documents")
-              .upload(path, file, { contentType: file.type || undefined });
-            if (upErr) { btn.disabled = false; btn.textContent = "Subir"; return toast("Error al subir: " + upErr.message); }
-            row.storage_path = path;
-          }
-
-          const { error } = await sb.from("documents").insert(row);
-          if (error) return toast("Error al guardar el documento");
-          route();
-        };
-      });
-    },
-  };
-}
-
-async function sectionPatients() {
-  const [pRes, gRes] = await Promise.all([
-    sb.from("profiles").select("id,email,full_name,status,group_id,created_at")
-      .eq("role", "patient").order("created_at", { ascending: false }),
-    sb.from("groups").select("id,name").order("name"),
-  ]);
-  const people = pRes.data || [];
-  const groups = gRes.data || [];
-  const groupOptions = (sel) => `<option value="">Sin grupo</option>` +
-    groups.map((g) => `<option value="${g.id}" ${g.id === sel ? "selected" : ""}>${esc(g.name)}</option>`).join("");
-
-  const body = `
-    <section class="card">
-      <h2>Pacientes (${people.length})</h2>
-      ${people.map((p) => `
-        <div class="item wrap">
-          <div><strong>${esc(p.full_name || "Sin nombre")}</strong><br><small class="muted">${esc(p.email)}</small></div>
-          <div class="row">
-            <select data-group="${p.id}" aria-label="Grupo">${groupOptions(p.group_id)}</select>
-            <button class="btn small ${p.status === "active" ? "danger" : ""}" data-status="${p.id}"
-              data-next="${p.status === "active" ? "blocked" : "active"}">
-              ${p.status === "active" ? "Bloquear" : "Desbloquear"}</button>
-          </div>
-        </div>`).join("") || '<p class="muted">Aún no hay pacientes registrados.</p>'}
-    </section>`;
-
-  return {
-    title: "Pacientes",
-    body,
-    bind() {
-      $$("[data-group]").forEach((s) => {
-        s.onchange = async () => {
-          const { error } = await sb.from("profiles").update({ group_id: s.value || null }).eq("id", s.dataset.group);
-          toast(error ? "Error al cambiar el grupo" : "Grupo actualizado");
-        };
-      });
-      $$("[data-status]").forEach((b) => {
-        b.onclick = async () => {
-          await sb.from("profiles").update({ status: b.dataset.next }).eq("id", b.dataset.status);
-          route();
-        };
-      });
-    },
-  };
-}
-
-async function sectionGroups() {
-  const { data } = await sb.from("groups").select("*").order("name");
-  const groups = data || [];
-  const body = `
-    <section class="card">
-      <h2>Crear grupo</h2>
-      <form id="f-group" class="row">
-        <input name="name" placeholder="Ej.: Plan 8 semanas" required style="flex:1">
-        <button class="btn primary">Crear</button>
-      </form>
-    </section>
-    <section class="card">
-      <h2>Grupos</h2>
-      ${groups.map((g) => `
-        <div class="item"><span>${esc(g.name)}</span>
-          <button class="btn small danger" data-del-group="${g.id}">Borrar</button></div>`).join("") || '<p class="muted">Sin grupos.</p>'}
-    </section>`;
-
-  return {
-    title: "Grupos",
-    body,
-    bind() {
-      $("#f-group").onsubmit = async (e) => {
-        e.preventDefault();
-        const name = new FormData(e.target).get("name").trim();
-        const { error } = await sb.from("groups").insert({ name });
-        if (error) return toast("Error al crear el grupo");
-        route();
-      };
-      $$("[data-del-group]").forEach((b) => {
-        b.onclick = async () => {
-          if (!confirm("¿Borrar el grupo? Los pacientes se quedan sin grupo.")) return;
-          await sb.from("groups").delete().eq("id", b.dataset.delGroup);
-          route();
-        };
-      });
-    },
-  };
-}
-
-function randomCode(len = 8) {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const a = new Uint32Array(len);
-  crypto.getRandomValues(a);
-  return [...a].map((n) => chars[n % chars.length]).join("");
-}
-
-async function sectionCodes() {
-  const [cRes, gRes] = await Promise.all([
-    sb.from("invite_codes").select("*").order("created_at", { ascending: false }),
-    sb.from("groups").select("id,name").order("name"),
-  ]);
-  const codes = cRes.data || [];
-  const groups = gRes.data || [];
-
-  const body = `
-    <section class="card">
-      <h2>Crear código</h2>
-      <form id="f-code" class="stack">
-        <label>Grupo (opcional)
-          <select name="group"><option value="">Sin grupo</option>
-            ${groups.map((g) => `<option value="${g.id}">${esc(g.name)}</option>`).join("")}
-          </select></label>
-        <label>Usos permitidos <input name="uses" type="number" min="1" max="50" value="1"></label>
-        <button class="btn primary">Generar código</button>
-      </form>
-    </section>
-    <section class="card">
-      <h2>Códigos</h2>
-      ${codes.map((c) => {
-        const g = groups.find((x) => x.id === c.group_id);
-        return `
-        <div class="item wrap">
-          <div><code>${esc(c.code)}</code><br>
-            <small class="muted">${g ? esc(g.name) : "Sin grupo"} · usos restantes: ${c.uses_left} · ${c.active ? "activo" : "desactivado"}</small></div>
-          <div class="row">
-            <button class="btn small" data-toggle-code="${esc(c.code)}" data-next="${c.active ? "false" : "true"}">
-              ${c.active ? "Desactivar" : "Activar"}</button>
-            <button class="btn small danger" data-del-code="${esc(c.code)}">Borrar</button>
-          </div>
-        </div>`;
-      }).join("") || '<p class="muted">Sin códigos todavía.</p>'}
-    </section>`;
-
-  return {
-    title: "Códigos",
-    body,
-    bind() {
-      $("#f-code").onsubmit = async (e) => {
-        e.preventDefault();
-        const f = new FormData(e.target);
-        const { error } = await sb.from("invite_codes").insert({
-          code: randomCode(),
-          group_id: f.get("group") || null,
-          uses_left: Number(f.get("uses")) || 1,
-        });
-        if (error) return toast("Error al crear el código");
-        route();
-      };
-      $$("[data-toggle-code]").forEach((b) => {
-        b.onclick = async () => {
-          await sb.from("invite_codes").update({ active: b.dataset.next === "true" }).eq("code", b.dataset.toggleCode);
-          route();
-        };
-      });
-      $$("[data-del-code]").forEach((b) => {
-        b.onclick = async () => {
-          if (!confirm("¿Borrar el código?")) return;
-          await sb.from("invite_codes").delete().eq("code", b.dataset.delCode);
-          route();
-        };
-      });
-    },
-  };
-}
-
-async function sectionNews() {
-  const { data } = await sb.from("announcements").select("*").order("created_at", { ascending: false });
-  const news = data || [];
-  const body = `
-    <section class="card">
-      <h2>Publicar aviso</h2>
-      <form id="f-news" class="stack">
-        <label>Título <input name="title" required></label>
-        <label>Texto <textarea name="body" rows="4" required></textarea></label>
-        <button class="btn primary">Publicar</button>
-      </form>
-    </section>
-    <section class="card">
-      <h2>Avisos publicados</h2>
-      ${news.map((n) => `
-        <div class="item"><span><strong>${esc(n.title)}</strong></span>
-          <button class="btn small danger" data-del-news="${n.id}">Borrar</button></div>`).join("") || '<p class="muted">Ninguno.</p>'}
-    </section>`;
-
-  return {
-    title: "Avisos",
-    body,
-    bind() {
-      $("#f-news").onsubmit = async (e) => {
-        e.preventDefault();
-        const f = new FormData(e.target);
-        const { error } = await sb.from("announcements").insert({
-          title: f.get("title").trim(),
-          body: f.get("body").trim(),
-        });
-        if (error) return toast("Error al publicar");
-        route();
-      };
-      $$("[data-del-news]").forEach((b) => {
-        b.onclick = async () => {
-          await sb.from("announcements").delete().eq("id", b.dataset.delNews);
-          route();
-        };
-      });
-    },
-  };
-}
-
-const ADMIN_SECTIONS = {
-  documentos: sectionDocs,
-  pacientes: sectionPatients,
-  grupos: sectionGroups,
-  codigos: sectionCodes,
-  avisos: sectionNews,
-};
-
-async function renderAdmin(sub, profile) {
-  const key = ADMIN_SECTIONS[sub] ? sub : "documentos";
-  const { title, body, bind } = await ADMIN_SECTIONS[key]();
-  setView(shell({ profile, active: "admin", title: `Panel · ${title}`, body: adminTabs(key) + body }));
-  bindCommon();
-  bind();
-}
-
-/* ---------- enrutador ---------- */
-
-async function route() {
-  const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
-  const [page = "", sub = ""] = parts;
-  const { data: { session } } = await sb.auth.getSession();
-
-  if (recoveryMode && session) return renderReset();
-  if (page === "registro") return renderRegister();
-  if (page === "recuperar") return renderRecover();
-  if (page === "reset") return session ? renderReset() : renderLogin("El enlace ha caducado. Pide uno nuevo.");
-  if (page === "login") return renderLogin();
-  if (!session) return page === "" ? renderLanding() : renderLogin();
-
-  const profile = await getProfile();
-  if (!profile) {
-    await sb.auth.signOut();
-    return renderLogin("No hay un perfil asociado a esta cuenta. Contacta con tu nutricionista.");
+  /* ---------- rutas ---------- */
+  function parse() {
+    const [, a, id] = (location.hash || "").match(/^#\/(planificacion|recursos)(?:\/([\w-]+))?/) || [];
+    route = { area: a || "planificacion", itemId: id || null };
+    if (!a) history.replaceState(null, "", "#/planificacion");
+    if (route.itemId && isAdmin() && route.area === "planificacion") { const f = findItem(route.itemId); if (f && f.sec.patient_id) S.viewPatient = f.sec.patient_id; }
+    render(true); window.scrollTo(0, 0); $("#view").focus({ preventScroll: true });
   }
-  if (profile.status === "blocked") {
-    await sb.auth.signOut();
-    return renderLogin("Tu cuenta está bloqueada. Contacta con tu nutricionista.");
+  window.addEventListener("hashchange", () => { if (document.body.dataset.state === "app") { flush(); parse(); } });
+  window.addEventListener("resize", moveInk);
+
+  /* ---------- acceso ---------- */
+  const state = s => { document.body.dataset.state = s; };
+  const fail = m => { state("auth"); $("#auth").innerHTML = `<div class="auth-card"><h1>Infórmate Academia</h1><p class="auth-msg err">${esc(m)}</p></div>`; };
+  const nice = m => /invalid login/i.test(m) ? "Correo o contraseña incorrectos." : /not confirmed/i.test(m) ? "Confirma primero tu correo: te hemos enviado un enlace." : /database error/i.test(m) ? "Código de invitación no válido o agotado." : /already registered/i.test(m) ? "Ese correo ya tiene cuenta. Entra con tu contraseña." : /password/i.test(m) ? "La contraseña debe tener al menos 8 caracteres." : m;
+
+  function showAuth(mode = "login", msg = "", kind = "err") {
+    state("auth");
+    const login = mode === "login";
+    $("#auth").innerHTML = `<div class="auth-card">
+      <img class="auth-photo" src="assets/mateo-avatar.jpg" alt="Mateo, nutricionista y dietista" width="72" height="72">
+      <h1>Infórmate Academia</h1>
+      <p class="lede">Tu planificación nutricional, semana a semana, siempre en el mismo enlace.</p>
+      <div class="tabs" role="tablist"><button role="tab" type="button" data-mode="login" aria-selected="${login}">Entrar</button><button role="tab" type="button" data-mode="signup" aria-selected="${!login}">Crear cuenta</button></div>
+      <form class="auth-form" id="auth-form" novalidate>
+        ${login ? "" : `<label class="field">Nombre<input name="name" autocomplete="name" required></label>`}
+        <label class="field">Correo<input name="email" type="email" autocomplete="email" required></label>
+        <label class="field">Contraseña<input name="password" type="password" autocomplete="${login ? "current-password" : "new-password"}" minlength="8" required></label>
+        ${login ? "" : `<label class="field">Código de invitación (opcional)<input name="code" autocomplete="off" style="text-transform:uppercase"></label>
+        <label class="consent"><input type="checkbox" name="consent" required><span>He leído y acepto la <a href="legal.html" target="_blank" rel="noopener">política de privacidad</a>.</span></label>`}
+        <p class="auth-msg ${kind}" id="auth-msg" role="alert">${esc(msg)}</p>
+        <button class="btn-solid" type="submit">${login ? "Entrar" : "Crear mi cuenta"}</button>
+      </form></div>`;
+    $$(".tabs button").forEach(b => b.addEventListener("click", () => showAuth(b.dataset.mode)));
+    $("#auth-form").addEventListener("submit", async e => {
+      e.preventDefault();
+      const f = new FormData(e.target), btn = $(".btn-solid"), say = (m, k = "err") => { const el = $("#auth-msg"); el.textContent = m; el.className = "auth-msg " + k; };
+      const email = String(f.get("email") || "").trim(), password = String(f.get("password") || "");
+      if (!email || !password) return say("Escribe tu correo y tu contraseña.");
+      btn.disabled = true;
+      try {
+        if (login) {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw error; await enter(data.user);
+        } else {
+          if (password.length < 8) throw new Error("La contraseña debe tener al menos 8 caracteres.");
+          if (!f.get("consent")) throw new Error("Debes aceptar la política de privacidad.");
+          const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname, data: { full_name: String(f.get("name") || "").trim(), invite_code: String(f.get("code") || "").trim().toUpperCase(), consent: "true" } } });
+          if (error) throw error;
+          if (data.session) await enter(data.user); else say("Cuenta creada. Te hemos enviado un correo: confírmalo y vuelve a entrar.", "ok");
+        }
+      } catch (err) { say(nice(err.message || String(err))); }
+      btn.disabled = false;
+    });
   }
 
-  if (page === "admin") {
-    if (profile.role !== "admin") return go("#/");
-    return renderAdmin(sub, profile);
+  function resetApp() { Object.assign(S, { me: null, sections: [], items: [], progress: {}, settings: {}, patients: [], viewPatient: null }); editing = false; dirty.clear(); }
+
+  async function enter(user) {
+    const { data: prof, error } = await sb.from("profiles").select("role,status,full_name,email").eq("id", user.id).maybeSingle();
+    if (error || !prof) { await sb.auth.signOut(); return showAuth("login", "Tu cuenta aún no está lista. Inténtalo de nuevo en un momento."); }
+    if (prof.status === "blocked") { await sb.auth.signOut(); return showAuth("login", "Esta cuenta está bloqueada. Escribe a tu nutricionista."); }
+    S.me = { id: user.id, email: prof.email || user.email, name: prof.full_name || prof.email || user.email, role: prof.role };
+    try { await B.load(); } catch (e) { console.error(e); return fail("No se pudo cargar el contenido. ¿Has ejecutado supabase/academia.sql? (" + (e.message || e) + ")"); }
+    start();
   }
-  if (page === "doc" && sub) return renderDoc(sub, profile);
-  if (page === "perfil") return renderProfile(profile);
-  if (page === "plan") return renderPlan(profile, sub);
-  if (page === "recetas") return renderRecipes(profile);
-  if (page === "receta" && sub) return renderRecipe(sub, profile);
-  if (page === "recursos") return renderResources(profile);
-  if (page === "recurso" && sub) return renderGuide(sub, profile);
-  return renderHome(profile);
-}
 
-/* ---------- arranque ---------- */
-
-window.addEventListener("hashchange", route);
-sb.auth.onAuthStateChange((event) => {
-  if (event === "PASSWORD_RECOVERY") {
-    recoveryMode = true;
-    renderReset();
+  function start() {
+    state("app");
+    $(".admin-only").hidden = !isAdmin();
+    $("#btn-demo-reset").hidden = !DEMO;
+    $("#btn-invite").hidden = false;
+    $("#account-name").textContent = DEMO ? "Modo demostración: los datos solo se guardan en este navegador" : S.me.name;
+    $("#btn-logout").hidden = DEMO;
+    $("#btn-delete-account").hidden = DEMO || isAdmin();
+    if (isAdmin()) { let v = ""; try { v = sessionStorage.getItem("academia-paciente") || ""; } catch {} S.viewPatient = S.patients.some(p => p.id === v) ? v : null; }
+    parse();
   }
-});
 
-applyTheme();
-route();
+  /* refresco al volver a la pestaña: el paciente ve lo nuevo sin recargar */
+  let lastLoad = Date.now();
+  document.addEventListener("visibilitychange", async () => {
+    if (document.hidden) { flush(); return; }
+    if (DEMO || !S.me || editing || dirty.size || Date.now() - lastLoad < 15000) return;
+    try { await B.load(); lastLoad = Date.now(); render(false); } catch {}
+  });
+  window.addEventListener("pagehide", flush);
 
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js");
-}
+  /* ---------- arranque ---------- */
+  (async function boot() {
+    if (DEMO) { S.me = { id: "demo", email: "", name: "Mateo", role: "admin" }; demo.load(); return start(); }
+    if (!sb) return fail("No se pudo cargar la conexión con Supabase. Comprueba tu conexión a internet y recarga.");
+    sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT" && S.me) { resetApp(); showAuth("login"); } });
+    const { data: { session } } = await sb.auth.getSession();
+    if (session) await enter(session.user); else showAuth(new URLSearchParams(location.search).has("registro") ? "signup" : "login");
+  })();
+})();
