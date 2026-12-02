@@ -7,6 +7,31 @@
   const section = (area, title, pos, published, patient_id = null) => ({ id: uid(), area, patient_id, title, pos, published });
   const item = (s, pos, type, title, blocks) => ({ id: uid(), section_id: s.id, pos, type, title, blocks });
 
+  /* Textos del plato de Harvard (recurso 3D). Se editan desde la web: Recursos → Editar contenido → el documento → bloque "Plato de Harvard (3D)".
+     Los id son fijos porque cada uno corresponde a una zona del modelo 3D. */
+  const plateZones = () => [
+    { id: "verduras", name: "Verduras y frutas", share: "½ del plato", title: "Verduras y frutas: la mitad del plato",
+      text: "Ocupan la mitad del plato porque aportan fibra, vitaminas y minerales con mucho volumen y pocas calorías. Cuanta más variedad de tipos y colores, mejor. Las patatas no cuentan aquí: se comportan más como un almidón.",
+      examples: "Brócoli, tomate, zanahoria, espinacas, remolacha, manzana, naranja, frutos rojos.",
+      tip: "Llena primero medio plato de verduras en la comida y en la cena. La fruta entera sacia más que el zumo." },
+    { id: "proteina", name: "Proteína vegetal", share: "¼ del plato", title: "Proteína de origen vegetal",
+      text: "Una cuarta parte del plato para tu fuente de proteína. Las legumbres y los derivados de la soja aportan proteína junto con fibra y hierro, y son una base muy sólida para comer bien.",
+      examples: "Lentejas, garbanzos, alubias, tofu, tempeh, frutos secos.",
+      tip: "No hace falta combinar cada alimento en la misma comida: lo importante es la variedad a lo largo del día." },
+    { id: "cereales", name: "Cereales integrales", share: "¼ del plato", title: "Cereales integrales",
+      text: "Aportan energía de liberación más lenta, fibra y micronutrientes. Elige versiones integrales o poco refinadas antes que las refinadas.",
+      examples: "Arroz integral, pan integral, avena, quinoa, pasta integral.",
+      tip: "Mira la lista de ingredientes: el primero debería ser harina integral, no «harina de trigo» a secas." },
+    { id: "aceite", name: "Aceite de oliva", share: "Con moderación", title: "Grasas saludables: aceite de oliva virgen extra",
+      text: "Es la grasa principal para cocinar y aliñar. Es una grasa de buena calidad, pero muy calórica: la cantidad también importa.",
+      examples: "Aceite de oliva virgen extra, aguacate, frutos secos, semillas.",
+      tip: "Como referencia orientativa, una cucharada sopera por ración para aliñar o cocinar. Ajústala a tu plan." },
+    { id: "agua", name: "Agua", share: "Tu bebida", title: "Agua como bebida principal",
+      text: "Es la mejor opción para acompañar las comidas. No hay una cifra mágica igual para todos: la sed y el color de la orina son buenas guías.",
+      examples: "Agua, infusiones sin azúcar, café o té sin azucarar.",
+      tip: "Evita los refrescos y los zumos como bebida habitual: el azúcar líquido sacia poco." }
+  ];
+
   window.academiaSeed = {
     /* Planificación: la bienvenida es para todos y siempre va primero. */
     planificacion() {
@@ -20,11 +45,23 @@
     /* Recursos: todo son recursos, en una sola lista. */
     recursos() {
       const s = section("recursos", "Recursos", 0, true);
-      return { sections: [s], items: [item(s, 0, "recurso", "Tu primer recurso (ejemplo)", [
-        B("h", "Cómo usar este recurso"),
-        B("p", "Edita este texto o bórralo y crea los tuyos con Editar contenido.")
-      ])] };
+      return { sections: [s], items: [
+        this.harvard(s, 0),
+        item(s, 1, "recurso", "Tu primer recurso (ejemplo)", [
+          B("h", "Cómo usar este recurso"),
+          B("p", "Edita este texto o bórralo y crea los tuyos con Editar contenido.")
+        ])] };
     },
+    /* Recurso interactivo en 3D: el bloque "plate" lleva los textos de cada zona. */
+    harvard(s, pos) {
+      return item(s, pos, "recurso", "El plato de Harvard", [
+        B("p", "Una guía visual para repartir una comida saludable. Gira el plato, acércate y pulsa cada alimento para ver cómo aplicarlo en tu día a día."),
+        { ...B("plate", ""), zones: plateZones() },
+        B("h", "Una guía, no una norma"),
+        B("p", "Es un punto de partida orientativo. Las cantidades y la elección de alimentos se ajustan a cada persona en su planificación.")
+      ]);
+    },
+    plateZones,
     /* Una semana nueva para un paciente: plan + lista de compra, en borrador. */
     week(n, patient_id) {
       const s = section("planificacion", "Semana " + n, 0, false, patient_id);

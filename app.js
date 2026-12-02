@@ -28,7 +28,10 @@
     recursos: { title: "Recursos", tag: "Biblioteca", intro: "Material de apoyo para entender cómo comer mejor, con evidencia y sin promesas milagro." }
   };
   const TYPES = { plan: "Plan", compra: "Lista de compra", nota: "Documento" };
-  const BTYPES = { h: "Subtítulo", p: "Párrafo", li: "Viñeta", check: "Casilla", file: "Archivo (PDF o Word)" };
+  const BTYPES = { h: "Subtítulo", p: "Párrafo", li: "Viñeta", check: "Casilla", file: "Archivo (PDF o Word)", plate: "Plato de Harvard (3D)" };
+  /* campos editables de cada zona del plato 3D: [clave, etiqueta, ¿texto largo?] */
+  const PLATE_FIELDS = [["name", "Nombre corto (botón)"], ["share", "Proporción (ej. ½ del plato)"], ["title", "Título del cuadro"], ["text", "Explicación", 1], ["examples", "Ejemplos de alimentos", 1], ["tip", "Consejo práctico", 1]];
+  const zonesOf = b => window.academiaSeed.plateZones().map(d => ({ ...d, ...((b.zones || []).find(z => z.id === d.id) || {}) }));
   const MAX_FILE = 20 * 1024 * 1024;
   const fmtSize = n => (n >= 1048576 ? (n / 1048576).toFixed(1).replace(".", ",") + " MB" : Math.max(1, Math.round(n / 1024)) + " KB");
   const fileKind = (mime, name = "") => /pdf/i.test(mime) || /\.pdf$/i.test(name) ? "PDF" : "Word";
@@ -155,9 +158,44 @@
     nota: '<path d="M6 4h9l3 3v13H6z"/><path d="M9 11h6M9 15h6"/>',
     recurso: '<path d="M6 4h9l3 3v13H6z"/><path d="M9 11h6M9 15h6"/>',
     up: '<path d="M6 14l6-6 6 6"/>', down: '<path d="M6 10l6 6 6-6"/>', trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', plus: '<path d="M12 5v14M5 12h14"/>',
-    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>'
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    plato: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M12 12h8.5"/>'
   };
   const ico = (n, c = "") => `<svg viewBox="0 0 24 24" class="${c}" aria-hidden="true">${I[n] || I.nota}</svg>`;
+  const itemIcon = it => ((it.blocks || []).some(b => b.t === "plate") ? "plato" : it.type);
+
+  /* ---------- plato de Harvard (3D) ---------- */
+  const plateHtml = (b, i) => {
+    const zs = zonesOf(b);
+    return `${b.text ? `<p class="blk-p">${esc(b.text)}</p>` : ""}
+      <section class="plate" data-bi="${i}" aria-label="El plato de Harvard: modelo 3D interactivo">
+        <div class="plate-stage">
+          <p class="plate-load" role="status">Cargando el plato en 3D…</p>
+          <p class="plate-hint" hidden>Gira el plato y pulsa un alimento</p>
+          <aside class="plate-panel" tabindex="-1" aria-label="Detalle de la zona del plato" aria-live="polite"></aside>
+        </div>
+        <ul class="plate-zones" aria-label="Zonas del plato">${zs.map(z => `<li><button type="button" class="plate-chip" data-zone="${esc(z.id)}" aria-expanded="false" disabled><span class="plate-chip-n">${esc(z.name)}</span><span class="plate-chip-s">${esc(z.share)}</span></button></li>`).join("")}</ul>
+      </section>`;
+  };
+  const plateFallback = zs => `<p class="file-meta">No se ha podido cargar el visor 3D (hace falta conexión a internet y un navegador con WebGL). Aquí tienes el contenido en texto:</p>
+    ${zs.map(z => `<h2 class="blk-h">${esc(z.title || z.name)} <span class="file-meta">${esc(z.share)}</span></h2><p class="blk-p">${esc(z.text)}</p>${z.examples ? `<p class="blk-p"><strong>Ejemplos:</strong> ${esc(z.examples)}</p>` : ""}${z.tip ? `<p class="blk-p"><strong>Consejo:</strong> ${esc(z.tip)}</p>` : ""}`).join("")}`;
+  const plateEditor = (b, i) => `<div class="plate-ed">${zonesOf(b).map((z, zi) => `<details class="plate-ed-z"><summary>${esc(z.name || z.id)}</summary>
+      ${PLATE_FIELDS.map(([k, label, long]) => `<label class="pf"><span>${label}</span>${long ? `<textarea class="ed-text" data-f="plate-field" data-bi="${i}" data-zid="${z.id}" data-k="${k}">${esc(z[k] || "")}</textarea>` : `<input class="ed-input" data-f="plate-field" data-bi="${i}" data-zid="${z.id}" data-k="${k}" value="${esc(z[k] || "")}">`}</label>`).join("")}</details>`).join("")}
+    <button class="mini danger" data-act="plate-reset" data-bi="${i}">Restaurar textos de ejemplo<span class="arm-t"> · ¿Seguro?</span></button></div>`;
+  let plates = [];
+  const disposePlates = () => { plates.forEach(p => { try { p.dispose(); } catch {} }); plates = []; };
+  async function mountPlates() {
+    const f = route.itemId ? findItem(route.itemId) : null;
+    if (!f || editing) return;
+    for (const root of $$(".plate[data-bi]")) {
+      const b = f.item.blocks[+root.dataset.bi]; if (!b) continue;
+      try {
+        const m = await import("./plato.js");
+        if (!root.isConnected) return;
+        plates.push(m.mountPlate(root, zonesOf(b)));
+      } catch (e) { console.error(e); if (root.isConnected) root.innerHTML = plateFallback(zonesOf(b)); }
+    }
+  }
   const words = t => esc(t).split(/\s+/).filter(Boolean).map(w => `<span class="w">${w}</span>`).join(" ");
   const delBtn = (act, attrs, label) => `<button class="mini danger" data-act="${act}" ${attrs} aria-label="${label}">${ico("trash")}<span class="arm-t">¿Eliminar?</span></button>`;
   const cover = () => `<div class="cover"><img src="assets/mateo-retrato.jpg" alt="Mateo, nutricionista y dietista" width="760" height="636"></div>`;
@@ -188,8 +226,8 @@
             ${delBtn("item-del", `data-iid="${it.id}"`, "Eliminar documento")}</div></div>`
         : `<div class="item ${P(it.id).done ? "done" : ""}">
             <button class="check" data-act="toggle-item" data-iid="${it.id}" aria-pressed="${!!P(it.id).done}" ${ro ? "disabled" : ""} aria-label="${ro ? "Estado de" : "Marcar"} «${esc(it.title)}»${ro ? ": " + (P(it.id).done ? "completado por el paciente" : "pendiente") : " como completado"}"><span class="circle">${ico("check")}</span></button>
-            <a class="item-link" href="${base()}/${it.id}"><span class="item-ico">${ico(it.type)}</span><span class="item-title">${esc(it.title)}</span></a></div>`).join("");
-      const add = editing ? `<button class="ed-add" data-act="item-add" data-sid="${sec.id}">${ico("plus")} Añadir documento</button>` : "";
+            <a class="item-link" href="${base()}/${it.id}"><span class="item-ico">${ico(itemIcon(it))}</span><span class="item-title">${esc(it.title)}</span></a></div>`).join("");
+      const add = editing ? `<div class="ed-bar"><button class="ed-add" data-act="item-add" data-sid="${sec.id}">${ico("plus")} Añadir documento</button>${dArea() === "recursos" ? `<button class="ed-add" data-act="plate-add" data-sid="${sec.id}">${ico("plato")} Añadir plato de Harvard 3D</button>` : ""}</div>` : "";
       const isClosed = closed.has(sec.id) && !editing && !flat;
       return `<section class="sec${isClosed ? " closed" : ""}">${flat ? "" : head}<div class="sec-body" id="body-${sec.id}" ${isClosed ? "hidden" : ""}>${rows}${add}</div></section>`;
     }).join("");
@@ -255,7 +293,8 @@
     const blocks = editing
       ? item.blocks.map((b, i) => `<div class="ed-row">
           <div class="ed-ctl"><select class="ed-select" data-f="blk-type" data-bi="${i}" aria-label="Tipo de bloque">${Object.entries(BTYPES).map(([k, v]) => `<option value="${k}" ${b.t === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
-          <div class="ed-meta">${b.t === "p" ? `<textarea class="ed-text" data-f="blk-text" data-bi="${i}" aria-label="Texto">${esc(b.text)}</textarea>` : `<input class="ed-input" data-f="blk-text" data-bi="${i}" value="${esc(b.text)}" aria-label="${b.t === "file" ? "Nombre que verá el paciente" : "Texto"}">`}
+          <div class="ed-meta">${b.t === "p" ? `<textarea class="ed-text" data-f="blk-text" data-bi="${i}" aria-label="Texto">${esc(b.text)}</textarea>` : `<input class="ed-input" data-f="blk-text" data-bi="${i}" value="${esc(b.text)}" aria-label="${b.t === "file" ? "Nombre que verá el paciente" : b.t === "plate" ? "Texto sobre el plato (opcional)" : "Texto"}"${b.t === "plate" ? ' placeholder="Texto sobre el plato (opcional)"' : ""}>`}
+            ${b.t === "plate" ? plateEditor(b, i) : ""}
             ${b.t === "file" ? `<div class="file-edit">
               ${b.path ? `<span class="file-meta">${fileKind(b.mime, b.name)} · ${fmtSize(b.size || 0)} · <span class="file-name">${esc(b.name)}</span></span>` : `<span class="file-meta">Sin archivo todavía</span>`}
               <label class="ed-add">${ico("plus")} ${b.path ? "Cambiar archivo" : "Subir PDF o Word"}<input type="file" hidden accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-f="blk-file" data-bi="${i}"></label>
@@ -267,6 +306,7 @@
       : item.blocks.map((b, i) => {
           if (b.t === "h") return `<h2 class="blk-h">${esc(b.text)}</h2>`;
           if (b.t === "li") return `<p class="blk-li">${esc(b.text)}</p>`;
+          if (b.t === "plate") return plateHtml(b, i);
           if (b.t === "file") {
             if (!b.path) return "";
             return `<button class="file-card" data-act="open-file" data-bi="${i}" ${DEMO ? "disabled" : ""}>
@@ -279,7 +319,7 @@
         }).join("");
     const title = editing ? `<input class="ed-input" data-f="item-title" data-iid="${item.id}" value="${esc(item.title)}" aria-label="Título">` : words(item.title);
     const checks = item.blocks.map((b, i) => [b, i]).filter(([b]) => b.t === "check"), cd = checks.filter(([b, i]) => chk[bk(b, i)]).length;
-    return `<article class="doc">
+    return `<article class="doc${item.blocks.some(b => b.t === "plate") ? " doc-wide" : ""}">
       <p class="crumb">${esc(area().title)} · ${esc(sec.title)}${checks.length ? ` · <span class="cc">${cd}/${checks.length}</span> en la cesta` : ""}${!sec.published && isAdmin() ? ` · <span class="pill draft">Borrador</span>` : ""}</p>
       <h1 class="title">${title}</h1>
       <div class="body">${blocks}</div>
@@ -294,6 +334,7 @@
   /* ---------- render y movimiento ---------- */
   function render(animate = true, focusSel = null) {
     if (mm) { mm.revert(); mm = null; }
+    disposePlates();
     if (inPatients() && !isAdmin()) { location.hash = "#/planificacion"; return; }
     if (inPatients() && route.patientId && !patientById(route.patientId)) { location.hash = "#/pacientes"; return; }
     const f = route.itemId ? findItem(route.itemId) : null;
@@ -306,6 +347,7 @@
     $("#edit-pill").hidden = !editing;
     document.title = (patientList ? "Pacientes" : (f ? f.item.title + " · " : "") + area().title) + " · Infórmate Academia";
     moveInk();
+    if (f && !editing) mountPlates();
     if (animate) motion(!!f, patientList);
     if (focusSel) { const el = focusSel.startsWith("LAST:") ? $$(focusSel.slice(5)).pop() : $(focusSel); if (el) el.focus(); }
   }
@@ -338,7 +380,7 @@
         if (window.ScrollTrigger) gsap.fromTo(".cover img", { scale: 1 }, { scale: 1.08, ease: "none", scrollTrigger: { trigger: "#view", start: "top top", end: "bottom bottom", scrub: .6 } });
       } else {
         tl.from(".crumb, .doc-actions", { autoAlpha: 0, y: 8, duration: .4, stagger: .1 }, 0)
-          .from(".body > *", { y: 10, autoAlpha: 0, duration: .4, stagger: { each: .04, amount: .5 } }, "-=.4");
+          .from(".body > *:not(.plate)", { y: 10, autoAlpha: 0, duration: .4, stagger: { each: .04, amount: .5 } }, "-=.4");
       }
     });
   }
@@ -405,7 +447,9 @@
       saveProg(f.item.id);
     },
     "uncheck-all"() { const f = curItem(); ensureProg(f.item.id).checks = {}; saveProg(f.item.id); render(false); toast("Cesta vaciada"); },
-    "doc-done"() { const f = curItem(), p = ensureProg(f.item.id); p.done = !p.done; saveProg(f.item.id); render(false); toast(p.done ? "Marcado como completado" : "Marcado como pendiente"); },
+    "doc-done"(el) { const f = curItem(), p = ensureProg(f.item.id); p.done = !p.done; saveProg(f.item.id);
+      el.classList.toggle("on", p.done); el.innerHTML = `${ico("check")} ${p.done ? "Completado" : "Marcar como completado"}`;   /* sin repintar: así el plato 3D no se reinicia */
+      toast(p.done ? "Marcado como completado" : "Marcado como pendiente"); },
 
     seed() { run(async () => {
       const d = window.academiaSeed[route.area](); S.sections.push(...d.sections); S.items.push(...d.items);
@@ -426,6 +470,11 @@
       toast(`Semana ${n} creada en borrador. Edítala y pulsa «Borrador» para publicarla.`, 5000);
     }); },
     "copy-link"() { copyRegLink(); },
+    "plate-add"(el) { run(async () => {
+      const sec = S.sections.find(x => x.id === el.dataset.sid), it = window.academiaSeed.harvard(sec, itemsOf(sec.id).length);
+      S.items.push(it); touch("acad_items", it); await flush(); render(false); toast("Plato de Harvard añadido. Ábrelo para editar sus textos.", 4500);
+    }); },
+    "plate-reset"(el) { const it = curItem().item, b = it.blocks[+el.dataset.bi]; b.zones = window.academiaSeed.plateZones(); touch("acad_items", it); render(false); toast("Textos de ejemplo restaurados"); },
     "sec-pub"(el) { const s = S.sections.find(x => x.id === el.dataset.sid); s.published = !s.published; touch("acad_sections", s); flush(); render(false); toast(s.published ? "Publicada: el paciente ya la ve" : "En borrador: el paciente no la ve"); },
     "sec-del"(el) { run(async () => {
       const id = el.dataset.sid; S.sections = S.sections.filter(x => x.id !== id); S.items = S.items.filter(x => x.section_id !== id);
@@ -447,7 +496,7 @@
     }); },
     "item-up"(el) { const f = findItem(el.dataset.iid), l = itemsOf(f.sec.id); move(l, l.indexOf(f.item), -1); renumber(l, "acad_items"); flush(); render(false); },
     "item-down"(el) { const f = findItem(el.dataset.iid), l = itemsOf(f.sec.id); move(l, l.indexOf(f.item), 1); renumber(l, "acad_items"); flush(); render(false); },
-    "blk-add"(el) { const f = curItem(), t = el.dataset.t; f.item.blocks.push(window.academiaSeed.block(t, "")); touch("acad_items", f.item); render(false, "LAST:.ed-row [data-f=blk-text]"); },
+    "blk-add"(el) { const f = curItem(), t = el.dataset.t; const nb = window.academiaSeed.block(t, ""); if (t === "plate") nb.zones = window.academiaSeed.plateZones(); f.item.blocks.push(nb); touch("acad_items", f.item); render(false, "LAST:.ed-row [data-f=blk-text]"); },
     "blk-del"(el) { const f = curItem(), b = f.item.blocks[+el.dataset.bi]; if (b.path) removeFile(b.path); f.item.blocks.splice(+el.dataset.bi, 1); touch("acad_items", f.item); render(false); },
     async "open-file"(el) {
       const b = curItem().item.blocks[+el.dataset.bi];
@@ -460,7 +509,7 @@
     "blk-up"(el) { const f = curItem(); move(f.item.blocks, +el.dataset.bi, -1); touch("acad_items", f.item); render(false); },
     "blk-down"(el) { const f = curItem(); move(f.item.blocks, +el.dataset.bi, 1); touch("acad_items", f.item); render(false); }
   };
-  const ARM = new Set(["sec-del", "item-del"]);
+  const ARM = new Set(["sec-del", "item-del", "plate-reset"]);
 
   $("#view").addEventListener("click", e => {
     const el = e.target.closest("[data-act]"); if (!el || !acts[el.dataset.act]) return;
@@ -482,13 +531,17 @@
     if (f === "area-intro") { S.settings["intro:" + route.area] = el.value; touch("acad_settings", { key: "intro:" + route.area, value: el.value }); return; }
     if (f === "sec-title") { const s = S.sections.find(x => x.id === el.dataset.sid); s.title = el.value; touch("acad_sections", s); }
     else if (f === "item-title") { const it = S.items.find(x => x.id === el.dataset.iid); it.title = el.value; touch("acad_items", it); }
+    else if (f === "plate-field") {
+      const it = curItem().item, b = it.blocks[+el.dataset.bi]; b.zones = zonesOf(b);
+      b.zones.find(z => z.id === el.dataset.zid)[el.dataset.k] = el.value; touch("acad_items", it);
+    }
     else if (f === "blk-text") { const it = curItem().item; it.blocks[+el.dataset.bi].text = el.value; touch("acad_items", it); }
   });
   $("#view").addEventListener("change", e => {
     const el = e.target, f = el.dataset.f;
     if (f === "item-type") { const it = S.items.find(x => x.id === el.dataset.iid); it.type = el.value; touch("acad_items", it); }
     if (f === "blk-file") { uploadBlockFile(el); return; }
-    if (f === "blk-type") { const it = curItem().item, b = it.blocks[+el.dataset.bi]; b.t = el.value; if (!b.id) b.id = uid(); touch("acad_items", it); render(false); }
+    if (f === "blk-type") { const it = curItem().item, b = it.blocks[+el.dataset.bi]; b.t = el.value; if (!b.id) b.id = uid(); if (b.t === "plate" && !b.zones) b.zones = window.academiaSeed.plateZones(); touch("acad_items", it); render(false); }
   });
 
   /* ---------- barra superior y lateral ---------- */
