@@ -54,13 +54,23 @@ function buildScene() {
     lathe([[0, 0], [1.4, 0], [1.5, 0.03], [2.9, 0.3], [3.06, 0.38], [3.04, 0.43], [2.93, 0.445], [2.45, 0.2], [2.3, 0.16], [0, 0.16]], 96),
     new THREE.MeshStandardMaterial({ color: 0xf6f3ec, roughness: 0.28, envMapIntensity: 0.9, side: THREE.DoubleSide }));
   plate.castShadow = true; plate.receiveShadow = true; scene.add(plate);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(2.62, 0.022, 8, 120), new THREE.MeshStandardMaterial({ color: 0x8e1b4c, roughness: 0.4 }));
-  ring.rotation.x = Math.PI / 2; ring.position.y = 0.295; scene.add(ring);
+  /* divisiones en relieve (del mismo blanco): un diámetro separa la mitad de verduras y un radio separa los dos cuartos */
+  const divider = (len, angle) => {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.16, len), plate.material); body.position.set(0, 0.25, len / 2);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, len, 14), plate.material); top.rotation.x = Math.PI / 2; top.position.set(0, 0.33, len / 2);
+    [body, top].forEach(m => { m.castShadow = true; m.receiveShadow = true; g.add(m); });
+    g.rotation.y = angle; scene.add(g);
+  };
+  divider(2.5, 0); divider(2.5, Math.PI / 2); divider(2.5, Math.PI);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.16, 20), plate.material); hub.position.y = 0.25; hub.castShadow = true; scene.add(hub);
+  const hubTop = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 10), plate.material); hubTop.position.y = 0.33; scene.add(hubTop);
 
   /* base de color + alimentos repartidos sin solaparse (reparto con semilla fija: siempre igual) */
-  function fill(z, bedColor, specs, seed) {
+  /* la base de cada sección es del mismo blanco que el plato: sirve para poder pulsar toda la sección */
+  function fill(z, specs, seed) {
     const [a0, a1] = SECT[z.id];
-    z.group.add(part(new THREE.CylinderGeometry(R_BED, R_BED, 0.05, 64, 1, false, a0 + GAP, a1 - a0 - GAP * 2), mat(z, bedColor, { rough: 0.9 }), [0, 0.175, 0], [1, 1, 1], [0, 0, 0], false));
+    z.group.add(part(new THREE.CylinderGeometry(R_BED, R_BED, 0.05, 64, 1, false, a0 + GAP, a1 - a0 - GAP * 2), mat(z, 0xf6f3ec, { rough: 0.28, env: 0.9 }), [0, 0.175, 0], [1, 1, 1], [0, 0, 0], false));
     /* varios intentos con semillas distintas; se queda el que coloca más piezas (las que no caben se omiten) */
     let placed = [];
     for (let attempt = 0; attempt < 40; attempt++) {
@@ -120,14 +130,14 @@ function buildScene() {
     const add = (n, r, build) => { for (let i = 0; i < n; i++) specs.push({ r, build }); };
     add(3, 0.36, broccoli); add(2, 0.26, apple); add(2, 0.25, orange); add(3, 0.23, tomato); add(5, 0.3, leaf);
     add(3, 0.17, beet); add(6, 0.16, carrot); add(3, 0.17, berries);
-    fill(z, 0xbfdcc5, specs, 11);
+    fill(z, specs, 11);
   }
 
   /* ---- proteína vegetal (¼) ---- */
   {
     const z = newZone("proteina");
     const M = { chick: mat(z, 0xdcb673, { rough: 0.6 }), lentil: mat(z, 0x7a5a3a, { rough: 0.7 }), bean: mat(z, 0x8a2f2a, { rough: 0.45 }), tofu: mat(z, 0xf2e8cd, { rough: 0.8 }), walnut: mat(z, 0x8b5a2b, { rough: 0.8 }), almond: mat(z, 0xb98a55, { rough: 0.7 }) };
-    fill(z, 0xeed2bd, [
+    fill(z, [
       { r: 0.38, build: r => mound(M.chick, 45, 0.32, 0.16, [0.075, 0.07, 0.075], r) },
       { r: 0.34, build: r => mound(M.lentil, 55, 0.28, 0.11, [0.06, 0.03, 0.06], r) },
       { r: 0.26, build: r => mound(M.bean, 18, 0.2, 0.09, [0.085, 0.055, 0.055], r) },
@@ -157,7 +167,7 @@ function buildScene() {
       for (let i = 0; i < 6; i++) g.add(part(G.sph, M.seed, [Math.cos(i * 1.1) * 0.17, 0.4, Math.sin(i * 1.7) * 0.17], [0.03, 0.015, 0.02]));
       return g;
     };
-    fill(z, 0xf2dfa5, [
+    fill(z, [
       { r: 0.44, build: r => mound(M.rice, 140, 0.4, 0.2, [0.07, 0.032, 0.032], r) },
       { r: 0.42, build: bread },
       { r: 0.32, build: r => mound(M.quinoa, 100, 0.27, 0.12, [0.034, 0.034, 0.034], r) }
