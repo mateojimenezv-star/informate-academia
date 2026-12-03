@@ -44,6 +44,22 @@
       text: "Es relevante, no tanto en términos de salud sino de educación nutricional, conocer cómo leer apropiadamente la etiqueta de los alimentos.\nSin embargo, esto no se traduce necesariamente en tomar mejores decisiones en salud, cosa que veremos más adelante." }
   ];
 
+  /* Textos del apartado Nutri-Score (bloque «nutri»). Se editan desde la web: Recursos → Editar contenido → el documento → bloque «Guía del Nutri-Score».
+     Los id son fijos: cada uno es una diapositiva con su visualización. */
+  const nutriSlides = () => [
+    { id: "objetivo", name: "1 · El objetivo", title: "¿Cuál era el objetivo?",
+      text: "Nutri-Score nace en Francia en 2017 con el objetivo de combatir la obesidad y las enfermedades crónicas, como la diabetes o las enfermedades cardiovasculares." },
+    { id: "como", name: "2 · Cómo lo hicieron", title: "¿Cómo lo hicieron?",
+      text: "Se basaron en un criterio de puntuación. Los alimentos con más calorías, grasas saturadas, azúcares y sal puntúan de forma negativa.\nPuntúan de forma positiva los que aportan más fibra, proteína, frutas, verduras, legumbres y frutos secos.\nLa E es la nota más negativa y la A, la más positiva." },
+    { id: "chocapic", name: "3 · El ejemplo de los cereales", title: "Y entonces, ¿qué pasa con estos cereales?",
+      text: "Debido a esta premisa, algunos alimentos que a priori no deberíamos incluir como base de nuestra alimentación aparecen con muy buena nota.\nNutri-Score no funciona como algo rígido: nos ofrece una orientación acerca de cuán saludable es el producto que estamos comprando." },
+    { id: "procesados", name: "4 · Solo en procesados", title: "¿Te has fijado dónde aparece?",
+      text: "Si te has fijado, esta puntuación solo aparece en productos procesados. Nunca verás una fruta o una verdura fresca puntuadas, y muy rara vez un cereal integral.\nSe entiende que son productos que de por sí son más saludables en comparación con otros." },
+    { id: "utiles", name: "5 · Cuándo son útiles", title: "¿Cuándo son realmente útiles?",
+      text: "Como en la mayoría de cosas, todo aquello que nos haga pensar poco o no razonar tiende a que simplifiquemos mucho las cosas, lo que nos lleva a equivocarnos con mucha más frecuencia. Nutri-Score es una buena alternativa visual para mantenernos atentos acerca de si estoy incluyendo un producto alto en sal, grasas saturadas, kcal o azúcar.\nEs probable que si utilizamos únicamente Nutri-Score como criterio único para comprar un alimento, estemos fallando.",
+      question: "¿Estoy haciendo una buena selección de alimentos?" }
+  ];
+
   window.academiaSeed = {
     /* Planificación: la bienvenida es para todos y siempre va primero. */
     planificacion() {
@@ -62,7 +78,7 @@
         item(s, 0, "recurso", "Tu primer recurso (ejemplo)", [
           B("h", "Cómo usar este recurso"),
           B("p", "Edita este texto o bórralo y crea los tuyos con Editar contenido.")
-        ]), this.etiquetado(s, 1)] };
+        ]), this.etiquetado(s, 1), this.nutriscore(s, 2)] };
     },
     /* Recurso interactivo en 3D: el bloque "plate" lleva los textos de cada zona. */
     harvard(s, pos) {
@@ -79,6 +95,15 @@
       return item(s, pos, "recurso", "Cómo leer la etiqueta nutricional", [{ ...B("label", ""), slides: labelSlides() }]);
     },
     labelSlides,
+    /* Apartado Nutri-Score: subtítulo, introducción y el bloque "nutri" con las 5 diapositivas. */
+    nutriscore(s, pos) {
+      return item(s, pos, "recurso", "Nutri-Score", [
+        B("h", "¿Debería fijarme en él?"),
+        B("p", "Muchas veces habrás escuchado que el Nutri-Score no vale para nada. Y es que sus puntuaciones carecen de sentido alguno. ¿Qué tan cierto es esto?"),
+        { ...B("nutri", ""), slides: nutriSlides() }
+      ]);
+    },
+    nutriSlides,
     /* Una semana nueva para un paciente: plan + lista de compra, en borrador. */
     week(n, patient_id) {
       const s = section("planificacion", "Semana " + n, 0, false, patient_id);

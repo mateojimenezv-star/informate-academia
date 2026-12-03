@@ -110,5 +110,5 @@
     return { go, dispose() { root.removeEventListener("click", onClick); root.removeEventListener("keydown", onKey); if (G) G.killTweensOf(root.querySelectorAll("*")); } };
   }
 
-  window.academiaLabel = { html, mount };
+  window.academiaLabel = { html, mount, guy };
 })();
