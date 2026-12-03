@@ -104,7 +104,8 @@
             <svg class="ns-links" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true">${[50, 150, 250].map((x, i) => `<path data-link="${i}" pathLength="1" d="M150 0C150 34 ${x} 26 ${x} 60" vector-effect="non-scaling-stroke"/>`).join("")}</svg>
             <ul class="ns-targets">${DIS.map(([name, c, svg], i) => `<li><button type="button" class="ns-target" data-ns-target="${i}" style="--c:${c}" aria-pressed="false"><span class="ns-tile"><svg viewBox="0 0 48 48" aria-hidden="true">${svg}</svg></span><span class="ns-tname">${name}</span></button></li>`).join("")}</ul>
           </div></figure>`)}
-        ${S("como", `${copy("como")}
+        ${S("como", `${copy("como", `<div class="ns-out">${logo(2, "nsl-lg")}<p class="ns-result" role="status" aria-live="polite">Nota del ejemplo: <b data-ns-note>C</b></p></div>
+            <p class="ns-fine">Ejemplo simplificado: el cálculo real compara las cantidades por 100 g de producto.</p>`)}
           <figure class="lbl-fig"><div class="ns-panel ns-lab" data-ns-lab style="--tint:${COL[1]}">
             <p class="ns-cap">Pulsa los nutrientes o prueba con un ejemplo</p><div class="ns-presets" style="margin-top:-6px">${PRESETS.map(([name], i) => `<button type="button" class="ns-pill" data-ns-preset="${i}">${name}</button>`).join("")}<button type="button" class="ns-pill ns-pill-ghost" data-ns-preset="clear">Vaciar</button></div>
             <div class="ns-balance" aria-hidden="true"><i class="ns-post"></i><i class="ns-beam"></i><i class="ns-pivot"></i>${pan("pos", "Suman")}${pan("neg", "Restan")}</div>
@@ -112,8 +113,6 @@
               <div class="ns-fgroup" role="group" aria-label="Suman puntos">${F.filter(f => f.s > 0).map(chip).join("")}</div>
               <div class="ns-fgroup" role="group" aria-label="Restan puntos">${F.filter(f => f.s < 0).map(chip).join("")}</div>
             </div>
-            <div class="ns-out">${logo(2, "nsl-lg")}<p class="ns-result" role="status" aria-live="polite">Nota del ejemplo: <b data-ns-note>C</b></p></div>
-            <p class="ns-fine">Ejemplo simplificado: el cálculo real compara las cantidades por 100 g de producto.</p>
           </div></figure>`)}
         ${S("chocapic", `${copy("chocapic", `<div class="ns-quiz" data-ns-quiz>
               <p class="ns-q">¿Qué nota crees que tiene esta caja?</p>
@@ -131,7 +130,7 @@
             <div class="ns-shelf">${SHELF.map(([k, name, g]) => `<button type="button" class="ns-prod" data-ns-prod data-name="${name}" ${g === undefined ? 'data-fresh=""' : `data-grade="${g}"`} aria-label="Escanear: ${name}">
                 <span class="ns-slot">${g === undefined ? `<span class="ns-none">Sin Nutri-Score</span>` : logo(g, "nsl-xs")}</span>
                 <span class="ns-art">${art(k)}<i class="ns-laser"></i></span><span class="ns-name">${name}</span></button>`).join("")}</div>
-            <div class="ns-store-foot"><button type="button" class="ns-pill ns-pill-ghost" data-ns-scanall>Escanear todo</button><p class="ns-done" data-ns-done hidden>Solo los envasados llevan la etiqueta.</p></div>
+            <div class="ns-store-foot"><button type="button" class="ns-pill ns-pill-ghost" data-ns-scanall>Escanear todo</button><p class="ns-done" data-ns-done hidden>Solo los envasados llevan la etiqueta.</p><button type="button" class="ns-pill ns-pill-ghost" data-ns-rescan hidden>Volver a escanear</button></div>
             <p class="ns-fine">Notas de los envasados a modo de ejemplo.</p>
           </div></figure>`)}
         ${S("utiles", `${copy("utiles")}
@@ -275,14 +274,21 @@
         p.setAttribute("aria-label", p.dataset.name + (p.hasAttribute("data-fresh") ? ": sin Nutri-Score" : ": Nutri-Score " + LET[+p.dataset.grade]));
         const n = prods.filter(x => x.classList.contains("scanned")).length;
         $("[data-ns-count]").textContent = n;
-        if (n === prods.length) { $("[data-ns-done]").hidden = false; $("[data-ns-scanall]").hidden = true; }
+        if (n === prods.length) { $("[data-ns-done]").hidden = false; $("[data-ns-rescan]").hidden = false; $("[data-ns-scanall]").hidden = true; }
         /* ojo: solo se limpian transform y opacidad; el logotipo guarda su nota en variables del atributo style */
         if (!calm()) G.fromTo(p.querySelector(".ns-slot > *"), { scale: .3, autoAlpha: 0, y: 8 }, { scale: 1, autoAlpha: 1, y: 0, duration: .5, ease: "back.out(2.2)", clearProps: "transform,opacity,visibility" });
       };
       if (calm()) return done();
       p.classList.add("scanning"); later(done, 620);
     }
+    /* la estantería empieza siempre sin escanear: al entrar en la diapositiva o con «Volver a escanear» */
+    function resetStore() {
+      prods.forEach(p => { p.classList.remove("scanned", "scanning"); p.setAttribute("aria-label", "Escanear: " + p.dataset.name); });
+      $("[data-ns-count]").textContent = 0;
+      $("[data-ns-done]").hidden = true; $("[data-ns-rescan]").hidden = true; $("[data-ns-scanall]").hidden = false;
+    }
     function enterStore() {
+      resetStore();
       if (calm()) return;
       G.from(prods, { y: -24, autoAlpha: 0, duration: .5, stagger: .06, ease: "bounce.out", delay: .2, clearProps: "transform,opacity,visibility" });
     }
@@ -336,6 +342,7 @@
       else if (d.nsGuess) guess(+d.nsGuess);
       else if ("nsRetry" in d) retry();
       else if ("nsProd" in d) scan(t);
+      else if ("nsRescan" in d) { clearTimers(); enterStore(); }
       else if ("nsScanall" in d) prods.filter(p => !p.classList.contains("scanned")).forEach((p, i) => later(() => scan(p), calm() ? 0 : i * 140));
       else if (d.nsMode) mode(d.nsMode);
       else if (d.nsPick) { const [i, j] = d.nsPick.split(":").map(Number); pick(i, j); }
