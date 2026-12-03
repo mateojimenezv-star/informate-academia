@@ -223,3 +223,15 @@
   .ns-dial, .ns-drip, .ns-ecg, .ns-targets svg, .ns-ping, .ns-box.found .ns-mark, .ns-prod.scanning .ns-laser { animation: none !important; }
   .nsl-ring, .ns-beam, .ns-pan, .ns-links path, .ns-seg-ind, .ns-art, .ns-g { transition: none !important; }
 }
+
+/* ---------- 7 · tener criterio ---------- */
+.ns-crit { gap: 14px; }
+.ns-crit-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; animation: ns-rise 480ms var(--ease-out) both; animation-delay: calc(200ms + var(--i) * 180ms); }
+.ns-crit-item { display: grid; justify-items: center; gap: 4px; padding: 12px 6px 10px; border-radius: 16px; border: 1px solid var(--line); background: var(--bg); }
+.ns-crit-item svg { width: 56px; height: 56px; overflow: visible; }
+.ns-crit-item span { font-size: 13px; font-weight: 600; text-align: center; line-height: 1.2; }
+.ns-crit-bar { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--ns-a) 14%, transparent); font-size: 14px; font-weight: 600; }
+.ns-crit-ico { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--ns-a); }
+.ns-crit-ico svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.ns-crit-bar { animation: ns-rise 480ms var(--ease-out) 700ms both; }
+@media (prefers-reduced-motion: reduce) { .ns-crit-row, .ns-crit-bar { animation: none !important; } }

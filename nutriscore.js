@@ -63,6 +63,8 @@
   ART.lentejas = `${shadow(22)}<path d="M13.5 30.5c2.5-8 10.5-12.5 18.5-12.5s16 4.5 18.5 12.5z" fill="#B8682C"/>${[[20, 27], [26, 23], [32, 21.5], [38, 23], [44, 27], [23, 29.5], [29, 26.5], [35, 26.5], [41, 29.5], [32, 29.8], [17, 30], [47, 30]].map(([x, y], i) => `<ellipse cx="${x}" cy="${y}" rx="2.6" ry="1.7" fill="${i % 3 ? "#D08236" : "#9A5220"}"/>`).join("")}<path d="M9 31h46c0 12.5-10.3 22.5-23 22.5S9 43.5 9 31z" fill="#F4EEE2" stroke="#DDD0B9" stroke-width="1.5"/><path d="M13 39.5h38" stroke="#2E8B3E" stroke-width="2.2" stroke-linecap="round" opacity=".55"/><path d="M14 33.5c1 5 3.5 9 7.5 11.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/>`;
   ART.soja = ART.yogur.replace('fill="#3B82D6"', 'fill="#3FA14D"').replace('fill="#D6E2EF"', 'fill="#D8EBD5"').replace('stroke="#D6E2EF"', 'stroke="#D8EBD5"').replace('fill="#E9F0F7"', 'fill="#EBF5E9"')
     .replace('<circle cx="32" cy="37" r="3.6" fill="#fff"/>', '<path d="M24.5 38.5c2.5-4.5 12.5-4.5 15 0-2.5 3-12.5 3-15 0z" fill="#fff"/><circle cx="28.5" cy="37.2" r="1.6" fill="#3FA14D"/><circle cx="32" cy="37" r="1.6" fill="#3FA14D"/><circle cx="35.5" cy="37.2" r="1.6" fill="#3FA14D"/>');
+  /* resumen de la diapositiva 7: las dos parejas de la diapositiva 6 */
+  const CRIT = [[["yogur", "Yogur entero"], ["soja", "Yogur de soja"]], [["filete", "Carne roja"], ["lentejas", "Lentejas"]]];
   /* diapositiva final: dos parejas sin Nutri-Score; best = la opción más saludable */
   const DUELS = [
     { best: 1, opts: [["yogur", "Yogur natural entero"], ["soja", "Yogur de soja natural"]],
@@ -114,6 +116,15 @@
               <div class="ns-fgroup" role="group" aria-label="Restan puntos">${F.filter(f => f.s < 0).map(chip).join("")}</div>
             </div>
           </div></figure>`)}
+        ${S("procesados", `${copy("procesados")}
+          <figure class="lbl-fig"><div class="ns-panel ns-store" data-ns-store style="--tint:${COL[2]}">
+            <div class="ns-store-top"><p class="ns-cap">Toca cada producto para escanearlo</p><span class="ns-count" aria-live="polite"><b data-ns-count>0</b>/${SHELF.length}</span></div>
+            <div class="ns-shelf">${SHELF.map(([k, name, g]) => `<button type="button" class="ns-prod" data-ns-prod data-name="${name}" ${g === undefined ? 'data-fresh=""' : `data-grade="${g}"`} aria-label="Escanear: ${name}">
+                <span class="ns-slot">${g === undefined ? `<span class="ns-none">Sin Nutri-Score</span>` : logo(g, "nsl-xs")}</span>
+                <span class="ns-art">${art(k)}<i class="ns-laser"></i></span><span class="ns-name">${name}</span></button>`).join("")}</div>
+            <div class="ns-store-foot"><button type="button" class="ns-pill ns-pill-ghost" data-ns-scanall>Escanear todo</button><p class="ns-done" data-ns-done hidden>Solo los envasados llevan la etiqueta.</p><button type="button" class="ns-pill ns-pill-ghost" data-ns-rescan hidden>Volver a escanear</button></div>
+            <p class="ns-fine">Notas de los envasados a modo de ejemplo.</p>
+          </div></figure>`)}
         ${S("chocapic", `${copy("chocapic", `<div class="ns-quiz" data-ns-quiz>
               <p class="ns-q">¿Qué nota crees que tiene esta caja?</p>
               <div class="ns-guess" role="group" aria-label="Elige una nota">${LET.map((l, i) => `<button type="button" class="ns-g" data-ns-guess="${i}" style="--c:${COL[i]}" aria-label="Nota ${l}">${l}</button>`).join("")}</div>
@@ -123,15 +134,6 @@
             ${boxPic(true)}
             <i class="ns-mark" aria-hidden="true"></i><div class="ns-loupe" aria-hidden="true" hidden><div class="ns-lens"><div class="ns-loupe-in">${boxPic(false)}</div></div></div>
             <span class="ns-hint" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>Pasa por encima para mirar de cerca</span>
-          </div></figure>`)}
-        ${S("procesados", `${copy("procesados")}
-          <figure class="lbl-fig"><div class="ns-panel ns-store" data-ns-store style="--tint:${COL[2]}">
-            <div class="ns-store-top"><p class="ns-cap">Toca cada producto para escanearlo</p><span class="ns-count" aria-live="polite"><b data-ns-count>0</b>/${SHELF.length}</span></div>
-            <div class="ns-shelf">${SHELF.map(([k, name, g]) => `<button type="button" class="ns-prod" data-ns-prod data-name="${name}" ${g === undefined ? 'data-fresh=""' : `data-grade="${g}"`} aria-label="Escanear: ${name}">
-                <span class="ns-slot">${g === undefined ? `<span class="ns-none">Sin Nutri-Score</span>` : logo(g, "nsl-xs")}</span>
-                <span class="ns-art">${art(k)}<i class="ns-laser"></i></span><span class="ns-name">${name}</span></button>`).join("")}</div>
-            <div class="ns-store-foot"><button type="button" class="ns-pill ns-pill-ghost" data-ns-scanall>Escanear todo</button><p class="ns-done" data-ns-done hidden>Solo los envasados llevan la etiqueta.</p><button type="button" class="ns-pill ns-pill-ghost" data-ns-rescan hidden>Volver a escanear</button></div>
-            <p class="ns-fine">Notas de los envasados a modo de ejemplo.</p>
           </div></figure>`)}
         ${S("utiles", `${copy("utiles")}
           <figure class="lbl-fig"><div class="ns-panel ns-use" data-ns-use style="--tint:${COL[0]}">
@@ -155,6 +157,13 @@
               <div class="ns-duel-row">${d.opts.map(([k, name], j) => `<button type="button" class="ns-opt" data-ns-pick="${i}:${j}" aria-pressed="false"><span class="ns-badge" aria-hidden="true">Mejor elección</span><span class="ns-art">${art(k)}</span><span class="ns-name">${name}</span><span class="ns-none">Sin Nutri-Score</span></button>`).join('<span class="ns-vs" aria-hidden="true">VS</span>')}</div>
               <p class="ns-why" data-why role="status" hidden></p></div>`).join("")}
             <div class="ns-duel-foot"><button type="button" class="ns-pill ns-pill-ghost" data-ns-duel-reset hidden>Volver a empezar</button></div>
+          </div></figure>`) : ""}
+        ${s.criterio ? S("criterio", `${copy("criterio")}
+          <figure class="lbl-fig"><div class="ns-panel ns-crit" data-ns-crit style="--tint:${COL[0]}">
+            <p class="ns-cap">Las dos parejas de antes</p>
+            ${CRIT.map(([a, b], i) => `<div class="ns-crit-row" style="--i:${i}">
+              <div class="ns-crit-item">${art(a[0])}<span>${a[1]}</span></div><span class="ns-vs" aria-hidden="true">VS</span><div class="ns-crit-item">${art(b[0])}<span>${b[1]}</span></div></div>`).join("")}
+            <div class="ns-crit-bar"><span class="ns-crit-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/><path d="M7.8 10.8l1.9 1.9 3.6-3.8"/></svg></span>Criterio propio para elegir mejor</div>
           </div></figure>`) : ""}
       </div>
       <div class="lbl-bar">

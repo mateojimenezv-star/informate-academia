@@ -51,15 +51,17 @@
       text: "Nutri-Score nace en Francia en 2017 con el objetivo de combatir la obesidad y las enfermedades crónicas, como la diabetes o las enfermedades cardiovasculares." },
     { id: "como", name: "2 · Cómo lo hicieron", title: "¿Cómo lo hicieron?",
       text: "Se basaron en un criterio de puntuación. Los alimentos con más calorías, grasas saturadas, azúcares y sal puntúan de forma negativa.\nPuntúan de forma positiva los que aportan más fibra, proteína, frutas, verduras, legumbres y frutos secos.\nLa E es la nota más negativa y la A, la más positiva." },
-    { id: "chocapic", name: "3 · El ejemplo de los cereales", title: "Y entonces, ¿qué pasa con estos cereales?",
-      text: "Debido a esta premisa, algunos alimentos que a priori no deberíamos incluir como base de nuestra alimentación aparecen con muy buena nota.\nNutri-Score no funciona como algo rígido: nos ofrece una orientación acerca de cuán saludable es el producto que estamos comprando." },
-    { id: "procesados", name: "4 · Solo en procesados", title: "¿Te has fijado dónde aparece?",
+    { id: "procesados", name: "3 · Solo en procesados", title: "¿Te has fijado dónde aparece?",
       text: "Si te has fijado, esta puntuación solo aparece en productos procesados. Nunca verás una fruta o una verdura fresca puntuadas, y muy rara vez un cereal integral.\nSe entiende que son productos que de por sí son más saludables en comparación con otros." },
+    { id: "chocapic", name: "4 · El ejemplo de los cereales", title: "Y entonces, ¿qué pasa con estos cereales?",
+      text: "Debido a esta premisa, algunos alimentos que a priori no deberíamos incluir como base de nuestra alimentación aparecen con muy buena nota.\nNutri-Score no funciona como algo rígido: nos ofrece una orientación acerca de cuán saludable es el producto que estamos comprando." },
     { id: "utiles", name: "5 · Cuándo son útiles", title: "¿Cuándo son realmente útiles?",
       text: "Como en la mayoría de cosas, todo aquello que nos haga pensar poco o no razonar tiende a que simplifiquemos mucho las cosas, lo que nos lleva a equivocarnos con mucha más frecuencia. Nutri-Score es una buena alternativa visual para mantenernos atentos acerca de si estoy incluyendo un producto alto en sal, grasas saturadas, kcal o azúcar.\nEs probable que si utilizamos únicamente Nutri-Score como criterio único para comprar un alimento, estemos fallando.",
       question: "¿Estoy haciendo una buena selección de alimentos?" },
     { id: "decide", name: "6 · Tú decides", title: "¿Cuál escogerías pensando en tu salud?",
-      text: "Ninguno de estos alimentos lleva Nutri-Score. Sin embargo, en términos de salud, es mejor escoger uno en comparación con el otro." }
+      text: "Ninguno de estos alimentos lleva Nutri-Score. Sin embargo, en términos de salud, es mejor escoger uno en comparación con el otro." },
+    { id: "criterio", name: "7 · Tener criterio", title: "Es muy importante tener criterio",
+      text: "Como puedes ver, es posible que hayas escogido el yogur entero frente al yogur vegetal o la carne roja frente a las legumbres. Fuera del marco de ciertos alimentos procesados, donde no aparecen este tipo de puntuaciones, es vital tener ciertos criterios a la hora de tomar mejores decisiones de salud." }
   ];
 
   window.academiaSeed = {
