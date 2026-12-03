@@ -92,7 +92,7 @@
   function html(slides) {
     const s = Object.fromEntries(slides.map(x => [x.id, x]));
     const n = id => slides.findIndex(x => x.id === id) + 1;
-    const S = (id, inner, cls = "") => `<div class="lbl-slide ns-slide ns-slide-${id} ${cls}" data-slide="${id}" role="group" aria-roledescription="diapositiva" aria-label="${n(id)} de ${slides.length}">${inner}</div>`;
+    const S = (id, inner, cls = "") => `<div class="lbl-slide ns-slide ns-slide-${id} ${cls}" data-slide="${id}" role="group" aria-roledescription="diapositiva" aria-label="${n(id)} de ${slides.length}"${window.academiaLabel.fmt(s[id])}>${inner}</div>`;
     const eyebrow = id => `<p class="ns-eyebrow"><span>${String(n(id)).padStart(2, "0")}</span>${esc(String(s[id].name || "").split(" · ").pop())}</p>`;
     const copy = (id, extra = "") => `<div class="lbl-copy">${eyebrow(id)}<h2 class="lbl-h">${esc(s[id].title)}</h2>${para(s[id].text)}${extra}</div>`;
     const chip = f => `<button type="button" class="ns-fchip ns-fchip-${f.s > 0 ? "pos" : "neg"}" data-ns-f="${f.k}" aria-pressed="false">${ni(f.k)}<span>${esc(f.n)}</span><b class="ns-sign" aria-hidden="true">${f.s > 0 ? "+" : "−"}</b></button>`;

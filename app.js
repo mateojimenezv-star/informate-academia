@@ -173,18 +173,33 @@
   const hasNutri = () => S.items.some(i => (i.blocks || []).some(b => b.t === "nutri"));
   const hasLabel = () => S.items.some(i => (i.blocks || []).some(b => b.t === "label"));
 
+  /* ---------- tamaño y color de letra (guías, subtítulos, párrafos y viñetas) ---------- */
+  const HEX = /^#[0-9a-f]{6}$/i;
+  /* un par «tamaño + color»: ks/kc son los campos donde se guardan (tamaño en %, color #rrggbb) */
+  const fmtPair = (f, attrs, label, ks, kc, o) => {
+    const sz = Math.min(200, Math.max(60, parseFloat(o[ks]) || 100)), col = HEX.test(o[kc] || "") ? o[kc] : "#171717";
+    return `<div class="fmt-g"><span class="fmt-l">${label}</span>
+      <label class="fmt-f">Tamaño <input type="range" min="60" max="200" step="5" value="${sz}" data-f="${f}" ${attrs} data-k="${ks}" aria-label="Tamaño de letra de ${label.toLowerCase()}"><output>${sz}%</output></label>
+      <label class="fmt-f">Color <input type="color" value="${col}" data-f="${f}" ${attrs} data-k="${kc}" aria-label="Color de letra de ${label.toLowerCase()}"></label></div>`;
+  };
+  const slideFmt = (kind, i, s) => `<div class="fmt">${fmtPair(kind + "-field", `data-bi="${i}" data-sid="${s.id}"`, "Título", "tsize", "tcolor", s)}${fmtPair(kind + "-field", `data-bi="${i}" data-sid="${s.id}"`, "Texto", "size", "color", s)}
+    <button class="mini" data-act="fmt-reset" data-kind="${kind}" data-bi="${i}" data-sid="${s.id}">Restablecer letra</button></div>`;
+  const blkFmt = b => { const o = [], k = parseFloat(b.size); if (k >= 50 && k <= 250) o.push(`--k:${k / 100}`); if (HEX.test(b.color || "")) o.push(`color:${b.color}`); return o.length ? ` style="${o.join(";")}"` : ""; };
+  const fixOut = el => { if (el.type !== "range") return; const o = el.closest("label") && el.closest("label").querySelector("output"); if (o) o.textContent = el.value + "%"; };
+  const blkFmtEd = (b, i) => `<div class="fmt">${fmtPair("blk-fmt", `data-bi="${i}"`, "Letra", "size", "color", b)}<button class="mini" data-act="blk-fmt-reset" data-bi="${i}">Restablecer letra</button></div>`;
+
   /* ---------- guía del etiquetado (diapositivas) ---------- */
   const labelHtml = (b, i) => `${b.text ? `<p class="blk-p">${esc(b.text)}</p>` : ""}<div class="lbl-host" data-bi="${i}">${window.academiaLabel ? window.academiaLabel.html(slidesOf(b)) : ""}</div>`;
   const labelEditor = (b, i) => `<div class="plate-ed">${slidesOf(b).map(s => `<details class="plate-ed-z"><summary>${esc(s.name)}</summary>
       <label class="pf"><span>${s.id === "pregunta" ? "Pregunta del monigote" : "Título"}</span><input class="ed-input" data-f="label-field" data-bi="${i}" data-sid="${s.id}" data-k="title" value="${esc(s.title || "")}"></label>
-      <label class="pf"><span>Texto${s.id === "portada" ? " (opcional)" : ""}</span><textarea class="ed-text" data-f="label-field" data-bi="${i}" data-sid="${s.id}" data-k="text">${esc(s.text || "")}</textarea></label></details>`).join("")}
+      <label class="pf"><span>Texto${s.id === "portada" ? " (opcional)" : ""}</span><textarea class="ed-text" data-f="label-field" data-bi="${i}" data-sid="${s.id}" data-k="text">${esc(s.text || "")}</textarea></label>${slideFmt("label", i, s)}</details>`).join("")}
     <button class="mini danger" data-act="label-reset" data-bi="${i}">Restaurar textos de ejemplo<span class="arm-t"> · ¿Seguro?</span></button></div>`;
   /* ---------- apartado Nutri-Score (diapositivas) ---------- */
   const nutriHtml = (b, i) => `${b.text ? `<p class="blk-p">${esc(b.text)}</p>` : ""}<div class="ns-host" data-bi="${i}">${window.academiaNutri ? window.academiaNutri.html(nutriOf(b)) : ""}</div>`;
   const nutriEditor = (b, i) => `<div class="plate-ed">${nutriOf(b).map(s => `<details class="plate-ed-z"><summary>${esc(s.name)}</summary>
       <label class="pf"><span>Título</span><input class="ed-input" data-f="nutri-field" data-bi="${i}" data-sid="${s.id}" data-k="title" value="${esc(s.title || "")}"></label>
       <label class="pf"><span>Texto</span><textarea class="ed-text" data-f="nutri-field" data-bi="${i}" data-sid="${s.id}" data-k="text">${esc(s.text || "")}</textarea></label>
-      ${s.id === "utiles" ? `<label class="pf"><span>Pregunta del monigote</span><input class="ed-input" data-f="nutri-field" data-bi="${i}" data-sid="${s.id}" data-k="question" value="${esc(s.question || "")}"></label>` : ""}</details>`).join("")}
+      ${s.id === "utiles" ? `<label class="pf"><span>Pregunta del monigote</span><input class="ed-input" data-f="nutri-field" data-bi="${i}" data-sid="${s.id}" data-k="question" value="${esc(s.question || "")}"></label>` : ""}${slideFmt("nutri", i, s)}</details>`).join("")}
     <button class="mini danger" data-act="nutri-reset" data-bi="${i}">Restaurar textos de ejemplo<span class="arm-t"> · ¿Seguro?</span></button></div>`;
   let nutris = [];
   const disposeNutris = () => { nutris.forEach(l => { try { l.dispose(); } catch {} }); nutris = []; };
@@ -329,6 +344,7 @@
       ? item.blocks.map((b, i) => `<div class="ed-row">
           <div class="ed-ctl"><select class="ed-select" data-f="blk-type" data-bi="${i}" aria-label="Tipo de bloque">${Object.entries(BTYPES).map(([k, v]) => `<option value="${k}" ${b.t === k ? "selected" : ""}>${v}</option>`).join("")}</select></div>
           <div class="ed-meta">${b.t === "p" ? `<textarea class="ed-text" data-f="blk-text" data-bi="${i}" aria-label="Texto">${esc(b.text)}</textarea>` : `<input class="ed-input" data-f="blk-text" data-bi="${i}" value="${esc(b.text)}" aria-label="${b.t === "file" ? "Nombre que verá el paciente" : b.t === "plate" ? "Texto sobre el plato (opcional)" : b.t === "label" || b.t === "nutri" ? "Texto antes de la guía (opcional)" : "Texto"}"${b.t === "plate" ? ' placeholder="Texto sobre el plato (opcional)"' : b.t === "label" || b.t === "nutri" ? ' placeholder="Texto antes de la guía (opcional)"' : ""}>`}
+            ${["h", "p", "li"].includes(b.t) ? blkFmtEd(b, i) : ""}
             ${b.t === "plate" ? plateEditor(b, i) : ""}
             ${b.t === "label" ? labelEditor(b, i) : ""}
             ${b.t === "nutri" ? nutriEditor(b, i) : ""}
@@ -341,8 +357,8 @@
             <button class="mini danger" data-act="blk-del" data-bi="${i}" aria-label="Eliminar bloque">${ico("trash")}</button></div></div>`).join("")
         + `<div class="ed-bar" style="margin-top:12px">${Object.entries(BTYPES).map(([k, v]) => `<button class="ed-add" data-act="blk-add" data-t="${k}">${ico("plus")} ${v}</button>`).join("")}</div>`
       : item.blocks.map((b, i) => {
-          if (b.t === "h") return `<h2 class="blk-h">${esc(b.text)}</h2>`;
-          if (b.t === "li") return `<p class="blk-li">${esc(b.text)}</p>`;
+          if (b.t === "h") return `<h2 class="blk-h"${blkFmt(b)}>${esc(b.text)}</h2>`;
+          if (b.t === "li") return `<p class="blk-li"${blkFmt(b)}>${esc(b.text)}</p>`;
           if (b.t === "plate") return plateHtml(b, i);
           if (b.t === "label") return labelHtml(b, i);
           if (b.t === "nutri") return nutriHtml(b, i);
@@ -354,7 +370,7 @@
               ${ico("down", "file-dl")}</button>`;
           }
           if (b.t === "check") { const on = !!chk[bk(b, i)]; return `<div class="blk-check ${on ? "on" : ""}"><button class="check" data-act="toggle-block" data-bi="${i}" aria-pressed="${on}" ${ro ? "disabled" : ""} aria-label="Marcar «${esc(b.text)}»"><span class="circle">${ico("check")}</span></button><span class="txt">${esc(b.text)}</span></div>`; }
-          return `<p class="blk-p">${esc(b.text)}</p>`;
+          return `<p class="blk-p"${blkFmt(b)}>${esc(b.text)}</p>`;
         }).join("");
     const title = editing ? `<input class="ed-input" data-f="item-title" data-iid="${item.id}" value="${esc(item.title)}" aria-label="Título">` : words(item.title);
     const checks = item.blocks.map((b, i) => [b, i]).filter(([b]) => b.t === "check"), cd = checks.filter(([b, i]) => chk[bk(b, i)]).length;
@@ -545,6 +561,12 @@
       S.items.push(it); touch("acad_items", it); await flush(); render(false); toast("Apartado Nutri-Score añadido. Ábrelo para editar sus textos.", 4500);
     }); },
     "nutri-reset"(el) { const it = curItem().item, b = it.blocks[+el.dataset.bi]; b.slides = window.academiaSeed.nutriSlides(); touch("acad_items", it); render(false); toast("Textos de ejemplo restaurados"); },
+    "fmt-reset"(el) {
+      const it = curItem().item, b = it.blocks[+el.dataset.bi], list = (el.dataset.kind === "nutri" ? nutriOf : slidesOf)(b).map(({ name, ...s }) => s);
+      const s = list.find(x => x.id === el.dataset.sid); ["tsize", "tcolor", "size", "color"].forEach(k => delete s[k]);
+      b.slides = list; touch("acad_items", it); render(false); toast("Letra restablecida");
+    },
+    "blk-fmt-reset"(el) { const it = curItem().item, b = it.blocks[+el.dataset.bi]; delete b.size; delete b.color; touch("acad_items", it); render(false); toast("Letra restablecida"); },
     "label-reset"(el) { const it = curItem().item, b = it.blocks[+el.dataset.bi]; b.slides = window.academiaSeed.labelSlides(); touch("acad_items", it); render(false); toast("Textos de ejemplo restaurados"); },
     "plate-reset"(el) { const it = curItem().item, b = it.blocks[+el.dataset.bi]; b.zones = window.academiaSeed.plateZones(); touch("acad_items", it); render(false); toast("Textos de ejemplo restaurados"); },
     "sec-pub"(el) { const s = S.sections.find(x => x.id === el.dataset.sid); s.published = !s.published; touch("acad_sections", s); flush(); render(false); toast(s.published ? "Publicada: el paciente ya la ve" : "En borrador: el paciente no la ve"); },
@@ -607,11 +629,16 @@
       const it = curItem().item, b = it.blocks[+el.dataset.bi]; b.zones = zonesOf(b);
       b.zones.find(z => z.id === el.dataset.zid)[el.dataset.k] = el.value; touch("acad_items", it);
     }
+    else if (f === "blk-fmt") {
+      const it = curItem().item; it.blocks[+el.dataset.bi][el.dataset.k] = el.value; fixOut(el); touch("acad_items", it);
+    }
     else if (f === "nutri-field") {
+      fixOut(el);
       const it = curItem().item, b = it.blocks[+el.dataset.bi]; b.slides = nutriOf(b).map(({ name, ...s }) => s);
       b.slides.find(s => s.id === el.dataset.sid)[el.dataset.k] = el.value; touch("acad_items", it);
     }
     else if (f === "label-field") {
+      fixOut(el);
       const it = curItem().item, b = it.blocks[+el.dataset.bi]; b.slides = slidesOf(b).map(({ name, ...s }) => s);
       b.slides.find(s => s.id === el.dataset.sid)[el.dataset.k] = el.value; touch("acad_items", it);
     }
