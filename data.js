@@ -57,7 +57,9 @@
       text: "Si te has fijado, esta puntuación solo aparece en productos procesados. Nunca verás una fruta o una verdura fresca puntuadas, y muy rara vez un cereal integral.\nSe entiende que son productos que de por sí son más saludables en comparación con otros." },
     { id: "utiles", name: "5 · Cuándo son útiles", title: "¿Cuándo son realmente útiles?",
       text: "Como en la mayoría de cosas, todo aquello que nos haga pensar poco o no razonar tiende a que simplifiquemos mucho las cosas, lo que nos lleva a equivocarnos con mucha más frecuencia. Nutri-Score es una buena alternativa visual para mantenernos atentos acerca de si estoy incluyendo un producto alto en sal, grasas saturadas, kcal o azúcar.\nEs probable que si utilizamos únicamente Nutri-Score como criterio único para comprar un alimento, estemos fallando.",
-      question: "¿Estoy haciendo una buena selección de alimentos?" }
+      question: "¿Estoy haciendo una buena selección de alimentos?" },
+    { id: "decide", name: "6 · Tú decides", title: "¿Cuál escogerías pensando en tu salud?",
+      text: "Ninguno de estos alimentos lleva Nutri-Score. Sin embargo, en términos de salud, es mejor escoger uno en comparación con el otro." }
   ];
 
   window.academiaSeed = {

@@ -59,9 +59,20 @@
     brocoli: `${shadow(16)}<path d="M28 38h8l2.2 16a2 2 0 0 1-2 2.3h-8.4a2 2 0 0 1-2-2.3z" fill="#9BCB6C"/><path d="M32 41l-6-4.5M32 43l6-5" stroke="#9BCB6C" stroke-width="4" stroke-linecap="round"/><circle cx="19.5" cy="30" r="9" fill="#2E8B3E"/><circle cx="44.5" cy="30" r="9" fill="#2E8B3E"/><circle cx="25.5" cy="21" r="9.5" fill="#3FA14D"/><circle cx="38.5" cy="21" r="9.5" fill="#3FA14D"/><circle cx="32" cy="30" r="10.5" fill="#47AE56"/><circle cx="23" cy="18" r="2.6" fill="#fff" opacity=".25"/><circle cx="36" cy="17.5" r="2.3" fill="#fff" opacity=".25"/><circle cx="29" cy="27" r="2.3" fill="#fff" opacity=".2"/>`,
     platano: `${shadow(19)}<path d="M12 22c2 18 16 30 36 26 4-1 6-3 5-5-14 3-28-5-33-21-1-3-8-4-8 0z" fill="#F7D23E"/><path d="M16.5 25c4 12 14 20 28 21" stroke="#E0B21E" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M14 23c1.5 6 4 11 8 15" stroke="#fff" stroke-opacity=".5" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M12 22.5c-1.2-3 .6-6.2 4-6.5l2.2 4.3z" fill="#6B4A1E"/><path d="M51.5 43.5l3-1.2 1 2-3 1.2z" fill="#4A3418"/>`
   };
+  ART.filete = `${shadow(22)}<path d="M13.5 27c4-10.5 20.5-14.5 32.5-9.3 9.2 4 12.3 14.3 7.2 22.6-5.2 9.2-18.5 13.4-29.6 10.2C12.8 47.4 9.6 36 13.5 27z" fill="#C8434B"/><path d="M13.5 27c4-10.5 20.5-14.5 32.5-9.3 9.2 4 12.3 14.3 7.2 22.6" stroke="#F4DCCD" stroke-width="4.2" fill="none" stroke-linecap="round"/><path d="M21 31c5 2.2 9-1 13.5 1M25 40c4 1.2 7.5-2 11.5 0M38.5 27.5c3 0 5.2 2 8.4 1M30 46c3 .5 6-1 8-.2" stroke="#EFB0AA" stroke-width="1.9" fill="none" stroke-linecap="round"/><path d="M42 39c3-2 5.5-5 6-8.5" stroke="#000" stroke-opacity=".14" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M19 36c.8-4.2 3.6-7.4 7.8-8.6" stroke="#fff" stroke-opacity=".32" stroke-width="2.6" fill="none" stroke-linecap="round"/>`;
+  ART.lentejas = `${shadow(22)}<path d="M13.5 30.5c2.5-8 10.5-12.5 18.5-12.5s16 4.5 18.5 12.5z" fill="#B8682C"/>${[[20, 27], [26, 23], [32, 21.5], [38, 23], [44, 27], [23, 29.5], [29, 26.5], [35, 26.5], [41, 29.5], [32, 29.8], [17, 30], [47, 30]].map(([x, y], i) => `<ellipse cx="${x}" cy="${y}" rx="2.6" ry="1.7" fill="${i % 3 ? "#D08236" : "#9A5220"}"/>`).join("")}<path d="M9 31h46c0 12.5-10.3 22.5-23 22.5S9 43.5 9 31z" fill="#F4EEE2" stroke="#DDD0B9" stroke-width="1.5"/><path d="M13 39.5h38" stroke="#2E8B3E" stroke-width="2.2" stroke-linecap="round" opacity=".55"/><path d="M14 33.5c1 5 3.5 9 7.5 11.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/>`;
+  ART.soja = ART.yogur.replace('fill="#3B82D6"', 'fill="#3FA14D"').replace('fill="#D6E2EF"', 'fill="#D8EBD5"').replace('stroke="#D6E2EF"', 'stroke="#D8EBD5"').replace('fill="#E9F0F7"', 'fill="#EBF5E9"')
+    .replace('<circle cx="32" cy="37" r="3.6" fill="#fff"/>', '<path d="M24.5 38.5c2.5-4.5 12.5-4.5 15 0-2.5 3-12.5 3-15 0z" fill="#fff"/><circle cx="28.5" cy="37.2" r="1.6" fill="#3FA14D"/><circle cx="32" cy="37" r="1.6" fill="#3FA14D"/><circle cx="35.5" cy="37.2" r="1.6" fill="#3FA14D"/>');
+  /* diapositiva final: dos parejas sin Nutri-Score; best = la opción más saludable */
+  const DUELS = [
+    { best: 1, opts: [["yogur", "Yogur natural entero"], ["soja", "Yogur de soja natural"]],
+      why: "Mejor el de soja: aporta proteína vegetal y menos grasas saturadas. Elígelo natural, sin azúcar añadido y enriquecido en calcio." },
+    { best: 0, opts: [["lentejas", "Lentejas"], ["filete", "Filete de ternera"]],
+      why: "Mejor las lentejas: proteína vegetal con fibra y casi sin grasas saturadas. La carne roja conviene limitarla." }
+  ];
   const art = k => `<svg viewBox="0 0 64 64" aria-hidden="true">${ART[k]}</svg>`;
   /* estantería de la diapositiva 4: [ilustración, nombre, nota (solo envasados)] */
-  const SHELF = [["galletas", "Galletas", 3], ["manzana", "Manzana"], ["refresco", "Refresco", 4], ["zanahoria", "Zanahoria"],
+  const SHELF = [["galletas", "Galletas", 3], ["manzana", "Manzana"], ["refresco", "Refresco", 4], ["filete", "Filete de ternera"],
     ["yogur", "Yogur natural", 0], ["brocoli", "Brócoli"], ["pizza", "Pizza congelada", 2], ["platano", "Plátano"]];
 
   /* iconos de las tres enfermedades (diapositiva 1) */
@@ -70,6 +81,10 @@
     ["Diabetes", "#2F7FD8", `<path class="ns-drip" d="M24 6S11 21 11 30.5a13 13 0 0 0 26 0C37 21 24 6 24 6z" fill="#fff"/><path d="M17.5 31a6.6 6.6 0 0 0 5.6 6.4" stroke="#2F7FD8" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".55"/>`],
     ["Enfermedades cardiovasculares", "#E63E11", `<path d="M24 41C8.5 29.5 5.5 19.5 11 12.5a9.6 9.6 0 0 1 13 2 9.6 9.6 0 0 1 13-2c5.5 7 2.5 17-13 28.5z" fill="#fff"/><path class="ns-ecg" pathLength="1" d="M10 25h7.5l3-6 4.5 12 3-6h10" stroke="#E63E11" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`]
   ];
+
+  /* la caja de cereales con su Nutri-Score difuminado (se aclara al responder); la lupa lleva una copia ampliada */
+  const boxPic = main => `<img src="${IMG}chocapic.png" ${main ? 'alt="Caja de cereales Chocapic; su Nutri-Score está difuminado hasta que respondas"' : 'alt=""'} width="447" height="447" draggable="false">
+    <i class="ns-fog" aria-hidden="true"><i class="ns-fog-in" style="background-image:url('${IMG}chocapic.png')"></i><b>?</b></i>`;
 
   function html(slides) {
     const s = Object.fromEntries(slides.map(x => [x.id, x]));
@@ -106,8 +121,8 @@
               <div class="ns-verdict" data-ns-verdict hidden>${logo(1, "nsl-md")}<p role="status" data-ns-vtext></p><button type="button" class="ns-pill ns-pill-ghost" data-ns-retry>Volver a probar</button></div>
             </div>`)}
           <figure class="lbl-fig"><div class="ns-box" data-ns-box>
-            <img src="${IMG}chocapic.png" alt="Caja de cereales Chocapic con su Nutri-Score" width="447" height="447" draggable="false">
-            <i class="ns-mark" aria-hidden="true"></i><div class="ns-loupe" aria-hidden="true" hidden></div>
+            ${boxPic(true)}
+            <i class="ns-mark" aria-hidden="true"></i><div class="ns-loupe" aria-hidden="true" hidden><div class="ns-lens"><div class="ns-loupe-in">${boxPic(false)}</div></div></div>
             <span class="ns-hint" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>Pasa por encima para mirar de cerca</span>
           </div></figure>`)}
         ${S("procesados", `${copy("procesados")}
@@ -134,6 +149,14 @@
             </div>
             <div class="ns-ask">${window.academiaLabel ? window.academiaLabel.guy : ""}<p class="ns-ask-q">${esc(s.utiles.question)}</p></div>
           </div></figure>`)}
+        ${s.decide ? S("decide", `${copy("decide")}
+          <figure class="lbl-fig"><div class="ns-panel ns-duels" data-ns-duels style="--tint:${COL[0]}">
+            <div class="ns-store-top"><p class="ns-cap">Toca el que elegirías en cada pareja</p><span class="ns-count" aria-live="polite"><b data-ns-score>0</b>/${DUELS.length}</span></div>
+            ${DUELS.map((d, i) => `<div class="ns-duel" data-duel="${i}">
+              <div class="ns-duel-row">${d.opts.map(([k, name], j) => `<button type="button" class="ns-opt" data-ns-pick="${i}:${j}" aria-pressed="false"><span class="ns-badge" aria-hidden="true">Mejor elección</span><span class="ns-art">${art(k)}</span><span class="ns-name">${name}</span><span class="ns-none">Sin Nutri-Score</span></button>`).join('<span class="ns-vs" aria-hidden="true">VS</span>')}</div>
+              <p class="ns-why" data-why role="status" hidden></p></div>`).join("")}
+            <div class="ns-duel-foot"><button type="button" class="ns-pill ns-pill-ghost" data-ns-duel-reset hidden>Volver a empezar</button></div>
+          </div></figure>`) : ""}
       </div>
       <div class="lbl-bar">
         <button type="button" class="lbl-btn ghost" data-lbl="prev">Anterior</button>
@@ -159,7 +182,7 @@
       G.from($$(".ns-hero .nsl-l"), { y: -18, autoAlpha: 0, duration: .45, stagger: .06, ease: "back.out(2)", delay: .15, clearProps: "all" });
       [4, 3, 2, 1, 0].forEach((i, k) => later(() => setLogo(heroLogo, i), 450 + k * 260));
       later(() => hero.classList.add("lit"), 1650);
-      G.from($$(".ns-target"), { y: 16, autoAlpha: 0, scale: .9, duration: .5, stagger: .12, ease: "back.out(1.6)", delay: 1.5, clearProps: "all" });
+      G.from($$(".ns-target"), { y: 16, autoAlpha: 0, scale: .9, duration: .5, stagger: .12, ease: "back.out(1.6)", delay: 1.5, clearProps: "transform,opacity,visibility" });
     }
     function target(i) {
       $$(".ns-target").forEach((b, k) => b.setAttribute("aria-pressed", k === i && b.getAttribute("aria-pressed") !== "true"));
@@ -209,14 +232,14 @@
     }
 
     /* ---------- 3 · lupa sobre la caja y la adivinanza ---------- */
-    const box = $("[data-ns-box]"), img = box.querySelector("img"), loupe = $(".ns-loupe"), Z = 2.4;
+    const box = $("[data-ns-box]"), img = box.querySelector("img"), loupe = $(".ns-loupe"), lin = $(".ns-loupe-in"), Z = 2.4;
     const LABEL = { x: .343, y: .872 }; /* centro del Nutri-Score impreso en la caja (en % de la imagen) */
     const lp = { x: .5, y: .5 };
     function placeLoupe() {
-      const w = img.clientWidth, h = img.clientHeight, S = loupe.offsetWidth || 132, x = lp.x * w, y = lp.y * h;
+      const w = img.clientWidth, h = img.clientHeight, S = loupe.offsetWidth || 132, C = loupe.clientWidth || 124, x = lp.x * w, y = lp.y * h;
       loupe.style.transform = `translate(${x - S / 2}px, ${y - S / 2}px)`;
-      loupe.style.backgroundSize = `${w * Z}px ${h * Z}px`;
-      loupe.style.backgroundPosition = `${-(x * Z - S / 2)}px ${-(y * Z - S / 2)}px`;
+      lin.style.width = w + "px"; lin.style.height = h + "px";
+      lin.style.transform = `translate(${C / 2 - x * Z}px, ${C / 2 - y * Z}px) scale(${Z})`;
     }
     let locked = false;
     const onMove = e => {
@@ -253,14 +276,15 @@
         const n = prods.filter(x => x.classList.contains("scanned")).length;
         $("[data-ns-count]").textContent = n;
         if (n === prods.length) { $("[data-ns-done]").hidden = false; $("[data-ns-scanall]").hidden = true; }
-        if (!calm()) G.fromTo(p.querySelector(".ns-slot > *"), { scale: .3, autoAlpha: 0, y: 8 }, { scale: 1, autoAlpha: 1, y: 0, duration: .5, ease: "back.out(2.2)", clearProps: "all" });
+        /* ojo: solo se limpian transform y opacidad; el logotipo guarda su nota en variables del atributo style */
+        if (!calm()) G.fromTo(p.querySelector(".ns-slot > *"), { scale: .3, autoAlpha: 0, y: 8 }, { scale: 1, autoAlpha: 1, y: 0, duration: .5, ease: "back.out(2.2)", clearProps: "transform,opacity,visibility" });
       };
       if (calm()) return done();
       p.classList.add("scanning"); later(done, 620);
     }
     function enterStore() {
       if (calm()) return;
-      G.from(prods, { y: -24, autoAlpha: 0, duration: .5, stagger: .06, ease: "bounce.out", delay: .2, clearProps: "all" });
+      G.from(prods, { y: -24, autoAlpha: 0, duration: .5, stagger: .06, ease: "bounce.out", delay: .2, clearProps: "transform,opacity,visibility" });
     }
 
     /* ---------- 5 · atajo frente a criterio único ---------- */
@@ -272,6 +296,27 @@
       if (m === "atajo") G.from($$(".ns-watch li"), { scale: .6, autoAlpha: 0, duration: .4, stagger: .1, ease: "back.out(2)", clearProps: "all" });
       else G.from($$(".ns-chain li"), { x: -16, autoAlpha: 0, duration: .4, stagger: .25, ease: "power3.out", clearProps: "all" });
       G.from($$(`.ns-mode-${m} .ns-mode-cap`), { autoAlpha: 0, duration: .4, delay: m === "atajo" ? .4 : .8, clearProps: "all" });
+    }
+
+    /* ---------- 6 · tú decides ---------- */
+    function pick(i, j) {
+      const duel = $(`[data-duel="${i}"]`); if (!duel || duel.classList.contains("done")) return;
+      const d = DUELS[i], ok = j === d.best, opts = [...duel.querySelectorAll(".ns-opt")];
+      duel.classList.add("done", ok ? "right" : "wrong");
+      opts.forEach((b, k) => { b.setAttribute("aria-pressed", k === j); b.classList.toggle("best", k === d.best); b.classList.toggle("dim", k !== d.best); });
+      const why = duel.querySelector("[data-why]");
+      why.textContent = (ok ? "¡Bien elegido! " : "Esta vez no. ") + d.why; why.hidden = false;
+      $("[data-ns-score]").textContent = $$(".ns-duel.right").length;
+      if ($$(".ns-duel.done").length === DUELS.length) $("[data-ns-duel-reset]").hidden = false;
+      if (calm()) return;
+      G.from(why, { y: 8, autoAlpha: 0, duration: .4, ease: "power3.out", clearProps: "transform,opacity,visibility" });
+      G.fromTo(opts[d.best].querySelector(".ns-badge"), { scale: .4, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .5, ease: "back.out(2.4)", clearProps: "transform,opacity,visibility" });
+      if (!ok) G.fromTo(opts[j], { x: -5 }, { x: 0, duration: .45, ease: "elastic.out(1, .3)", clearProps: "transform" });
+    }
+    function resetDuels() {
+      $$(".ns-duel").forEach(d => { d.classList.remove("done", "right", "wrong"); d.querySelector("[data-why]").hidden = true; });
+      $$(".ns-opt").forEach(b => { b.setAttribute("aria-pressed", "false"); b.classList.remove("best", "dim"); });
+      $("[data-ns-score]").textContent = 0; $("[data-ns-duel-reset]").hidden = true;
     }
 
     /* ---------- eventos ---------- */
@@ -293,11 +338,12 @@
       else if ("nsProd" in d) scan(t);
       else if ("nsScanall" in d) prods.filter(p => !p.classList.contains("scanned")).forEach((p, i) => later(() => scan(p), calm() ? 0 : i * 140));
       else if (d.nsMode) mode(d.nsMode);
+      else if (d.nsPick) { const [i, j] = d.nsPick.split(":").map(Number); pick(i, j); }
+      else if ("nsDuelReset" in d) resetDuels();
     };
     root.addEventListener("click", onClick);
     box.addEventListener("pointermove", onMove);
     box.addEventListener("pointerleave", onLeave);
-    loupe.style.backgroundImage = `url("${img.getAttribute("src")}")`;
 
     weigh();
     const first = $$(".lbl-slide").find(x => !x.hidden);
