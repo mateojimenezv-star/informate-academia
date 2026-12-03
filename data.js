@@ -74,7 +74,10 @@
       note: "Relación aproximada del consumo anual en España." },
     { id: "estudio", name: "3 · Lo que dice el estudio", title: "Cambiar la fuente de la proteína tiene efectos medibles",
       text: "En el estudio OMNIVEG, 14 hombres sanos pasaron de una dieta mediterránea tradicional, donde la proteína animal era cerca del 63 % del total, a una versión vegana con la misma cantidad de proteína y de grasa, pero toda de origen vegetal.\nTras solo cuatro semanas mejoraron el colesterol, la tensión arterial y un marcador de inflamación.",
-      note: "Muestra pequeña y estudio corto: son resultados orientativos, no una promesa individual." }
+      note: "Muestra pequeña y estudio corto: son resultados orientativos, no una promesa individual." },
+    { id: "conclusion", name: "4 · En definitiva", title: "En definitiva, sí: esta decisión influye en ti",
+      text: "Todos estos marcadores mejoraron partiendo de una dieta mediterránea tradicional, que ya es de las más saludables. En ese marco, la proteína animal ronda el 60 % del total y la carne roja y procesada se come muy poco.\nLa media española queda lejos: se estima que comemos unas 11 raciones de carne a la semana, cuando se recomiendan unas 3, y apenas 1,4 de legumbres frente a las 2 a 4 recomendadas. Si el cambio mejora la salud incluso partiendo de la dieta mediterránea, es razonable pensar que desde la media española el margen de mejora es todavía mayor.",
+      note: "Raciones semanales estimadas a partir de datos públicos de consumo en España." }
   ];
 
   window.academiaSeed = {
@@ -121,7 +124,7 @@
       ]);
     },
     nutriSlides,
-    /* Toma de decisiones en salud: subtítulo, introducción y el bloque "decide" con 3 diapositivas. */
+    /* Toma de decisiones en salud: subtítulo, introducción y el bloque "decide" con 4 diapositivas. */
     decisiones(s, pos) {
       return item(s, pos, "recurso", "Toma de decisiones en salud", [
         B("h", "¿Cuánto pesan nuestras decisiones?"),

@@ -1,4 +1,4 @@
-/* Recurso «Toma de decisiones en salud»: 3 diapositivas interactivas (bloque «decide»).
+/* Recurso «Toma de decisiones en salud»: 4 diapositivas interactivas (bloque «decide»).
    Se usa dentro de la Academia (textos editables) y en decisiones.html (textos por defecto).
    Reutiliza la navegación de etiquetado.js (window.academiaLabel) y los estilos de etiquetado.css y nutriscore.css.
    window.academiaDecide.html(slides) devuelve el marcado; mount(root) le da vida y devuelve { dispose }.
@@ -34,6 +34,13 @@
   ];
   const fnum = (v, dec) => (v < 0 ? "−" : "+") + Math.abs(v).toFixed(dec).replace(".", ",");
   const PA = { trad: 62.9, veg: 0 }; /* % de la proteína que era animal */
+
+  /* diapositiva final: raciones a la semana, lo recomendado frente a la media española (Cerrillo et al., 2023).
+     f = cuánto se rellena cada icono (0 a 1); n = rótulo; x = multiplicador frente a lo recomendado */
+  const ROWS = [
+    { k: "meat", art: "steak", t: "Carne", icons: 11, rec: { f: [1, 1, 1], n: "3" }, esp: { f: Array(11).fill(1), n: "11", x: "×3,6" } },
+    { k: "leg", art: "lentils", t: "Legumbres", icons: 4, rec: { f: [1, 1, 1], n: "2–4" }, esp: { f: [1, .4], n: "1,4", x: "×0,5" } }
+  ];
 
   function html(slides) {
     const s = Object.fromEntries(slides.map(x => [x.id, x]));
@@ -86,6 +93,21 @@
             ${note("estudio")}
             <p class="ns-fine dc-ref">López-Moreno M, et al. <a href="https://doi.org/10.1016/j.numecd.2024.08.008" target="_blank" rel="noopener">Nutr Metab Cardiovasc Dis. 2024;34(12):2680-2689</a></p>
           </div></figure>`)}
+        ${s.conclusion ? S("conclusion", `${copy("conclusion")}
+          <figure class="lbl-fig"><div class="ns-panel dc-panel dc-end" style="--tint:#2F8F5B" data-dc-end data-on="rec">
+            <div class="dc-base"><div class="dc-donut" role="img" aria-label="60 % de proteína animal"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.9" class="dc-donut-bg"/><circle cx="18" cy="18" r="15.9" class="dc-donut-fg" pathLength="100"/></svg><b>60 %</b></div>
+              <p><b>Punto de partida del estudio: dieta mediterránea tradicional</b><span>Proteína animal ≈ 60 % del total, con muy poca carne roja y procesada</span></p></div>
+            <div class="ns-seg dc-seg dc-seg-end" role="group" aria-label="Qué comparar"><i class="ns-seg-ind" aria-hidden="true"></i>
+              <button type="button" data-dc-end-mode="rec" aria-pressed="true">Lo recomendado</button><button type="button" data-dc-end-mode="esp" aria-pressed="false">Media española</button></div>
+            <p class="ns-cap dc-week">Raciones a la semana</p>
+            ${ROWS.map(r => `<div class="dc-row dc-row-${r.k}" data-dc-row="${r.k}">
+              <div class="dc-row-top"><span class="dc-row-l">${r.t}</span><b class="dc-row-n" data-dc-rn>${r.rec.n}</b><span class="dc-x" data-dc-x hidden>${r.esp.x}</span></div>
+              <div class="dc-icons">${Array.from({ length: r.icons }, (_, i) => `<span class="dc-ic" style="--i:${i};--f:0"><span class="dc-ic-g">${art(r.art)}</span><span class="dc-ic-c">${art(r.art)}</span></span>`).join("")}</div>
+            </div>`).join("")}
+            ${note("conclusion")}
+            <p class="dc-verdict"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4L18 8"/></svg>Sí, esta toma de decisiones influye en tu salud</p>
+            <p class="ns-fine dc-ref">Cerrillo I, et al. <a href="https://doi.org/10.3390/ijerph20021642" target="_blank" rel="noopener">Int J Environ Res Public Health. 2023;20(2):1642</a> · Guasch-Ferré M, Willett WC. <a href="https://doi.org/10.1111/joim.13333" target="_blank" rel="noopener">J Intern Med. 2021;290:549-566</a></p>
+          </div></figure>`) : ""}
       </div>
       <div class="lbl-bar">
         <button type="button" class="lbl-btn ghost" data-lbl="prev">Anterior</button>
@@ -126,7 +148,7 @@
       if (calm()) return;
       G.from(toks, { y: -34, autoAlpha: 0, scale: .6, duration: .55, stagger: .1, delay: .2, ease: "bounce.out", clearProps: "transform,opacity,visibility" });
       G.to(c, { v: 6, duration: .9, delay: .25, ease: "power2.out", onUpdate: () => { nEl.textContent = Math.round(c.v); } });
-      G.from(".dc-badge", { scale: .7, autoAlpha: 0, duration: .6, delay: .15, ease: "back.out(2)", clearProps: "transform,opacity,visibility" });
+      G.from($(".dc-badge"), { scale: .7, autoAlpha: 0, duration: .6, delay: .15, ease: "back.out(2)", clearProps: "transform,opacity,visibility" });
     }
 
     /* ---------- 3 · el estudio: se cambia la fuente de la proteína y se ven los efectos ---------- */
@@ -157,8 +179,34 @@
     const seg = $(".dc-seg");
     const enterStudy = () => { Object.values(cnt).forEach(t => t.kill()); setMode("trad", true); };
 
+    /* ---------- 4 · en definitiva: lo recomendado frente a la media española ---------- */
+    const end = $("[data-dc-end]");
+    function setEnd(m) {
+      if (!end) return;
+      end.dataset.on = m;
+      $$("[data-dc-end-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.dcEndMode === m));
+      ROWS.forEach(r => {
+        const row = $(`[data-dc-row="${r.k}"]`), v = r[m];
+        row.querySelector("[data-dc-rn]").textContent = v.n;
+        const x = row.querySelector("[data-dc-x]"); x.hidden = !v.x;
+        row.querySelectorAll(".dc-ic").forEach((ic, i) => ic.style.setProperty("--f", v.f[i] || 0));
+        if (!calm()) {
+          G.fromTo(row.querySelector("[data-dc-rn]"), { scale: .6, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .45, ease: "back.out(2.4)", clearProps: "transform,opacity,visibility" });
+          if (v.x) G.fromTo(x, { scale: .4, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .5, delay: .5, ease: "back.out(2.6)", clearProps: "transform,opacity,visibility" });
+        }
+      });
+    }
+    function enterEnd() {
+      if (!end) return;
+      end.classList.remove("drawn"); setEnd("rec");
+      if (calm()) { end.classList.add("drawn"); return; }
+      later(() => end.classList.add("drawn"), 120);
+      G.from($(".dc-verdict"), { y: 10, autoAlpha: 0, duration: .5, delay: 2.2, ease: "power3.out", clearProps: "transform,opacity,visibility" });
+      later(() => setEnd("esp"), 1500); /* se muestra la comparación una vez; luego se alterna con el interruptor */
+    }
+
     /* ---------- eventos ---------- */
-    const enters = { relevancia: enterMyth, espana: enterRatio, estudio: enterStudy };
+    const enters = { relevancia: enterMyth, espana: enterRatio, estudio: enterStudy, conclusion: enterEnd };
     const mo = new MutationObserver(ms => ms.forEach(m => { if (m.oldValue !== null && !m.target.hidden) { clearTimers(); (enters[m.target.dataset.slide] || (() => {}))(); } }));
     $$(".lbl-slide").forEach(sl => mo.observe(sl, { attributes: true, attributeFilter: ["hidden"], attributeOldValue: true }));
 
@@ -168,6 +216,7 @@
       if ("dcToggle" in d) setFlip(!flipBox.classList.contains("flipped"));
       else if ("dcReplay" in d) { clearTimers(); enterRatio(); }
       else if (d.dcMode) setMode(d.dcMode);
+      else if (d.dcEndMode) { clearTimers(); setEnd(d.dcEndMode); }
     };
     root.addEventListener("click", onClick);
     paint(PA.trad);
