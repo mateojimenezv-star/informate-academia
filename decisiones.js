@@ -39,8 +39,10 @@
   /* diapositiva final: raciones a la semana, lo recomendado frente a la media española (Cerrillo et al., 2023).
      f = cuánto se rellena cada icono (0 a 1); n = rótulo; x = multiplicador frente a lo recomendado */
   const ROWS = [
-    { k: "meat", art: "steak", t: "Carne", icons: 11, rec: { f: [1, 1, 1], n: "3" }, esp: { f: Array(11).fill(1), n: "11", x: "×3,6" } },
-    { k: "leg", art: "lentils", t: "Legumbres", icons: 4, rec: { f: [1, 1, 1], n: "2–4" }, esp: { f: [1, .4], n: "1,4", x: "×0,5" } }
+    /* «rec» = recomendación (0–3 de carne, al menos 4 de legumbres); «esp» = consumo real por persona: kilos al año ÷ 52 semanas,
+       en raciones (125 g de carne; 70 g de legumbres). Carne: (43,11 + 8,6) kg ÷ 52 ≈ 994 g ≈ 8 raciones. Legumbres: 3,36 kg ÷ 52 ≈ 65 g ≈ 0,9 raciones. */
+    { k: "meat", art: "steak", t: "Carne", icons: 8, rec: { f: [1, 1, 1, 0, 0, 0, 0, 0], n: "0–3" }, esp: { f: [1, 1, 1, 1, 1, 1, 1, 1], n: "8", x: "×2,7 del máximo" } },
+    { k: "leg", art: "lentils", t: "Legumbres", icons: 4, rec: { f: [1, 1, 1, 1], n: "≥ 4" }, esp: { f: [.9, 0, 0, 0], n: "0,9", x: "×0,2 del mínimo" } }
   ];
 
   function html(slides) {
@@ -102,7 +104,7 @@
               <p><b>Punto de partida del estudio: dieta mediterránea tradicional</b><span>Proteína animal ≈ 60 % del total, con muy poca carne roja y procesada</span></p></div>
             <div class="ns-seg dc-seg dc-seg-end" role="group" aria-label="Qué comparar"><i class="ns-seg-ind" aria-hidden="true"></i>
               <button type="button" data-dc-end-mode="rec" aria-pressed="true">Lo recomendado</button><button type="button" data-dc-end-mode="esp" aria-pressed="false">Media española</button></div>
-            <p class="ns-cap dc-week">Raciones a la semana</p>
+            <p class="ns-cap dc-week">Consumo por persona y semana</p>
             ${ROWS.map(r => `<div class="dc-row dc-row-${r.k}" data-dc-row="${r.k}">
               <div class="dc-row-top"><span class="dc-row-l">${r.t}</span><b class="dc-row-n" data-dc-rn>${r.rec.n}</b><span class="dc-x" data-dc-x hidden>${r.esp.x}</span></div>
               <div class="dc-icons">${Array.from({ length: r.icons }, (_, i) => `<span class="dc-ic" style="--i:${i};--f:0"><span class="dc-ic-g">${art(r.art)}</span><span class="dc-ic-c">${art(r.art)}</span></span>`).join("")}</div>

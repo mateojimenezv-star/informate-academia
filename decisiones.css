@@ -99,8 +99,8 @@
 .dc-x { padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 800; color: #fff; background: var(--dc-meat); }
 .dc-x[hidden] { display: none; }
 .dc-row-leg .dc-x { background: #B8682C; }
-.dc-icons { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 2px; }
-.dc-row-leg .dc-icons { grid-template-columns: repeat(11, minmax(0, 1fr)); }
+.dc-icons { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
+.dc-row-leg .dc-icons { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .dc-ic { position: relative; display: block; aspect-ratio: 1; }
 .dc-ic > span { position: absolute; inset: 0; }
 .dc-ic-g { opacity: .16; filter: grayscale(1); }
