@@ -235,3 +235,18 @@
 .ns-crit-ico svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .ns-crit-bar { animation: ns-rise 480ms var(--ease-out) 700ms both; }
 @media (prefers-reduced-motion: reduce) { .ns-crit-row, .ns-crit-bar { animation: none !important; } }
+.ns-crit-item { position: relative; }
+.ns-crit-best { border: 1.5px solid var(--ns-a); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ns-a) 18%, transparent); }
+.ns-crit-check { position: absolute; top: -9px; right: -7px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--ns-a); box-shadow: 0 0 0 3px var(--panel); animation: ns-stamp 520ms var(--spring) 760ms both; }
+.ns-crit-item .ns-crit-check svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.ns-look { display: grid; gap: 10px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.ns-look ul { position: relative; isolation: isolate; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.ns-look ul::before { content: ""; position: absolute; left: 12.5%; right: 12.5%; top: 25px; height: 2px; background: var(--line); z-index: -1; }
+.ns-look li { display: grid; justify-items: center; align-content: start; gap: 8px; font-size: 11.5px; font-weight: 600; line-height: 1.25; text-align: center; text-wrap: balance; animation: ns-stamp 480ms var(--spring) both; animation-delay: calc(900ms + var(--i) * 130ms); }
+.ns-medal { position: relative; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; border: 2px solid currentColor; background: var(--panel); }
+.ns-look li.up .ns-medal { color: var(--ns-a); } .ns-look li.down .ns-medal { color: var(--ns-e); }
+.ns-medal .ns-ni { width: 26px; height: 26px; }
+.ns-medal b { position: absolute; right: -5px; bottom: -3px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--ns-a); color: #fff; font-size: 13px; line-height: 1; }
+.ns-look li.down .ns-medal b { background: var(--ns-e); }
+@keyframes ns-stamp { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ns-crit-check, .ns-look li { animation: none !important; } }

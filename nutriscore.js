@@ -65,6 +65,7 @@
     .replace('<circle cx="32" cy="37" r="3.6" fill="#fff"/>', '<path d="M24.5 38.5c2.5-4.5 12.5-4.5 15 0-2.5 3-12.5 3-15 0z" fill="#fff"/><circle cx="28.5" cy="37.2" r="1.6" fill="#3FA14D"/><circle cx="32" cy="37" r="1.6" fill="#3FA14D"/><circle cx="35.5" cy="37.2" r="1.6" fill="#3FA14D"/>');
   /* resumen de la diapositiva 7: las dos parejas de la diapositiva 6 */
   const CRIT = [[["yogur", "Yogur entero"], ["soja", "Yogur de soja"]], [["filete", "Carne roja"], ["lentejas", "Lentejas"]]];
+  const chk = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4L18 8"/></svg>`;
   /* diapositiva final: dos parejas sin Nutri-Score; best = la opción más saludable */
   const DUELS = [
     { best: 1, opts: [["yogur", "Yogur natural entero"], ["soja", "Yogur de soja natural"]],
@@ -162,7 +163,11 @@
           <figure class="lbl-fig"><div class="ns-panel ns-crit" data-ns-crit style="--tint:${COL[0]}">
             <p class="ns-cap">Las dos parejas de antes</p>
             ${CRIT.map(([a, b], i) => `<div class="ns-crit-row" style="--i:${i}">
-              <div class="ns-crit-item">${art(a[0])}<span>${a[1]}</span></div><span class="ns-vs" aria-hidden="true">VS</span><div class="ns-crit-item">${art(b[0])}<span>${b[1]}</span></div></div>`).join("")}
+              <div class="ns-crit-item">${art(a[0])}<span>${a[1]}</span></div><span class="ns-vs" aria-hidden="true">VS</span><div class="ns-crit-item ns-crit-best">${art(b[0])}<span>${b[1]}</span><i class="ns-crit-check" role="img" aria-label="Mejor elección">${chk}</i></div></div>`).join("")}
+            <div class="ns-look">
+              <p class="ns-cap">En qué fijarte</p>
+              <ul>${[["fibra", "Más fibra", 1], ["prot", "Proteína vegetal", 1], ["grasa", "Menos grasas saturadas", 0], ["azucar", "Menos azúcar añadido", 0]].map(([k, t, up], i) => `<li class="${up ? "up" : "down"}" style="--i:${i}"><span class="ns-medal">${ni(k)}<b aria-hidden="true">${up ? "↑" : "↓"}</b></span>${t}</li>`).join("")}</ul>
+            </div>
             <div class="ns-crit-bar"><span class="ns-crit-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/><path d="M7.8 10.8l1.9 1.9 3.6-3.8"/></svg></span>Criterio propio para elegir mejor</div>
           </div></figure>`) : ""}
       </div>
