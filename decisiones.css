@@ -38,7 +38,7 @@
 .dc-lane { display: grid; gap: 6px; padding: 12px 14px 8px; border-radius: 16px; border: 1px solid var(--line); background: var(--bg); }
 .dc-lane-l { font-size: 12.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-soft); }
 .dc-tokens { display: flex; gap: 4px; min-height: 58px; align-items: end; }
-.dc-tok { flex: 0 0 calc((100% - 20px) / 6); max-width: 64px; }
+.dc-tok { flex: 0 1 calc((100% - 20px) / 6); min-width: 0; }
 .dc-lane-meat { border-color: color-mix(in srgb, var(--dc-meat) 40%, var(--line)); }
 .dc-lane-leg { border-color: color-mix(in srgb, var(--dc-veg) 40%, var(--line)); }
 .dc-badge { justify-self: center; display: inline-flex; align-items: baseline; gap: 10px; padding: 6px 26px 8px; border: 0; border-radius: 99px; background: var(--ink); color: var(--bg); font: 800 40px/1 var(--font); letter-spacing: -.02em; font-variant-numeric: tabular-nums; box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .5); transition: transform 200ms var(--ease-out); }

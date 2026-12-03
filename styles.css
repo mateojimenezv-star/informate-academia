@@ -199,6 +199,18 @@ h1.title .w { display: inline-block; }
 .ed-input, .ed-text, .ed-select { font: inherit; color: inherit; background: var(--panel); border: 1px dashed var(--ink-soft); border-radius: 10px; padding: 8px 10px; width: 100%; min-height: 44px; transition: border-color 160ms; }
 .ed-input:focus, .ed-text:focus, .ed-select:focus { outline: none; border-color: var(--accent); border-style: solid; }
 .ed-text { resize: vertical; min-height: 84px; line-height: 1.5; }
+
+/* barra de formato de la selección (app.js): flota sobre el campo que se está editando */
+.rt-bar { position: fixed; z-index: 60; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: min(640px, calc(100vw - 16px)); padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); box-shadow: 0 10px 28px -10px rgba(0, 0, 0, .35); font: 500 13px/1 var(--font); }
+.rt-bar[hidden] { display: none; }
+.rt-bar button, .rt-bar select, .rt-col { min-height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: inherit; cursor: pointer; }
+.rt-bar button:active { transform: scale(.97); }
+.rt-b { font-weight: 800 !important; min-width: 34px; }
+.rt-col { position: relative; display: inline-flex; align-items: center; gap: 6px; font-weight: 800; }
+.rt-sw { width: 14px; height: 14px; border-radius: 4px; background: #8E1B4C; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
+.rt-col input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.rt-hint { flex-basis: 100%; padding: 2px 4px 0; font-size: 11.5px; color: var(--ink-soft); }
+@media (hover: hover) and (pointer: fine) { .rt-bar button:hover, .rt-bar select:hover, .rt-col:hover { background: var(--hover); } }
 .ed-select { width: auto; padding-right: 6px; }
 h1.title .ed-input { font-size: inherit; font-weight: 600; line-height: 1.25; }
 .sec-title .ed-input { font-size: 15px; font-weight: 600; }

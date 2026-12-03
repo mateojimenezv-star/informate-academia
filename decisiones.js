@@ -5,7 +5,8 @@
    Los textos de cada diapositiva vienen de data.js (decideSlides); aquí solo están los datos del estudio y las ilustraciones. */
 (() => {
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const para = t => esc(t).split(/\n+/).filter(Boolean).map(x => `<p class="lbl-text">${x}</p>`).join("");
+  const R = t => window.academiaRich ? window.academiaRich.html(t) : esc(t); /* texto con formato (data.js) */
+  const para = t => window.academiaRich ? window.academiaRich.paras(t, "lbl-text") : esc(t).split(/\n+/).filter(Boolean).map(x => `<p class="lbl-text">${x}</p>`).join("");
 
   /* ---------- ilustraciones ---------- */
   const shadow = (rx = 20) => `<ellipse cx="32" cy="58.5" rx="${rx}" ry="3" fill="#000" opacity=".13"/>`;
@@ -48,8 +49,10 @@
     const fmt = x => (window.academiaLabel ? window.academiaLabel.fmt(x) : "");
     const S = (id, inner) => `<div class="lbl-slide ns-slide dc-slide dc-slide-${id}" data-slide="${id}" role="group" aria-roledescription="diapositiva" aria-label="${n(id)} de ${slides.length}"${fmt(s[id])}>${inner}</div>`;
     const eyebrow = id => `<p class="ns-eyebrow"><span>${String(n(id)).padStart(2, "0")}</span>${esc(String(s[id].name || "").split(" · ").pop())}</p>`;
-    const copy = (id, extra = "") => `<div class="lbl-copy">${eyebrow(id)}<h2 class="lbl-h">${esc(s[id].title)}</h2>${para(s[id].text)}${extra}</div>`;
-    const note = id => (s[id].note ? `<p class="ns-fine dc-note">${esc(s[id].note)}</p>` : "");
+    const copy = (id, extra = "") => `<div class="lbl-copy">${eyebrow(id)}<h2 class="lbl-h">${R(s[id].title)}</h2>${para(s[id].text)}${extra}</div>`;
+    /* relación carne:legumbres de la diapositiva 2 (editable; entero de 1 a 12) */
+    const ratio = Math.max(1, Math.min(12, Math.round(parseFloat(String((s.espana || {}).ratio || "6").replace(",", "."))) || 6));
+    const note = id => (s[id].note ? `<p class="ns-fine dc-note">${R(s[id].note)}</p>` : "");
 
     return `<section class="lbl ns dc" aria-roledescription="presentación" aria-label="Toma de decisiones en salud" tabindex="-1">
       <div class="lbl-stage">
@@ -73,9 +76,9 @@
         ${S("espana", `${copy("espana")}
           <figure class="lbl-fig"><div class="ns-panel dc-panel dc-ratio" style="--tint:#D08236" data-dc-ratio>
             <p class="ns-cap">Consumo anual en España</p>
-            <div class="dc-lane dc-lane-meat"><span class="dc-lane-l">Carne</span><div class="dc-tokens" data-dc-meat>${Array.from({ length: 6 }, (_, i) => `<span class="dc-tok" style="--i:${i}">${art("steak")}</span>`).join("")}</div></div>
+            <div class="dc-lane dc-lane-meat"><span class="dc-lane-l">Carne</span><div class="dc-tokens" data-dc-meat>${Array.from({ length: ratio }, (_, i) => `<span class="dc-tok" style="--i:${i}">${art("steak")}</span>`).join("")}</div></div>
             <div class="dc-lane dc-lane-leg"><span class="dc-lane-l">Legumbres</span><div class="dc-tokens" data-dc-leg><span class="dc-tok" style="--i:6">${art("lentils")}</span></div></div>
-            <button type="button" class="dc-badge" data-dc-replay aria-label="Repetir la animación: relación de 6 a 1"><b data-dc-n>6</b><i>:</i><b>1</b></button>
+            <button type="button" class="dc-badge" data-dc-replay aria-label="Repetir la animación: relación de ${ratio} a 1" data-ratio="${ratio}"><b data-dc-n>${ratio}</b><i>:</i><b>1</b></button>
             ${note("espana")}
             <div class="dc-next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg><span>A continuación: qué pasa si cambiamos la fuente de la proteína<em>The OMNIVEG study: health outcomes of shifting from a traditional to a vegan Mediterranean diet in healthy men</em></span></div>
           </div></figure>`)}
@@ -143,11 +146,11 @@
     /* ---------- 2 · seis a uno ---------- */
     const nEl = $("[data-dc-n]");
     function enterRatio() {
-      const toks = $$(".dc-tok"), c = { v: calm() ? 6 : 1 };
+      const N = +$("[data-dc-replay]").dataset.ratio || 6, toks = $$(".dc-tok"), c = { v: calm() ? N : 1 };
       nEl.textContent = Math.round(c.v);
       if (calm()) return;
       G.from(toks, { y: -34, autoAlpha: 0, scale: .6, duration: .55, stagger: .1, delay: .2, ease: "bounce.out", clearProps: "transform,opacity,visibility" });
-      G.to(c, { v: 6, duration: .9, delay: .25, ease: "power2.out", onUpdate: () => { nEl.textContent = Math.round(c.v); } });
+      G.to(c, { v: N, duration: .9, delay: .25, ease: "power2.out", onUpdate: () => { nEl.textContent = Math.round(c.v); } });
       G.from($(".dc-badge"), { scale: .7, autoAlpha: 0, duration: .6, delay: .15, ease: "back.out(2)", clearProps: "transform,opacity,visibility" });
     }
 

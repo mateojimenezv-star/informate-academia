@@ -189,26 +189,29 @@
     <button class="mini" data-act="fmt-reset" data-kind="${kind}" data-bi="${i}" data-sid="${s.id}">Restablecer letra</button></div>`;
   const blkFmt = b => { const o = [], k = parseFloat(b.size); if (k >= 50 && k <= 250) o.push(`--k:${k / 100}`); if (HEX.test(b.color || "")) o.push(`color:${b.color}`); return o.length ? ` style="${o.join(";")}"` : ""; };
   const fixOut = el => { if (el.type !== "range") return; const o = el.closest("label") && el.closest("label").querySelector("output"); if (o) o.textContent = el.value + "%"; };
+  /* texto con formato parcial (marcas de data.js: academiaRich) y su versión sin marcas para listas, avisos y pestaña */
+  const RT = t => window.academiaRich.html(t), PL = t => window.academiaRich.plain(t);
   const blkFmtEd = (b, i) => `<div class="fmt">${fmtPair("blk-fmt", `data-bi="${i}"`, "Letra", "size", "color", b)}<button class="mini" data-act="blk-fmt-reset" data-bi="${i}">Restablecer letra</button></div>`;
 
   /* ---------- guía del etiquetado (diapositivas) ---------- */
-  const labelHtml = (b, i) => `${b.text ? `<p class="blk-p">${esc(b.text)}</p>` : ""}<div class="lbl-host" data-bi="${i}">${window.academiaLabel ? window.academiaLabel.html(slidesOf(b)) : ""}</div>`;
+  const labelHtml = (b, i) => `${b.text ? `<p class="blk-p">${RT(b.text)}</p>` : ""}<div class="lbl-host" data-bi="${i}">${window.academiaLabel ? window.academiaLabel.html(slidesOf(b)) : ""}</div>`;
   const labelEditor = (b, i) => `<div class="plate-ed">${slidesOf(b).map(s => `<details class="plate-ed-z"><summary>${esc(s.name)}</summary>
       <label class="pf"><span>${s.id === "pregunta" ? "Pregunta del monigote" : "Título"}</span><input class="ed-input" data-f="label-field" data-bi="${i}" data-sid="${s.id}" data-k="title" value="${esc(s.title || "")}"></label>
       <label class="pf"><span>Texto${s.id === "portada" ? " (opcional)" : ""}</span><textarea class="ed-text" data-f="label-field" data-bi="${i}" data-sid="${s.id}" data-k="text">${esc(s.text || "")}</textarea></label>${slideFmt("label", i, s)}</details>`).join("")}
     <button class="mini danger" data-act="label-reset" data-bi="${i}">Restaurar textos de ejemplo<span class="arm-t"> · ¿Seguro?</span></button></div>`;
   /* ---------- apartado Nutri-Score (diapositivas) ---------- */
-  const nutriHtml = (b, i) => `${b.text ? `<p class="blk-p">${esc(b.text)}</p>` : ""}<div class="ns-host" data-bi="${i}">${window.academiaNutri ? window.academiaNutri.html(nutriOf(b)) : ""}</div>`;
+  const nutriHtml = (b, i) => `${b.text ? `<p class="blk-p">${RT(b.text)}</p>` : ""}<div class="ns-host" data-bi="${i}">${window.academiaNutri ? window.academiaNutri.html(nutriOf(b)) : ""}</div>`;
   const nutriEditor = (b, i) => `<div class="plate-ed">${nutriOf(b).map(s => `<details class="plate-ed-z"><summary>${esc(s.name)}</summary>
       <label class="pf"><span>Título</span><input class="ed-input" data-f="nutri-field" data-bi="${i}" data-sid="${s.id}" data-k="title" value="${esc(s.title || "")}"></label>
       <label class="pf"><span>Texto</span><textarea class="ed-text" data-f="nutri-field" data-bi="${i}" data-sid="${s.id}" data-k="text">${esc(s.text || "")}</textarea></label>
       ${s.id === "utiles" ? `<label class="pf"><span>Pregunta del monigote</span><input class="ed-input" data-f="nutri-field" data-bi="${i}" data-sid="${s.id}" data-k="question" value="${esc(s.question || "")}"></label>` : ""}${slideFmt("nutri", i, s)}</details>`).join("")}
     <button class="mini danger" data-act="nutri-reset" data-bi="${i}">Restaurar textos de ejemplo<span class="arm-t"> · ¿Seguro?</span></button></div>`;
-  const decideHtml = (b, i) => `${b.text ? `<p class="blk-p">${esc(b.text)}</p>` : ""}<div class="dc-host" data-bi="${i}">${window.academiaDecide ? window.academiaDecide.html(decideOf(b)) : ""}</div>`;
+  const decideHtml = (b, i) => `${b.text ? `<p class="blk-p">${RT(b.text)}</p>` : ""}<div class="dc-host" data-bi="${i}">${window.academiaDecide ? window.academiaDecide.html(decideOf(b)) : ""}</div>`;
   const decideEditor = (b, i) => `<div class="plate-ed">${decideOf(b).map(s => `<details class="plate-ed-z"><summary>${esc(s.name)}</summary>
       <label class="pf"><span>Título</span><input class="ed-input" data-f="decide-field" data-bi="${i}" data-sid="${s.id}" data-k="title" value="${esc(s.title || "")}"></label>
       <label class="pf"><span>Texto</span><textarea class="ed-text" data-f="decide-field" data-bi="${i}" data-sid="${s.id}" data-k="text">${esc(s.text || "")}</textarea></label>
-      ${s.note !== undefined ? `<label class="pf"><span>Nota bajo el gráfico</span><input class="ed-input" data-f="decide-field" data-bi="${i}" data-sid="${s.id}" data-k="note" value="${esc(s.note || "")}"></label>` : ""}${slideFmt("decide", i, s)}</details>`).join("")}
+      ${s.note !== undefined ? `<label class="pf"><span>Nota bajo el gráfico</span><input class="ed-input" data-f="decide-field" data-bi="${i}" data-sid="${s.id}" data-k="note" value="${esc(s.note || "")}"></label>` : ""}
+      ${s.ratio !== undefined ? `<label class="pf"><span>Relación carne : legumbres (cuántas de carne por cada una de legumbres, de 1 a 12)</span><input class="ed-input" type="number" min="1" max="12" step="1" data-f="decide-field" data-bi="${i}" data-sid="${s.id}" data-k="ratio" value="${esc(s.ratio || "")}"></label>` : ""}${slideFmt("decide", i, s)}</details>`).join("")}
     <button class="mini danger" data-act="decide-reset" data-bi="${i}">Restaurar textos de ejemplo<span class="arm-t"> · ¿Seguro?</span></button></div>`;
   let decides = [];
   const disposeDecides = () => { decides.forEach(l => { try { l.dispose(); } catch {} }); decides = []; };
@@ -224,7 +227,7 @@
   /* ---------- plato de Harvard (3D) ---------- */
   const plateHtml = (b, i) => {
     const zs = zonesOf(b);
-    return `${b.text ? `<p class="blk-p">${esc(b.text)}</p>` : ""}
+    return `${b.text ? `<p class="blk-p">${RT(b.text)}</p>` : ""}
       <section class="plate" data-bi="${i}" aria-label="El plato de Harvard: modelo 3D interactivo">
         <div class="plate-stage">
           <p class="plate-load" role="status">Cargando el plato en 3D…</p>
@@ -254,6 +257,8 @@
     }
   }
   const words = t => esc(t).split(/\s+/).filter(Boolean).map(w => `<span class="w">${w}</span>`).join(" ");
+  /* título del documento: con formato (color, tamaño, letra) si lo tiene; si no, palabra a palabra para la animación de entrada */
+  const richTitle = t => (window.academiaRich && window.academiaRich.has(t) ? `<span class="w">${RT(t)}</span>` : words(t));
   const delBtn = (act, attrs, label) => `<button class="mini danger" data-act="${act}" ${attrs} aria-label="${label}">${ico("trash")}<span class="arm-t">¿Eliminar?</span></button>`;
   const cover = () => `<div class="cover"><img src="assets/mateo-retrato.jpg" alt="Mateo, nutricionista y dietista" width="760" height="636"></div>`;
 
@@ -277,13 +282,13 @@
         ? `<div class="ed-item"><div class="ed-bar">
             ${dArea() === "planificacion" ? `<select class="ed-select" data-f="item-type" data-iid="${it.id}" aria-label="Tipo">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${it.type === k ? "selected" : ""}>${v}</option>`).join("")}</select>` : ""}
             <input class="ed-input" style="flex:1;min-width:140px;width:auto" data-f="item-title" data-iid="${it.id}" value="${esc(it.title)}" aria-label="Título del documento"></div>
-            <div class="ed-bar"><a class="mini" href="${base()}/${it.id}" aria-label="Editar el contenido de ${esc(it.title)}">${ico("nota")}</a>
+            <div class="ed-bar"><a class="mini" href="${base()}/${it.id}" aria-label="Editar el contenido de ${esc(PL(it.title))}">${ico("nota")}</a>
             <button class="mini" data-act="item-up" data-iid="${it.id}" aria-label="Subir" ${ii === 0 ? "disabled" : ""}>${ico("up")}</button>
             <button class="mini" data-act="item-down" data-iid="${it.id}" aria-label="Bajar" ${ii === items.length - 1 ? "disabled" : ""}>${ico("down")}</button>
             ${delBtn("item-del", `data-iid="${it.id}"`, "Eliminar documento")}</div></div>`
         : `<div class="item ${P(it.id).done ? "done" : ""}">
-            <button class="check" data-act="toggle-item" data-iid="${it.id}" aria-pressed="${!!P(it.id).done}" ${ro ? "disabled" : ""} aria-label="${ro ? "Estado de" : "Marcar"} «${esc(it.title)}»${ro ? ": " + (P(it.id).done ? "completado por el paciente" : "pendiente") : " como completado"}"><span class="circle">${ico("check")}</span></button>
-            <a class="item-link" href="${base()}/${it.id}"><span class="item-ico">${ico(itemIcon(it))}</span><span class="item-title">${esc(it.title)}</span></a></div>`).join("");
+            <button class="check" data-act="toggle-item" data-iid="${it.id}" aria-pressed="${!!P(it.id).done}" ${ro ? "disabled" : ""} aria-label="${ro ? "Estado de" : "Marcar"} «${esc(PL(it.title))}»${ro ? ": " + (P(it.id).done ? "completado por el paciente" : "pendiente") : " como completado"}"><span class="circle">${ico("check")}</span></button>
+            <a class="item-link" href="${base()}/${it.id}"><span class="item-ico">${ico(itemIcon(it))}</span><span class="item-title">${esc(PL(it.title))}</span></a></div>`).join("");
       const add = editing ? `<div class="ed-bar"><button class="ed-add" data-act="item-add" data-sid="${sec.id}">${ico("plus")} Añadir documento</button>${dArea() === "recursos" ? `<button class="ed-add" data-act="plate-add" data-sid="${sec.id}">${ico("plato")} Añadir plato de Harvard 3D</button><button class="ed-add" data-act="label-add" data-sid="${sec.id}">${ico("etiqueta")} Añadir guía del etiquetado</button><button class="ed-add" data-act="nutri-add" data-sid="${sec.id}">${ico("nutri")} Añadir Nutri-Score</button><button class="ed-add" data-act="decide-add" data-sid="${sec.id}">${ico("decide")} Añadir toma de decisiones</button>` : ""}</div>` : "";
       const isClosed = closed.has(sec.id) && !editing && !flat;
       return `<section class="sec${isClosed ? " closed" : ""}">${flat ? "" : head}<div class="sec-body" id="body-${sec.id}" ${isClosed ? "hidden" : ""}>${rows}${add}</div></section>`;
@@ -370,8 +375,8 @@
             <button class="mini danger" data-act="blk-del" data-bi="${i}" aria-label="Eliminar bloque">${ico("trash")}</button></div></div>`).join("")
         + `<div class="ed-bar" style="margin-top:12px">${Object.entries(BTYPES).map(([k, v]) => `<button class="ed-add" data-act="blk-add" data-t="${k}">${ico("plus")} ${v}</button>`).join("")}</div>`
       : item.blocks.map((b, i) => {
-          if (b.t === "h") return `<h2 class="blk-h"${blkFmt(b)}>${esc(b.text)}</h2>`;
-          if (b.t === "li") return `<p class="blk-li"${blkFmt(b)}>${esc(b.text)}</p>`;
+          if (b.t === "h") return `<h2 class="blk-h"${blkFmt(b)}>${RT(b.text)}</h2>`;
+          if (b.t === "li") return `<p class="blk-li"${blkFmt(b)}>${RT(b.text)}</p>`;
           if (b.t === "plate") return plateHtml(b, i);
           if (b.t === "label") return labelHtml(b, i);
           if (b.t === "nutri") return nutriHtml(b, i);
@@ -383,10 +388,10 @@
               <span class="file-body"><span class="file-title">${esc(b.text || b.name)}</span><span class="file-meta">${fmtSize(b.size || 0)} · ${DEMO ? "Disponible con la base de datos conectada" : "Abrir o descargar"}</span></span>
               ${ico("down", "file-dl")}</button>`;
           }
-          if (b.t === "check") { const on = !!chk[bk(b, i)]; return `<div class="blk-check ${on ? "on" : ""}"><button class="check" data-act="toggle-block" data-bi="${i}" aria-pressed="${on}" ${ro ? "disabled" : ""} aria-label="Marcar «${esc(b.text)}»"><span class="circle">${ico("check")}</span></button><span class="txt">${esc(b.text)}</span></div>`; }
-          return `<p class="blk-p"${blkFmt(b)}>${esc(b.text)}</p>`;
+          if (b.t === "check") { const on = !!chk[bk(b, i)]; return `<div class="blk-check ${on ? "on" : ""}"><button class="check" data-act="toggle-block" data-bi="${i}" aria-pressed="${on}" ${ro ? "disabled" : ""} aria-label="Marcar «${esc(PL(b.text))}»"><span class="circle">${ico("check")}</span></button><span class="txt">${RT(b.text)}</span></div>`; }
+          return `<p class="blk-p"${blkFmt(b)}>${RT(b.text)}</p>`;
         }).join("");
-    const title = editing ? `<input class="ed-input" data-f="item-title" data-iid="${item.id}" value="${esc(item.title)}" aria-label="Título">` : words(item.title);
+    const title = editing ? `<input class="ed-input" data-f="item-title" data-iid="${item.id}" value="${esc(item.title)}" aria-label="Título">` : richTitle(item.title);
     const checks = item.blocks.map((b, i) => [b, i]).filter(([b]) => b.t === "check"), cd = checks.filter(([b, i]) => chk[bk(b, i)]).length;
     return `<article class="doc${item.blocks.some(b => b.t === "plate" || b.t === "label" || b.t === "nutri" || b.t === "decide") ? " doc-wide" : ""}">
       <p class="crumb">${esc(area().title)} · ${esc(sec.title)}${checks.length ? ` · <span class="cc">${cd}/${checks.length}</span> en la cesta` : ""}${!sec.published && isAdmin() ? ` · <span class="pill draft">Borrador</span>` : ""}</p>
@@ -414,7 +419,7 @@
     $("#btn-back").hidden = !(route.itemId || (inPatients() && route.patientId));
     $("#btn-continue").hidden = editing || inPatients();
     $("#edit-pill").hidden = !editing;
-    document.title = (patientList ? "Pacientes" : (f ? f.item.title + " · " : "") + area().title) + " · Infórmate Academia";
+    document.title = (patientList ? "Pacientes" : (f ? PL(f.item.title) + " · " : "") + area().title) + " · Infórmate Academia";
     moveInk();
     if (f && !editing) { mountPlates(); mountLabels(); mountNutris(); mountDecides(); }
     if (animate) motion(!!f, patientList);
@@ -673,6 +678,60 @@
     if (f === "item-type") { const it = S.items.find(x => x.id === el.dataset.iid); it.type = el.value; touch("acad_items", it); }
     if (f === "blk-file") { uploadBlockFile(el); return; }
     if (f === "blk-type") { const it = curItem().item, b = it.blocks[+el.dataset.bi]; b.t = el.value; if (!b.id) b.id = uid(); if (b.t === "plate" && !b.zones) b.zones = window.academiaSeed.plateZones(); if (b.t === "label" && !b.slides) b.slides = window.academiaSeed.labelSlides(); if (b.t === "nutri" && !b.slides) b.slides = window.academiaSeed.nutriSlides(); if (b.t === "decide" && !b.slides) b.slides = window.academiaSeed.decideSlides(); touch("acad_items", it); render(false); }
+  });
+
+  /* ---------- barra de formato: color, tamaño, letra y negrita para la parte seleccionada de un texto ----------
+     Inserta marcas en el propio texto ([c=#hex]…[/c], [t=150]…[/t], [f=serif]…[/f], [b]…[/b]); se guardan como el resto del texto
+     y data.js (academiaRich) las convierte al mostrarlas. Sin selección, se aplica al campo entero (p. ej. todo el título). */
+  const RICH_F = new Set(["blk-text", "label-field", "nutri-field", "decide-field", "item-title"]);
+  const richField = el => el && el.matches && el.matches("input.ed-input, textarea.ed-text") && el.type !== "number" && RICH_F.has(el.dataset.f)
+    && !(el.dataset.f === "blk-text" && (curItem() || {}).item && ((curItem().item.blocks[+el.dataset.bi] || {}).t === "file"));
+  const rtBar = document.createElement("div");
+  rtBar.className = "rt-bar"; rtBar.hidden = true;
+  rtBar.setAttribute("role", "toolbar"); rtBar.setAttribute("aria-label", "Formato de la parte seleccionada");
+  rtBar.innerHTML = `<button type="button" class="rt-b" data-rt="b" aria-label="Negrita" title="Negrita">B</button>
+    <label class="rt-col" title="Color de la selección"><span aria-hidden="true">A</span><i class="rt-sw"></i><input type="color" value="#8E1B4C" data-rt-color aria-label="Color de la selección"></label>
+    <select data-rt-size aria-label="Tamaño de la selección"><option value="">Tamaño</option><option value="75">Pequeño</option><option value="125">Grande</option><option value="150">Más grande</option><option value="200">Enorme</option></select>
+    <select data-rt-font aria-label="Letra de la selección"><option value="">Letra</option><option value="normal">Normal</option><option value="serif">Serif</option><option value="redonda">Redondeada</option></select>
+    <button type="button" data-rt="x" title="Quitar formato">Quitar formato</button>
+    <span class="rt-hint">Selecciona una parte del texto; sin selección se aplica a todo</span>`;
+  document.body.appendChild(rtBar);
+  let rtEl = null, rtSel = [0, 0];
+  const rtPlace = () => {
+    if (!rtEl || !rtEl.isConnected) { rtBar.hidden = true; return; }
+    const r = rtEl.getBoundingClientRect(), h = rtBar.offsetHeight || 44;
+    rtBar.style.left = Math.max(8, Math.min(r.left, innerWidth - rtBar.offsetWidth - 8)) + "px";
+    rtBar.style.top = (r.top - h - 6 < 8 ? r.bottom + 6 : r.top - h - 6) + "px";
+  };
+  const rtKeep = () => { if (rtEl) rtSel = [rtEl.selectionStart, rtEl.selectionEnd]; };
+  function rtApply(open, close) {
+    const el = rtEl; if (!el || !el.isConnected) return;
+    let [a, z] = rtSel; if (a === z) { a = 0; z = el.value.length; }
+    const v = el.value, part = v.slice(a, z);
+    /* cada línea por separado: las marcas no cruzan párrafos */
+    const out = open ? part.split("\n").map(l => (l.trim() ? open + l + close : l)).join("\n") : window.academiaRich.plain(part);
+    el.value = v.slice(0, a) + out + v.slice(z);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.focus(); el.setSelectionRange(a, a + out.length); rtKeep(); rtPlace();
+    toast(open ? "Formato aplicado" : "Formato quitado");
+  }
+  $("#view").addEventListener("focusin", e => { if (!richField(e.target)) return; rtEl = e.target; rtKeep(); rtBar.hidden = false; rtPlace(); });
+  ["select", "keyup", "mouseup"].forEach(ev => $("#view").addEventListener(ev, e => { if (e.target === rtEl) rtKeep(); }));
+  document.addEventListener("focusout", () => setTimeout(() => {
+    const a = document.activeElement; if (!rtBar.contains(a) && a !== rtEl) rtBar.hidden = true;
+  }, 120));
+  addEventListener("scroll", rtPlace, { passive: true, capture: true }); addEventListener("resize", rtPlace);
+  rtBar.addEventListener("mousedown", e => { if (e.target.closest("button")) e.preventDefault(); });
+  rtBar.addEventListener("click", e => {
+    const b = e.target.closest("[data-rt]"); if (!b) return;
+    if (b.dataset.rt === "b") rtApply("[b]", "[/b]"); else rtApply(null);
+  });
+  rtBar.addEventListener("input", e => { if (e.target.matches("[data-rt-color]")) rtBar.querySelector(".rt-sw").style.background = e.target.value; });
+  rtBar.addEventListener("change", e => {
+    const t = e.target;
+    if (t.matches("[data-rt-color]") && /^#[0-9a-f]{6}$/i.test(t.value)) rtApply(`[c=${t.value}]`, "[/c]");
+    if (t.matches("[data-rt-size]") && t.value) { rtApply(`[t=${t.value}]`, "[/t]"); t.value = ""; }
+    if (t.matches("[data-rt-font]") && t.value) { rtApply(`[f=${t.value}]`, "[/f]"); t.value = ""; }
   });
 
   /* ---------- barra superior y lateral ---------- */

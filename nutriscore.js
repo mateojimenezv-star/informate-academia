@@ -5,7 +5,8 @@
    Los textos de cada diapositiva vienen de data.js (nutriSlides); aquí solo están los rótulos de las visualizaciones. */
 (() => {
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const para = t => esc(t).split(/\n+/).filter(Boolean).map(x => `<p class="lbl-text">${x}</p>`).join("");
+  const R = t => window.academiaRich ? window.academiaRich.html(t) : esc(t); /* texto con formato (data.js) */
+  const para = t => window.academiaRich ? window.academiaRich.paras(t, "lbl-text") : esc(t).split(/\n+/).filter(Boolean).map(x => `<p class="lbl-text">${x}</p>`).join("");
   const IMG = "assets/nutriscore/";
   const LET = ["A", "B", "C", "D", "E"];
   const COL = ["#038141", "#85BB2F", "#FECB02", "#EE8100", "#E63E11"];
@@ -94,7 +95,7 @@
     const n = id => slides.findIndex(x => x.id === id) + 1;
     const S = (id, inner, cls = "") => `<div class="lbl-slide ns-slide ns-slide-${id} ${cls}" data-slide="${id}" role="group" aria-roledescription="diapositiva" aria-label="${n(id)} de ${slides.length}"${window.academiaLabel.fmt(s[id])}>${inner}</div>`;
     const eyebrow = id => `<p class="ns-eyebrow"><span>${String(n(id)).padStart(2, "0")}</span>${esc(String(s[id].name || "").split(" · ").pop())}</p>`;
-    const copy = (id, extra = "") => `<div class="lbl-copy">${eyebrow(id)}<h2 class="lbl-h">${esc(s[id].title)}</h2>${para(s[id].text)}${extra}</div>`;
+    const copy = (id, extra = "") => `<div class="lbl-copy">${eyebrow(id)}<h2 class="lbl-h">${R(s[id].title)}</h2>${para(s[id].text)}${extra}</div>`;
     const chip = f => `<button type="button" class="ns-fchip ns-fchip-${f.s > 0 ? "pos" : "neg"}" data-ns-f="${f.k}" aria-pressed="false">${ni(f.k)}<span>${esc(f.n)}</span><b class="ns-sign" aria-hidden="true">${f.s > 0 ? "+" : "−"}</b></button>`;
     const pan = (kind, label) => `<div class="ns-pan ns-pan-${kind}" data-pan="${kind}"><svg class="ns-strings" viewBox="0 0 100 60" preserveAspectRatio="none"><path d="M50 0L5 60M50 0l45 60" vector-effect="non-scaling-stroke"/></svg><div class="ns-pan-in" data-pan-in="${kind}"></div><div class="ns-bowl"><span>${label}</span></div></div>`;
 
@@ -149,7 +150,7 @@
               <ol class="ns-chain"><li><span>1</span>Pensar poco</li><li><span>2</span>Simplificar mucho</li><li class="bad"><span>3</span>Equivocarnos más</li></ol>
               <p class="ns-mode-cap bad">Si es nuestro único criterio, probablemente estemos fallando</p>
             </div>
-            <div class="ns-ask">${window.academiaLabel ? window.academiaLabel.guy : ""}<p class="ns-ask-q">${esc(s.utiles.question)}</p></div>
+            <div class="ns-ask">${window.academiaLabel ? window.academiaLabel.guy : ""}<p class="ns-ask-q">${R(s.utiles.question)}</p></div>
           </div></figure>`)}
         ${s.decide ? S("decide", `${copy("decide")}
           <figure class="lbl-fig"><div class="ns-panel ns-duels" data-ns-duels style="--tint:${COL[0]}">

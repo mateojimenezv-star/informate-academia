@@ -4,7 +4,8 @@
    También exporta guy (el monigote) y fmt(slide): tamaño y color de letra elegidos en el editor (los usa también nutriscore.js). */
 (() => {
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const para = t => esc(t).split(/\n+/).filter(Boolean).map(x => `<p class="lbl-text">${x}</p>`).join("");
+  const R = t => window.academiaRich ? window.academiaRich.html(t) : esc(t); /* texto con formato (data.js) */
+  const para = t => window.academiaRich ? window.academiaRich.paras(t, "lbl-text") : esc(t).split(/\n+/).filter(Boolean).map(x => `<p class="lbl-text">${x}</p>`).join("");
   const IMG = "assets/etiquetado/";
 
   /* Formato de letra de una diapositiva (tsize/tcolor = título, size/color = texto; tamaños en %). Solo se aceptan números y colores #rrggbb. */
@@ -77,7 +78,7 @@
     const eyebrow = id => `<p class="lbl-eyebrow"><span>${String(n(id)).padStart(2, "0")}</span>${esc(String(s[id].name || "").split(" · ").pop())}</p>`;
     return `<section class="lbl" aria-roledescription="presentación" aria-label="Cómo leer la etiqueta nutricional" tabindex="-1">
       <div class="lbl-stage">
-        ${S("portada", `<div class="lbl-copy"><h2 class="lbl-h lbl-h-xl">${esc(s.portada.title)}</h2>${para(s.portada.text)}
+        ${S("portada", `<div class="lbl-copy"><h2 class="lbl-h lbl-h-xl">${R(s.portada.title)}</h2>${para(s.portada.text)}
             <div class="lbl-chips"><button type="button" class="lbl-chip lbl-flipbtn" data-lbl-flip aria-pressed="false">Dale la vuelta a la caja</button></div></div>
           <figure class="lbl-fig"><div class="lbl-sc" data-lbl-tilt>
             <span class="lbl-floor" aria-hidden="true"></span>
@@ -85,13 +86,13 @@
             <div class="lbl-tilt"><div class="lbl-card3d">
               <div class="lbl-face lbl-front"><img src="${IMG}portada.png" alt="Caja de cereales Chocapic" width="447" height="447" draggable="false"></div>${back}
             </div></div></div></figure>`)}
-        ${S("ingredientes", `<div class="lbl-copy">${eyebrow("ingredientes")}<h2 class="lbl-h">${esc(s.ingredientes.title)}</h2>${para(s.ingredientes.text)}</div>
+        ${S("ingredientes", `<div class="lbl-copy">${eyebrow("ingredientes")}<h2 class="lbl-h">${R(s.ingredientes.title)}</h2>${para(s.ingredientes.text)}</div>
           <figure class="lbl-fig lbl-fig-ing"><div class="lbl-shot lbl-shot-ing"><img src="${IMG}ingredientes.png" alt="Lista de ingredientes de la caja de cereales" width="468" height="427" draggable="false"><i class="lbl-spot lbl-spot-ing" aria-hidden="true"></i></div>
             <div class="lbl-ings" data-lbl-ings>
               <div class="lbl-bar-ing" role="group" aria-label="Ingredientes de mayor a menor cantidad">${ING.map((g, i) => `<button type="button" class="lbl-seg" data-lbl-ing="${i}" aria-pressed="false" style="flex-grow:${g.p};--c:${g.c};--t:${g.t};--i:${i}" aria-label="${i + 1}.º: ${g.n}, ${String(g.p).replace(".", ",")} %"><span class="lbl-seg-n">${i + 1}</span><span class="lbl-seg-p">${String(g.p).replace(".", ",")}%</span></button>`).join("")}</div>
               <p class="lbl-ing-detail" role="status" aria-live="polite" data-lbl-ingd><span class="lbl-ing-hint">De mayor a menor: toca cada tramo</span></p>
             </div></figure>`)}
-        ${S("valores", `<div class="lbl-copy">${eyebrow("valores")}<h2 class="lbl-h">${esc(s.valores.title)}</h2>${para(s.valores.text)}
+        ${S("valores", `<div class="lbl-copy">${eyebrow("valores")}<h2 class="lbl-h">${R(s.valores.title)}</h2>${para(s.valores.text)}
             <div class="lbl-chips" role="group" aria-label="Señalar en la tabla">${COLS.map(c => `<button type="button" class="lbl-chip" data-col="${c.id}" aria-pressed="false">${c.label}</button>`).join("")}</div>
             <div class="lbl-calc" data-lbl-calc>
               <div class="lbl-calc-top"><span>¿Cuánto te sirves?</span><output data-lbl-g>30 g</output></div>
@@ -100,7 +101,7 @@
             </div></div>
           <figure class="lbl-fig"><div class="lbl-shot lbl-shot-tabla"><img src="${IMG}tabla.png" alt="Tabla de información nutricional de la caja de cereales" width="320" height="625" draggable="false">
             ${COLS.map(c => `<i class="lbl-spot" data-spot="${c.id}" style="left:${c.x}%;top:${c.y}%;width:${c.w}%;height:${c.h}%" aria-hidden="true"></i>`).join("")}</div></figure>`)}
-        ${S("pregunta", `<div class="lbl-scene">${guy}<div class="lbl-bubble"><h2 class="lbl-h">${esc(s.pregunta.title)}</h2></div></div>
+        ${S("pregunta", `<div class="lbl-scene">${guy}<div class="lbl-bubble"><h2 class="lbl-h">${R(s.pregunta.title)}</h2></div></div>
           <div class="lbl-copy lbl-answer">${eyebrow("pregunta")}${para(s.pregunta.text)}
             <div class="lbl-bridge" data-lbl-bridge>
               <button type="button" class="lbl-node ok" data-lbl-node="0" aria-pressed="false"><span class="lbl-node-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>Educación nutricional</button>
