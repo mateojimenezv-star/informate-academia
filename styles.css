@@ -133,10 +133,10 @@ h1.title .w { display: inline-block; }
 
 .progress { height: 4px; border-radius: 99px; background: var(--line); overflow: hidden; }
 .progress i { display: block; height: 100%; width: 100%; background: var(--leaf); border-radius: 99px; transform-origin: left center; }
-.progress-label { margin: 10px 0 28px; color: var(--ink-soft); font-size: 14px; font-variant-numeric: tabular-nums; }
+.progress-label { margin: 8px 0 14px; color: var(--ink-soft); font-size: 14px; font-variant-numeric: tabular-nums; }
 .empty { color: var(--ink-soft); font-size: 14px; padding: 4px 0 24px; max-width: 52ch; }
 
-.sec { margin-bottom: 26px; }
+.sec { margin-bottom: 14px; }
 .sec-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: inherit; }
 .sec-title { font-size: 16px; font-weight: 600; line-height: 1.3; letter-spacing: -0.005em; }
 .sec-count { color: var(--ink-soft); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
