@@ -64,6 +64,19 @@
       text: "Como puedes ver, es posible que hayas escogido el yogur entero frente al yogur vegetal o la carne roja frente a las legumbres. Fuera del marco de ciertos alimentos procesados, donde no aparecen este tipo de puntuaciones, es vital tener ciertos criterios a la hora de tomar mejores decisiones de salud." }
   ];
 
+  /* Textos del recurso «Toma de decisiones en salud» (bloque «decide»). Se editan desde la web: Recursos → Editar contenido → el documento → bloque «Guía de decisiones».
+     Los id son fijos: cada uno es una diapositiva con su visualización. */
+  const decideSlides = () => [
+    { id: "relevancia", name: "1 · ¿Me afecta?", title: "¿Hasta qué punto esto es relevante para mí?",
+      text: "En redes sociales la carne tiene muy buena prensa: muchas personas la consideran la mejor fuente de proteínas.\nSin embargo, la evidencia apunta justo en la dirección contraria. No solo la carne, sino sobre todo los derivados cárnicos (embutidos, salchichas, bacon), se asocian con mayor riesgo de cáncer colorrectal, de enfermedad cardiovascular y de otras enfermedades crónicas." },
+    { id: "espana", name: "2 · En España", title: "Es muy probable que te afecte",
+      text: "Esto es solo un ejemplo de tantos otros. En España se consume, al año, unas seis veces más carne que legumbres: una relación de 6 a 1.\nPequeñas decisiones repetidas cada día, comida tras comida, pesan mucho más de lo que parece.",
+      note: "Relación aproximada del consumo anual en España." },
+    { id: "estudio", name: "3 · Lo que dice el estudio", title: "Cambiar la fuente de la proteína tiene efectos medibles",
+      text: "En el estudio OMNIVEG, 14 hombres sanos pasaron de una dieta mediterránea tradicional, donde la proteína animal era cerca del 63 % del total, a una versión vegana con la misma cantidad de proteína y de grasa, pero toda de origen vegetal.\nTras solo cuatro semanas mejoraron el colesterol, la tensión arterial y un marcador de inflamación.",
+      note: "Muestra pequeña y estudio corto: son resultados orientativos, no una promesa individual." }
+  ];
+
   window.academiaSeed = {
     /* Planificación: la bienvenida es para todos y siempre va primero. */
     planificacion() {
@@ -82,7 +95,7 @@
         item(s, 0, "recurso", "Tu primer recurso (ejemplo)", [
           B("h", "Cómo usar este recurso"),
           B("p", "Edita este texto o bórralo y crea los tuyos con Editar contenido.")
-        ]), this.etiquetado(s, 1), this.nutriscore(s, 2)] };
+        ]), this.etiquetado(s, 1), this.nutriscore(s, 2), this.decisiones(s, 3)] };
     },
     /* Recurso interactivo en 3D: el bloque "plate" lleva los textos de cada zona. */
     harvard(s, pos) {
@@ -108,6 +121,15 @@
       ]);
     },
     nutriSlides,
+    /* Toma de decisiones en salud: subtítulo, introducción y el bloque "decide" con 3 diapositivas. */
+    decisiones(s, pos) {
+      return item(s, pos, "recurso", "Toma de decisiones en salud", [
+        B("h", "¿Cuánto pesan nuestras decisiones?"),
+        B("p", "Algunas decisiones parecen pequeñas, pero se repiten cada día. Veamos hasta qué punto importan."),
+        { ...B("decide", ""), slides: decideSlides() }
+      ]);
+    },
+    decideSlides,
     /* Una semana nueva para un paciente: plan + lista de compra, en borrador. */
     week(n, patient_id) {
       const s = section("planificacion", "Semana " + n, 0, false, patient_id);
