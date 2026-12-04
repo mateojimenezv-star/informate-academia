@@ -84,7 +84,7 @@
   const STEPS = [
     { g: 1, art: "congelado", d: "Tal cual o casi: lavado, cortado o congelado, como la verdura de bolsa." },
     { g: 2, art: "aceite", d: "Se saca de un alimento para cocinar: aceite, sal, azúcar." },
-    { g: 3, art: "pan", d: "Un alimento sencillo con sal, aceite o azúcar: pan, queso, conservas de dos ingredientes." },
+    { g: 3, art: "pan", d: "Un alimento sencillo con sal, aceite, azúcar o algún conservante: pan, queso, conservas." },
     { g: 4, art: "galletas", d: "Una fórmula industrial con aditivos: galletas, refrescos, snacks." }
   ];
   /* 3 · cifras con su fuente */
@@ -103,8 +103,7 @@
   };
   /* 4 · dos grupos enfrentados: ultraprocesados de forma general frente a algunos que sí pueden ser de consumo habitual */
   const GROUPS = {
-    upf: { t: "Elige ultraprocesados de forma general", gen: ["lata", "donut", "snack", "pizza"], genV: "Más refrescos, bollería y platos listos" },
-    cri: { t: "Elige ultraprocesados con criterio", gen: ["pan", "brik", "hummus", "guacamole"], genV: "Pan integral, bebida de soja, hummus o guacamole: pueden entrar a diario" }
+    upf: { t: "Elige ultraprocesados de forma general", gen: ["lata", "donut", "snack", "pizza"], genV: "Más refrescos, bollería y platos listos" }
   };
   const NAMES = { lata: "refresco", donut: "bollería", snack: "snack", pizza: "pizza congelada", pan: "pan integral", brik: "bebida de soja", hummus: "hummus", guacamole: "guacamole", manzana: "manzana", brocoli: "brócoli", garbanzos: "legumbres", tomate: "tomate" };
   /* 5 · ejemplos ilustrados, sin etiquetas */
@@ -113,7 +112,7 @@
   /* 6 · plato de Harvard (Healthy Eating Plate): ½ verduras y frutas, ¼ cereales integrales, ¼ proteína saludable; aceite y agua aparte.
      z = zona del plato; fill = cómo se dibuja al elegirlo; g = grado de transformación (lenguaje llano); tip = aclaración */
   const PLATE = [
-    { z: "veg", t: "Verduras y frutas", share: "La mitad", items: [
+    { z: "veg", t: "Verduras y frutas", share: "La mitad", multi: true, items: [
       { k: "congelado", n: "Verdura congelada", g: "mp", fill: "vegmix", tip: "Congelar es un procesado mínimo." },
       { k: "triturado", n: "Tomate triturado sencillo", g: 3, fill: "tomato", tip: "Si solo lleva tomate y sal, es un procesado." },
       { k: "lechuga", n: "Ensalada de bolsa", g: "mp", fill: "salad", tip: "Lavada y cortada: mínimamente procesada." },
@@ -223,12 +222,8 @@
     /* 4 · dos grupos enfrentados */
     elige: s => ({
       aside: s.note ? `<p class="ns-fine">${R(s.note)}</p>` : "",
-      fig: `<div class="ns-panel up-panel up-elige" style="--tint:#2F8F5B">
-        <div class="up-vs">
-          <div class="up-grp up-grp-upf"><p class="ns-cap">${esc(GROUPS.upf.t)}</p><ul class="up-grp-items">${items(GROUPS.upf.gen)}</ul><p class="ns-fine up-grp-v">${esc(GROUPS.upf.genV)}</p></div>
-          <span class="up-vs-mid ns-fine" aria-hidden="true">frente a</span>
-          <div class="up-grp up-grp-otr"><p class="ns-cap">${esc(GROUPS.cri.t)}</p><ul class="up-grp-items">${items(GROUPS.cri.gen)}</ul><p class="ns-fine up-grp-v">${esc(GROUPS.cri.genV)}</p></div>
-        </div>
+      fig: `<div class="ns-panel up-panel up-elige" style="--tint:#8E1B4C">
+        <div class="up-grp up-grp-upf up-solo"><p class="ns-cap">${esc(GROUPS.upf.t)}</p><ul class="up-grp-items">${items(GROUPS.upf.gen)}</ul><p class="ns-fine up-grp-v">${esc(GROUPS.upf.genV)}</p></div>
         <p class="ns-fine">${ex}</p>
       </div>` }),
 
@@ -309,25 +304,33 @@
 
     /* 6 · el plato de Harvard */
     const ali = $("[data-up-aliado]"), pick = {};
-    function paintPlate(z, j) {
+    /* pick[z] = índices elegidos en esa zona: varios en verduras (multi), uno en el resto */
+    function paintPlate(z) {
       const plate = $("[data-up-plate]"); if (!plate) return;
       PLATE.forEach(c => {
-        const it = pick[c.z] !== undefined ? c.items[pick[c.z]] : null, zone = plate.querySelector(`[data-zone="${c.z}"]`);
-        zone.classList.toggle("on", !!it);
-        zone.querySelectorAll(".up-fill").forEach(f => f.classList.toggle("on", !!it && f.dataset.fill === it.fill));
-        $(`[data-up-pick="${c.z}"]`).textContent = it ? it.n : "Sin elegir";
-        $$(`[data-up-z="${c.z}"]`).forEach(b => b.setAttribute("aria-pressed", it ? +b.dataset.upJ === pick[c.z] : false));
+        const sel = pick[c.z] || [], its = sel.map(j => c.items[j]), zone = plate.querySelector(`[data-zone="${c.z}"]`);
+        zone.classList.toggle("on", its.length > 0);
+        zone.querySelectorAll(".up-fill").forEach(f => f.classList.toggle("on", its.some(it => it.fill === f.dataset.fill)));
+        $(`[data-up-pick="${c.z}"]`).textContent = its.length ? its.map(i => i.n).join(", ") : "Sin elegir";
+        $$(`[data-up-z="${c.z}"]`).forEach(b => b.setAttribute("aria-pressed", sel.includes(+b.dataset.upJ)));
       });
-      const chosen = PLATE.filter(c => pick[c.z] !== undefined).map(c => c.items[pick[c.z]]);
+      const chosen = PLATE.flatMap(c => (pick[c.z] || []).map(j => c.items[j]));
       plate.setAttribute("aria-label", chosen.length ? "Plato con " + chosen.map(i => i.n.toLowerCase()).join(", ") : "Plato vacío");
       const tip = $("[data-up-atip]");
-      if (z === undefined) { tip.textContent = "Elige una opción de cada grupo y mira cómo se llena el plato."; return; }
-      const it = pick[z] !== undefined ? PLATE.find(c => c.z === z).items[pick[z]] : null;
-      const full = chosen.length === PLATE.length;
-      tip.innerHTML = (it ? `<b>${esc(it.n)}:</b> ${esc(it.tip)} ` : "") + (full ? "<b>Plato completo.</b> Fíjate en cuántas piezas no son ultraprocesadas." : "");
+      if (z === undefined) { tip.textContent = "Elige una opción de cada grupo. En verduras puedes combinar varias."; return; }
+      const its = (pick[z] || []).map(j => PLATE.find(c => c.z === z).items[j]);
+      const full = PLATE.every(c => (pick[c.z] || []).length > 0);
+      tip.innerHTML = its.map(it => `<b>${esc(it.n)}:</b> ${esc(it.tip)}`).join(" ") + (its.length ? " " : "") + (full ? "<b>Plato completo.</b> Fíjate en cuántas piezas no son ultraprocesadas." : "");
       pop(tip, { y: 4, autoAlpha: 0 });
     }
-    function choose(z, j) { pick[z] = pick[z] === j ? undefined : j; if (pick[z] === undefined) delete pick[z]; paintPlate(z, j); }
+    function choose(z, j) {
+      const c = PLATE.find(x => x.z === z), cur = pick[z] || [];
+      let next;
+      if (cur.includes(j)) next = cur.filter(x => x !== j);
+      else next = c.multi ? [...cur, j] : [j];
+      if (next.length) pick[z] = next; else delete pick[z];
+      paintPlate(z);
+    }
     function enterAli() { if (!ali) return; Object.keys(pick).forEach(k => delete pick[k]); paintPlate(); stagger($$(".up-pan"), { stagger: .04 }); }
 
     /* ---------- eventos ---------- */
