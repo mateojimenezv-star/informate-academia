@@ -40,9 +40,10 @@
      f = cuánto se rellena cada icono (0 a 1); n = rótulo; x = multiplicador frente a lo recomendado */
   const ROWS = [
     /* «rec» = recomendación (0–3 de carne, al menos 4 de legumbres); «esp» = consumo real por persona: kilos al año ÷ 52 semanas,
-       en raciones (125 g de carne; 70 g de legumbres). Carne: (43,11 + 8,6) kg ÷ 52 ≈ 994 g ≈ 8 raciones. Legumbres: 3,36 kg ÷ 52 ≈ 65 g ≈ 0,9 raciones. */
-    { k: "meat", art: "steak", t: "Carne", icons: 8, rec: { f: [1, 1, 1, 0, 0, 0, 0, 0], n: "0–3" }, esp: { f: [1, 1, 1, 1, 1, 1, 1, 1], n: "8", x: "×2,7 del máximo" } },
-    { k: "leg", art: "lentils", t: "Legumbres", icons: 4, rec: { f: [1, 1, 1, 1], n: "≥ 4" }, esp: { f: [.9, 0, 0, 0], n: "0,9", x: "×0,2 del mínimo" } }
+       en raciones (125 g de carne; 70 g de legumbres). Solo consumo en los hogares, 2025 (MAPA, año móvil a diciembre).
+       Carne: 43,11 kg ÷ 52 ≈ 829 g ≈ 6,6 raciones. Legumbres: 3,47 kg ÷ 52 ≈ 67 g ≈ 0,95 raciones. */
+    { k: "meat", art: "steak", t: "Carne", icons: 8, rec: { f: [1, 1, 1, 0, 0, 0, 0, 0], n: "0–3" }, esp: { f: [1, 1, 1, 1, 1, 1, .6, 0], n: "6,6", x: "×2,2 del máximo" } },
+    { k: "leg", art: "lentils", t: "Legumbres", icons: 4, rec: { f: [1, 1, 1, 1], n: "≥ 4" }, esp: { f: [.95, 0, 0, 0], n: "0,95", x: "×0,2 del mínimo" } }
   ];
 
   function html(slides) {
@@ -53,7 +54,7 @@
     const eyebrow = id => `<p class="ns-eyebrow"><span>${String(n(id)).padStart(2, "0")}</span>${esc(String(s[id].name || "").split(" · ").pop())}</p>`;
     const copy = (id, extra = "") => `<div class="lbl-copy">${eyebrow(id)}<h2 class="lbl-h">${R(s[id].title)}</h2>${para(s[id].text)}${extra}</div>`;
     /* relación carne:legumbres de la diapositiva 2 (editable; entero de 1 a 12) */
-    const ratio = Math.max(1, Math.min(12, Math.round(parseFloat(String((s.espana || {}).ratio || "6").replace(",", "."))) || 6));
+    const ratio = Math.max(1, Math.min(12, Math.round(parseFloat(String((s.espana || {}).ratio || "12").replace(",", "."))) || 12));
     const note = id => (s[id].note ? `<p class="ns-fine dc-note">${R(s[id].note)}</p>` : "");
 
     return `<section class="lbl ns dc" aria-roledescription="presentación" aria-label="Toma de decisiones en salud" tabindex="-1">
@@ -145,10 +146,10 @@
       G.from($$(".dc-big"), { y: -20, rotate: -8, autoAlpha: 0, duration: .6, stagger: .12, ease: "back.out(1.8)", delay: .2, clearProps: "transform,opacity,visibility" });
     }
 
-    /* ---------- 2 · seis a uno ---------- */
+    /* ---------- 2 · relación carne : legumbres ---------- */
     const nEl = $("[data-dc-n]");
     function enterRatio() {
-      const N = +$("[data-dc-replay]").dataset.ratio || 6, toks = $$(".dc-tok"), c = { v: calm() ? N : 1 };
+      const N = +$("[data-dc-replay]").dataset.ratio || 12, toks = $$(".dc-tok"), c = { v: calm() ? N : 1 };
       nEl.textContent = Math.round(c.v);
       if (calm()) return;
       G.from(toks, { y: -34, autoAlpha: 0, scale: .6, duration: .55, stagger: .1, delay: .2, ease: "bounce.out", clearProps: "transform,opacity,visibility" });
