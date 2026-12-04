@@ -143,7 +143,7 @@
 .up-lesson:empty { display: none; }
 .up-spec { display: grid; gap: 8px; }
 .up-spec-row { display: grid; gap: 6px; padding: 8px 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); }
-.up-spec-l { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.up-spec-l { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
 .up-spec-ok .up-spec-l { color: var(--up-fr); }
 :root[data-theme="dark"] .up-spec-ok .up-spec-l { color: var(--leaf); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .up-spec-ok .up-spec-l { color: var(--leaf); } }
@@ -185,7 +185,7 @@
 @media (hover: hover) and (pointer: fine) { .up-pan:hover:not([aria-pressed="true"]) { background: var(--hover); } }
 .up-week { margin: 0; display: grid; grid-template-columns: 22px 1fr; gap: 10px; padding: 12px 14px; border-radius: 14px; background: #23704A; color: #fff; font-weight: 500; line-height: 1.45; }
 .up-week .up-ico { width: 22px; height: 22px; padding: 3px; border-radius: 50%; background: rgba(255, 255, 255, .22); stroke: #fff; stroke-width: 2.8; }
-.up-week b { display: block; text-transform: uppercase; letter-spacing: .05em; opacity: .85; margin-bottom: 2px; }
+.up-week b { display: block; opacity: .9; margin-bottom: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
   .up-pie, .up-r-bar i, .up-needle, .up-lab, .up-prod, .up-pan, .up-fill, .up-zone-plus, .up-grp { transition: none !important; }

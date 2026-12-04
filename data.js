@@ -6,7 +6,7 @@
    academiaRich.html(texto) escapa el texto y convierte solo esas marcas (valores validados); plain(texto) las quita. */
 window.academiaRich = (() => {
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const FONTS = { serif: 'Georgia, "Times New Roman", serif', redonda: 'ui-rounded, "Arial Rounded MT Bold", "Segoe UI Variable Display", system-ui, sans-serif', normal: "var(--font)" };
+  const FONTS = { serif: 'var(--font-display, Georgia), Georgia, serif', redonda: 'ui-rounded, "Arial Rounded MT Bold", "Segoe UI Variable Display", system-ui, sans-serif', normal: "var(--font)" };
   const RX = [
     [/\[b\]([\s\S]*?)\[\/b\]/g, (m, a) => `<strong>${a}</strong>`],
     [/\[c=(#[0-9a-fA-F]{6})\]([\s\S]*?)\[\/c\]/g, (m, c, a) => `<span style="color:${c}">${a}</span>`],

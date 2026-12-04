@@ -30,6 +30,12 @@ GitHub Pages: repositorio → **Settings → Pages → Deploy from a branch → 
 - **Relación carne : legumbres (Toma de decisiones, diapositiva 2):** en el bloque «Guía de decisiones» → «2 · En España» hay un campo con el número (de 1 a 12). Cambia el dibujo de filetes y el contador. Si cambias la cifra, revisa también el texto de la diapositiva, que se edita aparte.
 - **Borrar:** papelera → vuelve a pulsarla (*¿Eliminar?*). Se borra de la base de datos con todo lo que contiene.
 
+## Aspecto visual (diseño v2)
+- Colores, letras, radios y sombras están en `styles.css`, al principio (`:root`), para modo claro y oscuro. Los recursos (`etiquetado.css`, `nutriscore.css`, `decisiones.css`, `ultraprocesados.css`) usan esos mismos tokens; las ilustraciones conservan sus colores propios.
+- Letras: **Newsreader** (títulos) y **Hanken Grotesk** (texto), de Google Fonts y con licencia libre. La opción «Serif» de la barra de formato usa ahora Newsreader.
+- Papel cálido de fondo, hoja blanca para el contenido, remolacha para actuar, verde hoja para lo completado y amarillo solo para avisos («Modo edición», «Borrador»).
+- El diseño anterior está guardado en la etiqueta `diseno-v1` y en la rama `respaldo-diseno-v1`.
+
 ## Probar sin base de datos
 `index.html?demo` desde un servidor local: datos solo en ese navegador.
 

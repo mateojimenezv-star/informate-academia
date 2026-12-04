@@ -794,7 +794,7 @@
 
   const themeBtn = $("#btn-theme");
   const isDark = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
-  const syncTheme = () => { const d = isDark(); themeBtn.querySelector("span").textContent = d ? "Modo claro" : "Modo oscuro"; themeBtn.setAttribute("aria-label", d ? "Cambiar a modo claro" : "Cambiar a modo oscuro"); $('meta[name="theme-color"]').setAttribute("content", d ? "#151515" : "#F5F5F5"); };
+  const syncTheme = () => { const d = isDark(); themeBtn.querySelector("span").textContent = d ? "Modo claro" : "Modo oscuro"; themeBtn.setAttribute("aria-label", d ? "Cambiar a modo claro" : "Cambiar a modo oscuro"); $('meta[name="theme-color"]').setAttribute("content", d ? "#101416" : "#F3F1EC"); };
   themeBtn.addEventListener("click", () => { const n = isDark() ? "light" : "dark"; document.documentElement.dataset.theme = n; try { localStorage.setItem("academia-tema", n); } catch {} syncTheme(); });
   syncTheme();
 
