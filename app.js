@@ -9,6 +9,11 @@
   const hasGsap = typeof window.gsap !== "undefined";
   const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches || !hasGsap;
   if (hasGsap && window.ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
+  /* sistema de movimiento común (movimiento.js): mismas curvas en CSS, GSAP y Web Animations */
+  const MO = window.academiaMotion || null;
+  const EZ = MO ? MO.ease : { out: "power3.out", inOut: "power2.inOut", settle: "back.out(1.3)" };
+  const EC = MO ? MO.css : { out: "cubic-bezier(0.23, 1, 0.32, 1)", inOut: "cubic-bezier(0.77, 0, 0.175, 1)" };
+  const play = (el, kf, o) => (el && el.animate && !calm() ? el.animate(kf, o) : null);
 
   const cfg = window.APP_CONFIG || {};
   const cfgOk = !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) && !/TU-PROYECTO|TU_ANON/.test(cfg.SUPABASE_URL + cfg.SUPABASE_ANON_KEY);
@@ -424,6 +429,7 @@
   /* ---------- render y movimiento ---------- */
   function render(animate = true, focusSel = null) {
     if (mm) { mm.revert(); mm = null; }
+    if (MO) MO.resetReveal();
     disposePlates(); disposeLabels(); disposeNutris(); disposeDecides(); disposeUltras();
     if (inPatients() && !isAdmin()) { location.hash = "#/planificacion"; return; }
     if (inPatients() && route.patientId && !patientById(route.patientId)) { location.hash = "#/pacientes"; return; }
@@ -438,39 +444,62 @@
     document.title = (patientList ? "Pacientes" : (f ? PL(f.item.title) + " · " : "") + area().title) + " · Infórmate Academia";
     moveInk();
     if (f && !editing) { mountPlates(); mountLabels(); mountNutris(); mountDecides(); mountUltras(); }
+    /* bloques del documento que empiezan por debajo de la pantalla: entran al hacer scroll */
+    if (f && !editing && animate && MO) MO.reveal($$(".body > *, .doc-actions"));
     if (animate) motion(!!f, patientList);
     if (focusSel) { const el = focusSel.startsWith("LAST:") ? $$(focusSel.slice(5)).pop() : $(focusSel); if (el) el.focus(); }
   }
 
-  function moveInk() {
+  /* pestañas que se deslizan en pantallas muy estrechas: se difumina el borde por el que hay más (styles.css) */
+  const navEl = $(".nav");
+  const navEdges = () => { const l = navEl.scrollLeft, m = navEl.scrollWidth - navEl.clientWidth; navEl.classList.toggle("more-l", m > 1 && l > 2); navEl.classList.toggle("more-r", m > 1 && l < m - 2); };
+  navEl.addEventListener("scroll", navEdges, { passive: true });
+  /* la «tinta» del menú se desliza a la entrada activa: en vertical en el ordenador y en horizontal en el móvil */
+  let inkReady = false;
+  function moveInk(instant = false) {
     const ink = $(".nav-ink"), act = $('.nav-item[aria-current="page"]');
-    if (!ink || !act || getComputedStyle(ink).display === "none") return;
-    const y = act.offsetTop; ink.style.height = act.offsetHeight + "px";
-    if (hasGsap && !calm()) gsap.to(ink, { y, duration: .28, ease: "power3.out", overwrite: true });
-    else ink.style.transform = `translateY(${y}px)`;
+    if (!ink || !act || getComputedStyle(ink).display === "none" || !act.offsetWidth) return;
+    const to = { x: act.offsetLeft, y: act.offsetTop, width: act.offsetWidth, height: act.offsetHeight };
+    if (hasGsap && !calm() && inkReady && !instant) gsap.to(ink, { ...to, duration: .38, ease: EZ.out, overwrite: true });
+    else if (hasGsap) gsap.set(ink, to);
+    else Object.assign(ink.style, { transform: `translate(${to.x}px, ${to.y}px)`, width: to.width + "px", height: to.height + "px" });
+    inkReady = true;
+    /* pantallas muy estrechas: la fila de pestañas se desliza en horizontal y la activa queda a la vista */
+    const nav = act.parentElement;
+    if (nav.scrollWidth > nav.clientWidth + 1) nav.scrollTo({ left: act.offsetLeft - (nav.clientWidth - act.offsetWidth) / 2, behavior: calm() || instant ? "auto" : "smooth" });
+    navEdges();
   }
 
+  /* entrada de cada vista: título palabra a palabra, la barra de progreso se llena, el contenido llega en cascada */
   function motion(isDoc, isPatients = false) {
     if (!hasGsap) return;
+    const t0 = "enter" in document.body.dataset ? .2 : 0;   /* primera carga: primero entra la hoja (styles.css) */
     mm = gsap.matchMedia();
     mm.add("(prefers-reduced-motion: no-preference)", () => {
-      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-      tl.from(".title .w", { yPercent: 70, autoAlpha: 0, duration: .6, stagger: .04 });
+      const tl = gsap.timeline({ defaults: { ease: EZ.out }, delay: t0 });
+      tl.from(".title .w", { yPercent: 60, autoAlpha: 0, duration: .75, stagger: .05 });
+      /* clearProps: al terminar no queda ningún transform en línea (así siguen funcionando :hover, :active y los paneles fijos) */
+      const C = { clearProps: "transform" };
       if (isPatients) {
-        tl.from(".pat", { y: 10, autoAlpha: 0, duration: .4, stagger: { each: .04, amount: .4 } }, "-=.3")
-          .from(".aside", { y: 20, autoAlpha: 0, duration: .6 }, .15)
-          .from(".cover img", { scale: 1.14, duration: 1.2 }, .15);
+        tl.from(".search, .col-main > .progress-label, .col-main > .empty, .col-main > .ed-add", { y: 8, autoAlpha: 0, duration: .5, stagger: .06, ...C }, .12)
+          .from(".pat", { y: 12, autoAlpha: 0, duration: .5, stagger: { each: .045, amount: .45 }, ...C }, .2)
+          .from(".aside", { y: 18, autoAlpha: 0, duration: .75, ...C }, .1)
+          .from(".cover img", { scale: 1.08, duration: 1.4 }, .1);
+        if (MO) MO.count($(".pat-count"), { dur: 700, delay: t0 * 1000 + 150 });
       } else if (!isDoc) {
-        tl.from(".progress i", { scaleX: 0, duration: .9, ease: "power2.inOut" }, "-=.35")
-          .from(".sec", { y: 12, autoAlpha: 0, duration: .45, stagger: .07 }, "-=.7")
-          .from(".aside", { y: 20, autoAlpha: 0, duration: .6 }, .15)
-          .from(".cover img", { scale: 1.14, duration: 1.2 }, .15);
-        const n = $(".progress-label .n"), o = { v: 0 }, tot = stats(dArea()).done;
-        if (n && tot) gsap.to(o, { v: tot, duration: .9, ease: "power2.out", onUpdate: () => (n.textContent = Math.round(o.v)) });
+        tl.from(".progress i", { scaleX: 0, duration: 1.05, ease: EZ.inOut }, .1)
+          .from(".progress-label", { autoAlpha: 0, y: 6, duration: .5, ...C }, .14)
+          .from(".sec-body", { autoAlpha: 0, duration: .6, stagger: .09 }, .24)   /* la línea de cada sección llega con su cabecera */
+          .from(".col-main > .empty, .col-main > .ed-add, .sec-head, .item, .ed-item, .sec-body > .ed-bar, .sec-actions", { y: 12, autoAlpha: 0, duration: .55, stagger: { each: .045, amount: .5 }, ...C }, .2)
+          .from(".aside", { y: 18, autoAlpha: 0, duration: .75, ...C }, .1)
+          .from(".cover img", { scale: 1.08, duration: 1.4 }, .1);
+        if (MO) { const o = { dur: 1000, delay: t0 * 1000 + 100 }; MO.count($(".progress-label .n"), o); MO.count($(".progress-label .p"), o); }
         if (window.ScrollTrigger) gsap.fromTo(".cover img", { scale: 1 }, { scale: 1.08, ease: "none", scrollTrigger: { trigger: "#view", start: "top top", end: "bottom bottom", scrub: .6 } });
       } else {
-        tl.from(".crumb, .doc-actions", { autoAlpha: 0, y: 8, duration: .4, stagger: .1 }, 0)
-          .from(".body > *:not(.plate):not(.lbl-host):not(.ns-host)", { y: 10, autoAlpha: 0, duration: .4, stagger: { each: .04, amount: .5 } }, "-=.4");
+        /* los bloques que quedan por debajo de la pantalla entran después, al hacer scroll (.rv) */
+        const vis = $$(".body > *, .doc-actions").filter(el => !el.classList.contains("rv"));
+        tl.from(".crumb", { autoAlpha: 0, y: 6, duration: .5 }, 0);
+        if (vis.length) tl.from(vis, { y: 14, autoAlpha: 0, duration: .6, stagger: { each: .05, amount: .45 }, clearProps: "transform" }, .18);
       }
     });
   }
@@ -479,9 +508,14 @@
     const s = stats(dArea()), bar = $(".progress i"), pct = Math.round(s.pct * 100);
     if (!bar) return;
     $(".progress").setAttribute("aria-valuenow", pct);
-    $(".progress-label .n").textContent = s.done; $(".progress-label .p").textContent = pct;
-    if (calm()) bar.style.transform = `scaleX(${s.pct})`; else gsap.to(bar, { scaleX: s.pct, duration: .55, ease: "power3.out", overwrite: true });
+    const n = $(".progress-label .n"), p = $(".progress-label .p"), n0 = parseInt(n.textContent, 10) || 0, p0 = parseInt(p.textContent, 10) || 0;
+    n.textContent = s.done; p.textContent = pct;
+    if (calm()) { bar.style.transform = `scaleX(${s.pct})`; return; }
+    gsap.to(bar, { scaleX: s.pct, duration: .6, ease: EZ.out, overwrite: true });
+    if (MO) { MO.count(n, { from: n0, dur: 420 }); MO.count(p, { from: p0, dur: 600 }); }
   }
+  /* la casilla «late» una vez al marcarse */
+  const pop = (el, on) => play(el, on ? [{ transform: "scale(.82)" }, { transform: "scale(1.1)", offset: .55 }, { transform: "scale(1)" }] : [{ transform: "scale(.9)" }, { transform: "scale(1)" }], { duration: on ? 420 : 220, easing: EC.out });
 
   /* ---------- acciones ---------- */
   const move = (arr, i, d) => { const j = i + d; if (j < 0 || j >= arr.length) return false; [arr[i], arr[j]] = [arr[j], arr[i]]; return true; };
@@ -541,20 +575,31 @@
     "toggle-item"(el) {
       const p = ensureProg(el.dataset.iid); p.done = !p.done;
       el.setAttribute("aria-pressed", p.done); el.closest(".item").classList.toggle("done", p.done);
+      pop(el.querySelector(".circle"), p.done);
       const sec = S.sections.find(s => s.id === findItem(el.dataset.iid).sec.id), c = el.closest(".sec").querySelector(".sec-count");
-      if (c) c.textContent = `${itemsOf(sec.id).filter(i => prog(i.id).done).length}/${itemsOf(sec.id).length}`;
+      if (c) { c.textContent = `${itemsOf(sec.id).filter(i => prog(i.id).done).length}/${itemsOf(sec.id).length}`; play(c, [{ transform: "scale(1.14)" }, { transform: "scale(1)" }], { duration: 280, easing: EC.out }); }
       setProgress(); saveProg(el.dataset.iid);
     },
     "sec-toggle"(el) {
       const id = el.dataset.sid; closed.has(id) ? closed.delete(id) : closed.add(id);
       const box = el.closest(".sec"), body = $("#body-" + id), isC = closed.has(id);
-      el.setAttribute("aria-expanded", !isC); box.classList.toggle("closed", isC); body.hidden = isC;
-      if (!isC && !calm()) gsap.from(body, { autoAlpha: 0, y: -6, duration: .24, ease: "power3.out", clearProps: "all" });
+      el.setAttribute("aria-expanded", !isC); box.classList.toggle("closed", isC);
+      /* acordeón: la sección se pliega y se despliega con su altura, sin saltos; si se pulsa a medias, sigue desde donde está */
+      const cur = body.hidden ? 0 : body.getBoundingClientRect().height;
+      if (body._a) { body._a.cancel(); body._a = null; }
+      if (calm() || !body.animate) { body.hidden = isC; return; }
+      body.hidden = false;
+      const end = isC ? 0 : body.getBoundingClientRect().height;
+      body.style.overflow = "hidden";
+      const a = body._a = body.animate([{ height: cur + "px", opacity: isC || cur ? 1 : 0 }, { height: end + "px", opacity: isC ? 0 : 1 }], { duration: isC ? 220 : 340, easing: EC.out });
+      a.onfinish = () => { body._a = null; body.style.overflow = ""; if (isC) body.hidden = true; };
+      if (!isC) gsap.from(body.querySelectorAll(".item"), { y: -6, autoAlpha: 0, duration: .34, stagger: .035, ease: EZ.out, clearProps: "transform,opacity,visibility" });
     },
     "toggle-block"(el) {
       const f = curItem(), i = +el.dataset.bi, b = f.item.blocks[i], p = ensureProg(f.item.id);
       p.checks[bk(b, i)] = !p.checks[bk(b, i)];
       el.setAttribute("aria-pressed", !!p.checks[bk(b, i)]); el.closest(".blk-check").classList.toggle("on", !!p.checks[bk(b, i)]);
+      pop(el.querySelector(".circle"), !!p.checks[bk(b, i)]);
       const ch = f.item.blocks.map((x, j) => [x, j]).filter(([x]) => x.t === "check"), cc = $(".cc");
       if (cc) cc.textContent = `${ch.filter(([x, j]) => p.checks[bk(x, j)]).length}/${ch.length}`;
       saveProg(f.item.id);
@@ -774,6 +819,7 @@
     $("#edit-tools").hidden = !editing;
     if (!editing) await flush();
     render(false);
+    play($("#view"), [{ opacity: .35 }, { opacity: 1 }], { duration: 260, easing: EC.out });   /* el cambio a edición se funde, no salta */
     toast(editing ? "Modo edición activado" : "Cambios guardados");
   });
   $("#btn-invite").addEventListener("click", copyRegLink);
@@ -795,8 +841,20 @@
   const themeBtn = $("#btn-theme");
   const isDark = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
   const syncTheme = () => { const d = isDark(); themeBtn.querySelector("span").textContent = d ? "Modo claro" : "Modo oscuro"; themeBtn.setAttribute("aria-label", d ? "Cambiar a modo claro" : "Cambiar a modo oscuro"); $('meta[name="theme-color"]').setAttribute("content", d ? "#101416" : "#F3F1EC"); };
-  themeBtn.addEventListener("click", () => { const n = isDark() ? "light" : "dark"; document.documentElement.dataset.theme = n; try { localStorage.setItem("academia-tema", n); } catch {} syncTheme(); });
+  themeBtn.addEventListener("click", () => {
+    const n = isDark() ? "light" : "dark";
+    const apply = () => { document.documentElement.dataset.theme = n; try { localStorage.setItem("academia-tema", n); } catch {} syncTheme(); };
+    /* fundido corto entre claro y oscuro en los navegadores que lo permiten; si no, cambia al instante */
+    if (document.startViewTransition && !calm()) document.startViewTransition(apply).ready.catch(() => {});   /* si el fundido se omite (pestaña oculta, doble clic), el cambio se aplica igual */
+    else apply();
+  });
   syncTheme();
+
+  /* barra superior: al desplazar, una línea fina la separa del contenido */
+  let scrolled = false;
+  const onScroll = () => { const s = window.scrollY > 6; if (s !== scrolled) { scrolled = s; $("#topbar").classList.toggle("is-scrolled", s); } };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => moveInk(true));
 
   /* ---------- rutas ---------- */
   function parse() {
@@ -807,13 +865,14 @@
     render(true); window.scrollTo(0, 0); $("#view").focus({ preventScroll: true });
   }
   window.addEventListener("hashchange", () => { if (document.body.dataset.state === "app") { flush(); parse(); } });
-  window.addEventListener("resize", moveInk);
+  window.addEventListener("resize", () => moveInk(true));
 
   /* ---------- acceso ---------- */
   const state = s => { document.body.dataset.state = s; };
   const fail = m => { state("auth"); $("#auth").innerHTML = `<div class="auth-card"><h1>Infórmate Academia</h1><p class="auth-msg err">${esc(m)}</p></div>`; };
   const nice = m => /invalid login/i.test(m) ? "Correo o contraseña incorrectos." : /not confirmed/i.test(m) ? "Confirma primero tu correo: te hemos enviado un enlace." : /database error/i.test(m) ? "Código de invitación no válido o agotado." : /already registered/i.test(m) ? "Ese correo ya tiene cuenta. Entra con tu contraseña." : /rate limit|too many|seconds/i.test(m) ? "Has pedido demasiados correos seguidos. Espera unos minutos y vuelve a probar." : /session missing|expired|invalid.*(token|link)/i.test(m) ? "El enlace ha caducado. Pide uno nuevo." : /different from the old|same password/i.test(m) ? "La contraseña nueva debe ser distinta de la anterior." : /password/i.test(m) ? "La contraseña debe tener al menos 8 caracteres." : m;
 
+  let authMode = null;
   function showAuth(mode = "login", msg = "", kind = "err") {
     state("auth");
     const login = mode === "login", signup = mode === "signup", forgot = mode === "forgot", reset = mode === "reset";
@@ -837,6 +896,15 @@
         ${forgot || reset ? `<button class="link-btn" type="button" data-mode="login">Volver a entrar</button>` : ""}
       </form></div>`;
     $$("#auth [data-mode]").forEach(b => b.addEventListener("click", () => showAuth(b.dataset.mode)));
+    /* movimiento: la tarjeta entra la primera vez; al cambiar de pestaña, la activa se desliza y el formulario se funde */
+    const prev = authMode; authMode = mode;
+    if (prev === null) { const box = $("#auth"); box.dataset.enter = ""; setTimeout(() => delete box.dataset.enter, 1300); }
+    else if (prev !== mode) {
+      const tabs = $("#auth .tabs"), from = { login: "1", signup: "2" }[prev];
+      if (tabs && from && !calm()) { tabs.dataset.from = from; requestAnimationFrame(() => requestAnimationFrame(() => delete tabs.dataset.from)); }
+      play($("#auth-form"), [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: EC.out });
+      play($("#auth .lede"), [{ opacity: .4 }, { opacity: 1 }], { duration: 300, easing: EC.out });
+    }
     $("#auth-form").addEventListener("submit", async e => {
       e.preventDefault();
       const f = new FormData(e.target), btn = $(".btn-solid"), say = (m, k = "err") => { const el = $("#auth-msg"); el.textContent = m; el.className = "auth-msg " + k; };
@@ -873,7 +941,7 @@
     });
   }
 
-  function resetApp() { Object.assign(S, { me: null, sections: [], items: [], progress: {}, settings: {}, patients: [], viewPatient: null }); editing = false; dirty.clear(); }
+  function resetApp() { Object.assign(S, { me: null, sections: [], items: [], progress: {}, settings: {}, patients: [], viewPatient: null }); editing = false; dirty.clear(); authMode = null; }
 
   async function enter(user) {
     const { data: prof, error } = await sb.from("profiles").select("role,status,full_name,email").eq("id", user.id).maybeSingle();
@@ -885,6 +953,8 @@
   }
 
   function start() {
+    /* primera carga: la barra lateral, la hoja y la barra superior entran por orden (styles.css, body[data-enter]) */
+    if (!("enter" in document.body.dataset)) { document.body.dataset.enter = ""; setTimeout(() => delete document.body.dataset.enter, 1400); }
     state("app");
     $(".admin-only").hidden = !isAdmin();
     $("#btn-demo-reset").hidden = !DEMO;

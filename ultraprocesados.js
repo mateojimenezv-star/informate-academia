@@ -277,14 +277,16 @@
     const base = window.academiaLabel.mount(root);
     const $ = q => root.querySelector(q), $$ = q => [...root.querySelectorAll(q)];
     const G = window.gsap, calm = () => !G || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    /* curvas comunes (movimiento.js): «settle» asienta con un rebote mínimo, sin muelles exagerados */
+    const MO = window.academiaMotion, EZ = MO ? MO.ease : { out: "power3.out", settle: "back.out(1.3)" };
     const timers = new Set();
     const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); };
     const clearTimers = () => { timers.forEach(clearTimeout); timers.clear(); };
-    const pop = (el, from = { y: 8, autoAlpha: 0 }, o = {}) => { if (el && !calm()) G.fromTo(el, from, { y: 0, x: 0, scale: 1, autoAlpha: 1, duration: .4, ease: "power3.out", clearProps: "transform,opacity,visibility", ...o }); };
-    const stagger = (els, o = {}) => { if (!calm() && els.length) G.from(els, { y: 12, autoAlpha: 0, duration: .45, stagger: .07, delay: .2, ease: "power3.out", clearProps: "transform,opacity,visibility", ...o }); };
+    const pop = (el, from = { y: 8, autoAlpha: 0 }, o = {}) => { if (el && !calm()) G.fromTo(el, from, { y: 0, x: 0, scale: 1, autoAlpha: 1, duration: .4, ease: EZ.out, clearProps: "transform,opacity,visibility", ...o }); };
+    const stagger = (els, o = {}) => { if (!calm() && els.length) G.from(els, { y: 12, autoAlpha: 0, duration: .5, stagger: .06, delay: .2, ease: EZ.out, clearProps: "transform,opacity,visibility", ...o }); };
 
     /* 1 y 2 · entradas */
-    const enterQue = () => stagger($$(".up-shelf li"), { y: -14, ease: "back.out(1.6)" });
+    const enterQue = () => stagger($$(".up-shelf li"), { y: -12 });
     const enterNova = () => stagger($$(".up-step"));
 
     /* 3 · pestañas */
@@ -344,8 +346,8 @@
       else if (d.upZ) choose(d.upZ, +d.upJ);
     };
     root.addEventListener("click", onClick);
-    const first = $$(".lbl-slide").find(x => !x.hidden);
-    if (first && ENTER[first.dataset.slide]) ENTER[first.dataset.slide]();
+    /* la primera visualización se anima cuando la presentación aparece en pantalla */
+    (base.whenSeen || (f => f()))(() => { const first = $$(".lbl-slide").find(x => !x.hidden); if (first && ENTER[first.dataset.slide]) ENTER[first.dataset.slide](); });
 
     return { go: base.go, dispose() { clearTimers(); mo.disconnect(); root.removeEventListener("click", onClick); base.dispose(); } };
   }

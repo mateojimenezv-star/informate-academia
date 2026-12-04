@@ -127,6 +127,8 @@
     const base = window.academiaLabel.mount(root);
     const $ = q => root.querySelector(q), $$ = q => [...root.querySelectorAll(q)];
     const G = window.gsap, calm = () => !G || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    /* curvas comunes (movimiento.js): «settle» asienta con un rebote mínimo, sin muelles exagerados */
+    const MO = window.academiaMotion, EZ = MO ? MO.ease : { out: "power3.out", inOut: "power3.inOut", settle: "back.out(1.3)" };
     const timers = new Set();
     const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; };
     const clearTimers = () => { timers.forEach(clearTimeout); timers.clear(); };
@@ -138,12 +140,12 @@
       toggle.setAttribute("aria-pressed", on);
       toggle.textContent = on ? "Volver a la publicación" : "Contrastar con la evidencia";
       front.inert = on; back.inert = !on;
-      if (on && !calm()) G.from($$(".dc-ev li"), { x: -14, autoAlpha: 0, duration: .45, stagger: .14, delay: .35, ease: "power3.out", clearProps: "transform,opacity,visibility" });
+      if (on && !calm()) G.from($$(".dc-ev li"), { x: -14, autoAlpha: 0, duration: .5, stagger: .12, delay: .35, ease: EZ.out, clearProps: "transform,opacity,visibility" });
     }
     function enterMyth() {
       setFlip(false);
       if (calm()) return;
-      G.from($$(".dc-big"), { y: -20, rotate: -8, autoAlpha: 0, duration: .6, stagger: .12, ease: "back.out(1.8)", delay: .2, clearProps: "transform,opacity,visibility" });
+      G.from($$(".dc-big"), { y: -14, rotate: -4, autoAlpha: 0, duration: .6, stagger: .12, ease: EZ.out, delay: .2, clearProps: "transform,opacity,visibility" });
     }
 
     /* ---------- 2 · relación carne : legumbres ---------- */
@@ -152,9 +154,9 @@
       const N = +$("[data-dc-replay]").dataset.ratio || 12, toks = $$(".dc-tok"), c = { v: calm() ? N : 1 };
       nEl.textContent = Math.round(c.v);
       if (calm()) return;
-      G.from(toks, { y: -34, autoAlpha: 0, scale: .6, duration: .55, stagger: .1, delay: .2, ease: "bounce.out", clearProps: "transform,opacity,visibility" });
-      G.to(c, { v: N, duration: .9, delay: .25, ease: "power2.out", onUpdate: () => { nEl.textContent = Math.round(c.v); } });
-      G.from($(".dc-badge"), { scale: .7, autoAlpha: 0, duration: .6, delay: .15, ease: "back.out(2)", clearProps: "transform,opacity,visibility" });
+      G.from(toks, { y: -18, autoAlpha: 0, scale: .85, duration: .5, stagger: .08, delay: .2, ease: EZ.settle, clearProps: "transform,opacity,visibility" });
+      G.to(c, { v: N, duration: 1, delay: .25, ease: EZ.out, onUpdate: () => { nEl.textContent = Math.round(c.v); } });
+      G.from($(".dc-badge"), { scale: .9, autoAlpha: 0, duration: .55, delay: .15, ease: EZ.out, clearProps: "transform,opacity,visibility" });
     }
 
     /* ---------- 3 · el estudio: se cambia la fuente de la proteína y se ven los efectos ---------- */
@@ -170,7 +172,7 @@
       study.dataset.on = m;
       $$("[data-dc-mode]").forEach(b => b.setAttribute("aria-pressed", b.dataset.dcMode === m));
       const from = pa.v, to = veg ? PA.veg : PA.trad;
-      if (instant || calm()) { pa.v = to; paint(to); } else G.to(pa, { v: to, duration: .9, ease: "power3.inOut", onUpdate: () => paint(pa.v) });
+      if (instant || calm()) { pa.v = to; paint(to); } else G.to(pa, { v: to, duration: .9, ease: EZ.inOut, onUpdate: () => paint(pa.v) });
       METRICS.forEach((mt, i) => {
         const el = $(`[data-dc-m="${mt.k}"]`), out = el.querySelector("[data-dc-val]");
         el.classList.toggle("on", veg);
@@ -178,9 +180,9 @@
         if (!veg) { out.textContent = "—"; return; }
         if (calm() || instant) { out.textContent = fnum(mt.d, mt.dec); return; }
         const o = { v: 0 };
-        cnt[mt.k] = G.to(o, { v: mt.d, duration: 1.1, delay: .25 + i * .09, ease: "power2.out", onUpdate: () => { out.textContent = fnum(o.v, mt.dec); } });
+        cnt[mt.k] = G.to(o, { v: mt.d, duration: 1.1, delay: .25 + i * .09, ease: EZ.out, onUpdate: () => { out.textContent = fnum(o.v, mt.dec); } });
       });
-      if (!calm() && !instant && veg) G.fromTo($$(".dc-m"), { y: 8, autoAlpha: .4 }, { y: 0, autoAlpha: 1, duration: .5, stagger: .07, ease: "power3.out", clearProps: "transform,opacity,visibility" });
+      if (!calm() && !instant && veg) G.fromTo($$(".dc-m"), { y: 8, autoAlpha: .4 }, { y: 0, autoAlpha: 1, duration: .5, stagger: .07, ease: EZ.out, clearProps: "transform,opacity,visibility" });
     }
     const seg = $(".dc-seg");
     const enterStudy = () => { Object.values(cnt).forEach(t => t.kill()); setMode("trad", true); };
@@ -197,8 +199,8 @@
         const x = row.querySelector("[data-dc-x]"); x.hidden = !v.x;
         row.querySelectorAll(".dc-ic").forEach((ic, i) => ic.style.setProperty("--f", v.f[i] || 0));
         if (!calm()) {
-          G.fromTo(row.querySelector("[data-dc-rn]"), { scale: .6, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .45, ease: "back.out(2.4)", clearProps: "transform,opacity,visibility" });
-          if (v.x) G.fromTo(x, { scale: .4, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .5, delay: .5, ease: "back.out(2.6)", clearProps: "transform,opacity,visibility" });
+          G.fromTo(row.querySelector("[data-dc-rn]"), { scale: .85, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .45, ease: EZ.out, clearProps: "transform,opacity,visibility" });
+          if (v.x) G.fromTo(x, { scale: .8, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .45, delay: .5, ease: EZ.settle, clearProps: "transform,opacity,visibility" });
         }
       });
     }
@@ -207,7 +209,7 @@
       end.classList.remove("drawn"); setEnd("rec");
       if (calm()) { end.classList.add("drawn"); return; }
       later(() => end.classList.add("drawn"), 120);
-      G.from($(".dc-verdict"), { y: 10, autoAlpha: 0, duration: .5, delay: 2.2, ease: "power3.out", clearProps: "transform,opacity,visibility" });
+      G.from($(".dc-verdict"), { y: 10, autoAlpha: 0, duration: .55, delay: 2.2, ease: EZ.out, clearProps: "transform,opacity,visibility" });
       later(() => setEnd("esp"), 1500); /* se muestra la comparación una vez; luego se alterna con el interruptor */
     }
 
@@ -226,8 +228,8 @@
     };
     root.addEventListener("click", onClick);
     paint(PA.trad);
-    const first = $$(".lbl-slide").find(x => !x.hidden);
-    if (first && enters[first.dataset.slide]) enters[first.dataset.slide]();
+    /* la primera visualización se anima cuando la presentación aparece en pantalla */
+    (base.whenSeen || (f => f()))(() => { const first = $$(".lbl-slide").find(x => !x.hidden); if (first && enters[first.dataset.slide]) enters[first.dataset.slide](); });
 
     return {
       go: base.go,

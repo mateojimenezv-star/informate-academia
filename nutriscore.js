@@ -184,6 +184,8 @@
     const base = window.academiaLabel.mount(root);
     const $ = s => root.querySelector(s), $$ = s => [...root.querySelectorAll(s)];
     const G = window.gsap, calm = () => !G || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    /* curvas comunes (movimiento.js): «settle» asienta con un rebote mínimo, sin muelles exagerados */
+    const MO = window.academiaMotion, EZ = MO ? MO.ease : { out: "power3.out", inOut: "power3.inOut", settle: "back.out(1.3)" };
     const timers = new Set();
     const later = (fn, ms) => { const t = setTimeout(() => { timers.delete(t); fn(); }, ms); timers.add(t); return t; };
     const clearTimers = () => { timers.forEach(clearTimeout); timers.clear(); };
@@ -193,16 +195,16 @@
     function enterGoal() {
       if (calm()) { setLogo(heroLogo, 0); hero.classList.add("lit"); return; }
       hero.classList.remove("lit");
-      G.from($$(".ns-hero .nsl-l"), { y: -18, autoAlpha: 0, duration: .45, stagger: .06, ease: "back.out(2)", delay: .15, clearProps: "all" });
+      G.from($$(".ns-hero .nsl-l"), { y: -12, autoAlpha: 0, duration: .5, stagger: .06, ease: EZ.settle, delay: .15, clearProps: "all" });
       [4, 3, 2, 1, 0].forEach((i, k) => later(() => setLogo(heroLogo, i), 450 + k * 260));
       later(() => hero.classList.add("lit"), 1650);
-      G.from($$(".ns-target"), { y: 16, autoAlpha: 0, scale: .9, duration: .5, stagger: .12, ease: "back.out(1.6)", delay: 1.5, clearProps: "transform,opacity,visibility" });
+      G.from($$(".ns-target"), { y: 14, autoAlpha: 0, scale: .96, duration: .55, stagger: .1, ease: EZ.out, delay: 1.5, clearProps: "transform,opacity,visibility" });
     }
     function target(i) {
       $$(".ns-target").forEach((b, k) => b.setAttribute("aria-pressed", k === i && b.getAttribute("aria-pressed") !== "true"));
       $$(".ns-links path").forEach((p, k) => p.classList.toggle("hot", $$(".ns-target")[k].getAttribute("aria-pressed") === "true"));
       const t = $$(".ns-target")[i];
-      if (!calm()) G.fromTo(t.querySelector(".ns-tile"), { scale: .85 }, { scale: 1, duration: .6, ease: "elastic.out(1, .4)", clearProps: "transform" });
+      if (!calm()) G.fromTo(t.querySelector(".ns-tile"), { scale: .9 }, { scale: 1, duration: .4, ease: EZ.out, clearProps: "transform" });
     }
 
     /* ---------- 2 · laboratorio: la balanza se inclina y la nota se mueve ---------- */
@@ -230,11 +232,11 @@
         box.appendChild(tok);
         if (!calm()) {
           const a = b.getBoundingClientRect(), z = tok.getBoundingClientRect();
-          G.from(tok, { x: a.left + a.width / 2 - (z.left + z.width / 2), y: a.top + a.height / 2 - (z.top + z.height / 2), scale: .7, duration: .6, ease: "power3.inOut", clearProps: "transform" });
+          G.from(tok, { x: a.left + a.width / 2 - (z.left + z.width / 2), y: a.top + a.height / 2 - (z.top + z.height / 2), scale: .7, duration: .6, ease: EZ.inOut, clearProps: "transform" });
         }
       } else {
         const tok = box.querySelector(`[data-tok="${k}"]`);
-        if (tok) { if (calm()) tok.remove(); else G.to(tok, { scale: 0, autoAlpha: 0, duration: .22, ease: "power2.in", onComplete: () => tok.remove() }); }
+        if (tok) { if (calm()) tok.remove(); else G.to(tok, { scale: .6, autoAlpha: 0, duration: .2, ease: EZ.out, onComplete: () => tok.remove() }); }
       }
       later(weigh, calm() ? 0 : 280);
     }
@@ -272,7 +274,7 @@
         : `Has dicho ${LET[i]}, pero tiene una B: muy buena nota para unos cereales de chocolate.`;
       const show = () => { v.hidden = false; setLogo(vl, i); later(() => setLogo(vl, 1), calm() ? 0 : 450); };
       if (calm()) { Object.assign(lp, LABEL); placeLoupe(); show(); return; }
-      G.to(lp, { x: LABEL.x, y: LABEL.y, duration: .9, ease: "power3.inOut", onUpdate: placeLoupe, onComplete: () => { show(); G.from(v, { y: 10, autoAlpha: 0, duration: .4, ease: "power3.out", clearProps: "all" }); } });
+      G.to(lp, { x: LABEL.x, y: LABEL.y, duration: .9, ease: EZ.inOut, onUpdate: placeLoupe, onComplete: () => { show(); G.from(v, { y: 10, autoAlpha: 0, duration: .45, ease: EZ.out, clearProps: "all" }); } });
     }
     function retry() {
       locked = false; loupe.hidden = true; box.classList.remove("looking", "found");
@@ -291,7 +293,7 @@
         $("[data-ns-count]").textContent = n;
         if (n === prods.length) { $("[data-ns-done]").hidden = false; $("[data-ns-rescan]").hidden = false; $("[data-ns-scanall]").hidden = true; }
         /* ojo: solo se limpian transform y opacidad; el logotipo guarda su nota en variables del atributo style */
-        if (!calm()) G.fromTo(p.querySelector(".ns-slot > *"), { scale: .3, autoAlpha: 0, y: 8 }, { scale: 1, autoAlpha: 1, y: 0, duration: .5, ease: "back.out(2.2)", clearProps: "transform,opacity,visibility" });
+        if (!calm()) G.fromTo(p.querySelector(".ns-slot > *"), { scale: .7, autoAlpha: 0, y: 8 }, { scale: 1, autoAlpha: 1, y: 0, duration: .45, ease: EZ.settle, clearProps: "transform,opacity,visibility" });
       };
       if (calm()) return done();
       p.classList.add("scanning"); later(done, 620);
@@ -305,7 +307,7 @@
     function enterStore() {
       resetStore();
       if (calm()) return;
-      G.from(prods, { y: -24, autoAlpha: 0, duration: .5, stagger: .06, ease: "bounce.out", delay: .2, clearProps: "transform,opacity,visibility" });
+      G.from(prods, { y: -14, autoAlpha: 0, duration: .5, stagger: .05, ease: EZ.out, delay: .2, clearProps: "transform,opacity,visibility" });
     }
 
     /* ---------- 5 · atajo frente a criterio único ---------- */
@@ -314,8 +316,8 @@
       $("[data-ns-use]").dataset.on = m;
       $$(".ns-mode").forEach(x => x.hidden = x.dataset.mode !== m);
       if (calm()) return;
-      if (m === "atajo") G.from($$(".ns-watch li"), { scale: .6, autoAlpha: 0, duration: .4, stagger: .1, ease: "back.out(2)", clearProps: "all" });
-      else G.from($$(".ns-chain li"), { x: -16, autoAlpha: 0, duration: .4, stagger: .25, ease: "power3.out", clearProps: "all" });
+      if (m === "atajo") G.from($$(".ns-watch li"), { scale: .85, autoAlpha: 0, duration: .4, stagger: .08, ease: EZ.out, clearProps: "all" });
+      else G.from($$(".ns-chain li"), { x: -16, autoAlpha: 0, duration: .45, stagger: .22, ease: EZ.out, clearProps: "all" });
       G.from($$(`.ns-mode-${m} .ns-mode-cap`), { autoAlpha: 0, duration: .4, delay: m === "atajo" ? .4 : .8, clearProps: "all" });
     }
 
@@ -330,8 +332,8 @@
       $("[data-ns-score]").textContent = $$(".ns-duel.right").length;
       if ($$(".ns-duel.done").length === DUELS.length) $("[data-ns-duel-reset]").hidden = false;
       if (calm()) return;
-      G.from(why, { y: 8, autoAlpha: 0, duration: .4, ease: "power3.out", clearProps: "transform,opacity,visibility" });
-      G.fromTo(opts[d.best].querySelector(".ns-badge"), { scale: .4, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .5, ease: "back.out(2.4)", clearProps: "transform,opacity,visibility" });
+      G.from(why, { y: 8, autoAlpha: 0, duration: .45, ease: EZ.out, clearProps: "transform,opacity,visibility" });
+      G.fromTo(opts[d.best].querySelector(".ns-badge"), { scale: .75, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .45, ease: EZ.settle, clearProps: "transform,opacity,visibility" });
       if (!ok) G.fromTo(opts[j], { x: -5 }, { x: 0, duration: .45, ease: "elastic.out(1, .3)", clearProps: "transform" });
     }
     function resetDuels() {
@@ -368,8 +370,8 @@
     box.addEventListener("pointerleave", onLeave);
 
     weigh();
-    const first = $$(".lbl-slide").find(x => !x.hidden);
-    if (first && enters[first.dataset.slide]) enters[first.dataset.slide]();
+    /* la primera visualización se anima cuando la presentación aparece en pantalla */
+    (base.whenSeen || (f => f()))(() => { const first = $$(".lbl-slide").find(x => !x.hidden); if (first && enters[first.dataset.slide]) enters[first.dataset.slide](); });
 
     return {
       go: base.go,

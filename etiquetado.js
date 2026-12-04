@@ -122,30 +122,66 @@
     const $ = s => root.querySelector(s), $$ = s => [...root.querySelectorAll(s)];
     const slides = $$(".lbl-slide"), dots = $$(".lbl-dot"), prev = $('[data-lbl="prev"]'), next = $('[data-lbl="next"]');
     const G = window.gsap, calm = () => !G || matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let cur = 0, busy = false;
+    /* curvas comunes de la plataforma (movimiento.js) */
+    const MO = window.academiaMotion, EZ = MO ? MO.ease : { out: "power3.out" }, EC = MO ? MO.css.out : "ease-out";
+    const stage = $(".lbl-stage");
+    let cur = 0, busy = false, intro = null;
 
     function paint() {
       slides.forEach((s, i) => s.hidden = i !== cur);
       dots.forEach((d, i) => { if (i === cur) d.setAttribute("aria-current", "step"); else d.removeAttribute("aria-current"); d.classList.toggle("done", i < cur); });
       prev.disabled = cur === 0; next.disabled = cur === slides.length - 1;
     }
-    function enter(s) {
-      if (calm()) return;
-      const tl = G.timeline({ defaults: { ease: "power3.out" } });
-      tl.from(s.querySelectorAll(".lbl-copy > *, .lbl-bubble"), { y: 12, autoAlpha: 0, duration: .45, stagger: .07, clearProps: "transform,opacity,visibility" }, 0)
-        .from(s.querySelectorAll(".lbl-fig, .lbl-guy"), { y: 16, autoAlpha: 0, duration: .55, clearProps: "transform,opacity,visibility" }, .05);
+    /* entrada de una diapositiva: rótulo, título y texto llegan en cascada desde el lado hacia el que se avanza; después, la figura */
+    function enter(s, d = 1, paused = false) {
+      if (calm()) return null;
+      const C = { clearProps: "transform,opacity,visibility" };
+      const tl = G.timeline({ defaults: { ease: EZ.out }, paused });
+      tl.from(s.querySelectorAll(".lbl-copy > *, .lbl-bubble"), { x: 16 * d, autoAlpha: 0, duration: .55, stagger: .055, ...C }, 0)
+        .from(s.querySelectorAll(".lbl-fig, .lbl-guy"), { x: 28 * d, autoAlpha: 0, duration: .65, ...C }, .08);
       const ing = s.querySelector(".lbl-spot-ing");
       if (ing) tl.fromTo(ing, { scale: 1.05, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .5, clearProps: "transform" }, .55);
+      return tl;
+    }
+    /* al cambiar de diapositiva, la altura del recuadro cambia suave (sin saltos de la barra)
+       y, si su parte de arriba había quedado fuera de la pantalla (móvil), vuelve a verse el título */
+    function keepInView() {
+      const r = root.getBoundingClientRect(); let top = 0;
+      document.querySelectorAll("#side, #topbar").forEach(el => {
+        const cs = getComputedStyle(el), b = el.getBoundingClientRect();
+        if ((cs.position === "sticky" || cs.position === "fixed") && b.top <= top + 1 && b.bottom > top && b.height < innerHeight / 2 && b.left < r.right && b.right > r.left) top = b.bottom;
+      });
+      if (r.top < top - 1) window.scrollBy({ top: r.top - top - 12, behavior: calm() ? "auto" : "smooth" });
+    }
+    function settle(h0) {
+      const h1 = stage.offsetHeight, minH = parseFloat(getComputedStyle(stage).minHeight) || 0;
+      if (!calm() && stage.animate && Math.abs(h1 - h0) > 6 && h1 > minH + 1) {
+        stage.classList.add("is-sizing");
+        const a = stage.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: 380, easing: EC });
+        a.onfinish = a.oncancel = () => stage.classList.remove("is-sizing");
+      }
+      keepInView();
     }
     function go(i) {
       i = Math.max(0, Math.min(slides.length - 1, i));
       if (i === cur || busy) return;
-      const dir = i > cur ? 1 : -1, out = slides[cur];
-      const swap = () => { cur = i; paint(); enter(slides[cur]); busy = false; };
+      if (intro) { intro.progress(1).kill(); intro = null; }
+      const dir = i > cur ? 1 : -1, out = slides[cur], h0 = stage.offsetHeight;
+      const swap = () => { cur = i; paint(); settle(h0); enter(slides[cur], dir); busy = false; };
       if (calm()) return swap();
       busy = true;
-      G.to(out, { autoAlpha: 0, x: -dir * 14, duration: .16, ease: "power2.in", onComplete: () => { G.set(out, { clearProps: "transform,opacity,visibility" }); swap(); } });
+      G.to(out, { autoAlpha: 0, x: -dir * 10, duration: .15, ease: EZ.out, onComplete: () => { G.set(out, { clearProps: "transform,opacity,visibility" }); swap(); } });
     }
+    /* la primera diapositiva entra cuando el recuadro aparece en pantalla (si está más abajo, al llegar a él con el scroll);
+       whenSeen deja a cada recurso esperar a ese momento para animar su primera visualización */
+    let seen = false; const seenQ = [];
+    const whenSeen = fn => { if (seen) fn(); else seenQ.push(fn); };
+    const io = !calm() && "IntersectionObserver" in window ? new IntersectionObserver(es => {
+      if (!es.some(e => e.isIntersecting)) return;
+      seen = true; io.disconnect();
+      const t = intro; if (t) G.delayedCall(.2, () => { if (intro === t) t.play(); });
+      seenQ.splice(0).forEach(f => f());
+    }, { rootMargin: "0px 0px -12% 0px" }) : null;
 
     /* 1 · la caja: se inclina con el puntero y se le da la vuelta */
     const sc = $("[data-lbl-tilt]"), card = $(".lbl-card3d"), flipBtn = $("[data-lbl-flip]"), backFace = $(".lbl-back"), frontFace = $(".lbl-front");
@@ -170,7 +206,7 @@
       segs.forEach((b, k) => b.setAttribute("aria-pressed", on && k === i));
       const g = ING[i];
       ingd.innerHTML = on ? `<b style="--c:${g.c};--t:${g.t}">${i + 1}.º</b><span><strong>${esc(g.n)}</strong> · ${String(g.p).replace(".", ",")} %${g.note ? `<em>${esc(g.note)}</em>` : ""}</span>` : `<span class="lbl-ing-hint">De mayor a menor: toca cada tramo</span>`;
-      if (on && !calm()) G.from(ingd, { y: 6, autoAlpha: 0, duration: .3, ease: "power3.out", clearProps: "transform,opacity,visibility" });
+      if (on && !calm()) G.from(ingd, { y: 6, autoAlpha: 0, duration: .3, ease: EZ.out, clearProps: "transform,opacity,visibility" });
     }
 
     /* 3 · valores: columnas de la tabla y calculadora de raciones */
@@ -187,7 +223,7 @@
       $$(".lbl-chip[data-col]").forEach(c => c.setAttribute("aria-pressed", c.dataset.col === id));
       $$("[data-spot]").forEach(sp => {
         const on = sp.dataset.spot === id; sp.classList.toggle("on", on);
-        if (on && !calm()) G.fromTo(sp, { scale: 1.06, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .3, ease: "power3.out", clearProps: "transform,opacity,visibility" });
+        if (on && !calm()) G.fromTo(sp, { scale: 1.06, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .3, ease: EZ.out, clearProps: "transform,opacity,visibility" });
       });
       $(".lbl-shot-tabla").classList.toggle("dim", !!id);
       const col = COLS.find(c => c.id === id);
@@ -200,7 +236,7 @@
       const nodes = $$(".lbl-node"), on = nodes[i].getAttribute("aria-pressed") !== "true";
       nodes.forEach((b, k) => b.setAttribute("aria-pressed", on && k === i));
       const cap = $("[data-lbl-cap]"); cap.textContent = on ? CAP[i] : "Toca cada paso"; cap.dataset.k = on ? i : "";
-      if (on && !calm()) G.from(cap, { y: 6, autoAlpha: 0, duration: .3, ease: "power3.out", clearProps: "transform,opacity,visibility" });
+      if (on && !calm()) G.from(cap, { y: 6, autoAlpha: 0, duration: .3, ease: EZ.out, clearProps: "transform,opacity,visibility" });
     }
 
     const onClick = e => {
@@ -226,7 +262,9 @@
     if (range) range.addEventListener("input", onRange);
     root.addEventListener("keydown", onKey);
     paint(); if (range) calc(30); if (frontFace) frontFace.inert = false;
-    return { go, dispose() {
+    if (io) { intro = enter(slides[cur], 1, true); io.observe(root); } else seen = true;
+    return { go, whenSeen, dispose() {
+      if (io) io.disconnect(); if (intro) { intro.kill(); intro = null; }
       root.removeEventListener("click", onClick); root.removeEventListener("keydown", onKey);
       if (card) card.removeEventListener("click", onCard); if (range) range.removeEventListener("input", onRange);
       if (sc) { sc.removeEventListener("pointermove", onMove); sc.removeEventListener("pointerleave", onLeave); }

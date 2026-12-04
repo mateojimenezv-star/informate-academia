@@ -35,6 +35,7 @@ GitHub Pages: repositorio → **Settings → Pages → Deploy from a branch → 
 - Letras: **Newsreader** (títulos) y **Hanken Grotesk** (texto), de Google Fonts y con licencia libre. La opción «Serif» de la barra de formato usa ahora Newsreader.
 - Papel cálido de fondo, hoja blanca para el contenido, remolacha para actuar, verde hoja para lo completado y amarillo solo para avisos («Modo edición», «Borrador»).
 - El diseño anterior está guardado en la etiqueta `diseno-v1` y en la rama `respaldo-diseno-v1`.
+- Movimiento: un solo sistema de curvas y duraciones (variables `--ease-*` y `--dur-*` al principio de `styles.css`, y `movimiento.js`). Se desactiva solo si el dispositivo tiene activado «Reducir movimiento» (Windows: Accesibilidad → Efectos visuales → Efectos de animación; iPhone: Accesibilidad → Movimiento): entonces todo aparece ya en su sitio y funciona igual.
 
 ## Probar sin base de datos
 `index.html?demo` desde un servidor local: datos solo en ese navegador.
