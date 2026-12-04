@@ -104,6 +104,27 @@ window.academiaRich = (() => {
       note: "Consumo semanal = kilos al año ÷ 52. Carne: 43,11 kg ÷ 52 ≈ 829 g ≈ 6,6 raciones de 125 g. Legumbres: 3,47 kg ÷ 52 ≈ 67 g ≈ 0,95 raciones de 70 g. Consumo en los hogares, 2025. Fuente: MAPA." }
   ];
 
+  /* Textos del recurso «Ultraprocesados» (bloque «ultra»). Se editan desde la web: Recursos → Editar contenido → el documento → bloque «Guía de ultraprocesados».
+     Los id son fijos: cada uno es una diapositiva con su visualización (en ultraprocesados.js). Para añadir otra, añade aquí un objeto con un id nuevo:
+     los documentos que ya existen la reciben solos, en el orden de esta lista.
+     v = versión del contenido: si cambia, los documentos ya creados pasan a usar estos textos en esa diapositiva (app.js, ultraOf). */
+  const ultraSlides = () => [
+    { id: "que", v: 2, name: "1 · Qué es", title: "¿Qué es un ultraprocesado?",
+      text: "Es una formulación industrial: se fabrica con sustancias extraídas de los alimentos y con aditivos, y lleva poco o ningún alimento entero." },
+    { id: "nova", v: 2, name: "2 · La clasificación NOVA", title: "La clasificación NOVA",
+      text: "NOVA ordena los alimentos según cuánto se han transformado: desde los que están sin procesar o mínimamente procesados hasta los ultraprocesados.\nNo mira sus nutrientes: no te dice cuántas calorías, azúcar, grasa o sal tienen.",
+      note: "NOVA mira cuánto se ha transformado el alimento, no sus nutrientes." },
+    { id: "bombo", v: 3, name: "3 · Por qué tanto bombo", title: "¿Por qué tanto bombo?",
+      text: "«Evita los ultraprocesados» es una premisa general. Responde a una necesidad real: mejorar la salud de la población.\nUn consumo alto de ultraprocesados se asocia con más obesidad, diabetes tipo 2, enfermedad cardiovascular, cáncer y mayor mortalidad. Es muy probable que, al reducirlos, la salud general mejore." },
+    { id: "elige", v: 2, name: "4 · Quien los elige", title: "Quien los elige suele decidir peor",
+      text: "Las personas que eligen ultraprocesados de forma general, frente a otro grupo de alimentos, están tomando peores decisiones de salud en general.\nPero esto no se cumple en la mayoría de las ocasiones." },
+    { id: "cabida", v: 3, name: "5 · Con cabida diaria", title: "Procesados y ultraprocesados que pueden tener cabida diaria",
+      text: "Procesado no es lo mismo que ultraprocesado. Y dentro de los ultraprocesados tampoco son iguales: un refresco o la bollería no son lo mismo que una bebida de soja o un hummus." },
+    { id: "aliado", v: 3, name: "6 · En un plato equilibrado", title: "¿Qué lugar tienen en un plato equilibrado?",
+      text: "Muchas veces, los procesados y algunos ultraprocesados nos ahorran tiempo. Bien elegidos, tienen cabida en una alimentación saludable.\nToma como guía el plato de Harvard: la mitad, verduras y frutas; un cuarto, cereales integrales; y otro cuarto, proteína saludable. Con aceite de oliva y agua.",
+      note: "Prepara una cena con verdura congelada, legumbres cocidas o tofu y un cereal integral. Si usas pan envasado, lee antes su etiqueta." }
+  ];
+
   window.academiaSeed = {
     /* Planificación: la bienvenida es para todos y siempre va primero. */
     planificacion() {
@@ -122,7 +143,7 @@ window.academiaRich = (() => {
         item(s, 0, "recurso", "Tu primer recurso (ejemplo)", [
           B("h", "Cómo usar este recurso"),
           B("p", "Edita este texto o bórralo y crea los tuyos con Editar contenido.")
-        ]), this.etiquetado(s, 1), this.nutriscore(s, 2), this.decisiones(s, 3)] };
+        ]), this.etiquetado(s, 1), this.nutriscore(s, 2), this.decisiones(s, 3), this.ultraprocesados(s, 4)] };
     },
     /* Recurso interactivo en 3D: el bloque "plate" lleva los textos de cada zona. */
     harvard(s, pos) {
@@ -157,6 +178,14 @@ window.academiaRich = (() => {
       ]);
     },
     decideSlides,
+    /* Ultraprocesados: subtítulo y el bloque "ultra" con sus diapositivas. */
+    ultraprocesados(s, pos) {
+      return item(s, pos, "recurso", "Ultraprocesados", [
+        B("h", "¿Debo evitarlos?"),
+        { ...B("ultra", ""), slides: ultraSlides() }
+      ]);
+    },
+    ultraSlides,
     /* Una semana nueva para un paciente: plan + lista de compra, en borrador. */
     week(n, patient_id) {
       const s = section("planificacion", "Semana " + n, 0, false, patient_id);
