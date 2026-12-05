@@ -52,17 +52,45 @@
   --dur-panel: 320ms;   /* paneles, hojas, acordeones */
   --dur-enter: 560ms;   /* entradas */
   --stagger: 55ms;
+
+  /* presentaciones de los recursos (etiquetado, Nutri-Score, decisiones, ultraprocesados): capas de papel.
+     Cartulina (--deck) elevada sobre la hoja; debajo asoman las hojas que quedan (--deck-2, --deck-3); dentro, tarjetas
+     blancas (--raised) y, dentro de una tarjeta, pozos del mismo papel que la cartulina. Una sola luz, desde arriba:
+     sombras cálidas con desplazamiento y desenfoque (--e1 apoyada · --e2 tarjeta · --e3 cartulina · --e4 flota).
+     En oscuro, cuanto más alta es una capa, más clara; un filo de luz arriba (--rim) sustituye a la sombra que no se ve.
+     Solo los usan los recursos: la estructura de la web sigue con sus propios tokens. */
+  --deck: #F5F3ED;
+  --deck-2: #ECE8E0;
+  --deck-3: #E4DFD5;
+  --raised: #FFFFFF;
+  --deck-line: #E3DFD6;
+  --deck-line-soft: #EEEBE4;
+  --deck-hover: #ECE9E2;
+  --line-strong: #C4BCAE;  /* contorno de controles y progreso pendiente */
+  --e-c: 58 44 30;         /* umbra cálida: sobre papel cálido, nunca gris azulado */
+  --e1: 0 1px 1px rgb(var(--e-c) / .05), 0 1px 3px -1px rgb(var(--e-c) / .08);
+  --e2: 0 1px 1px rgb(var(--e-c) / .04), 0 3px 6px -3px rgb(var(--e-c) / .09), 0 14px 30px -16px rgb(var(--e-c) / .22);
+  --e3: 0 1px 2px rgb(var(--e-c) / .05), 0 8px 16px -8px rgb(var(--e-c) / .09), 0 30px 60px -30px rgb(var(--e-c) / .30);
+  --e4: 0 2px 4px rgb(var(--e-c) / .06), 0 18px 36px -14px rgb(var(--e-c) / .22), 0 44px 80px -36px rgb(var(--e-c) / .32);
+  --rim: 0 0 #0000;
+  --dur-exit: 140ms;       /* salir: siempre más rápido que entrar */
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #101416; --panel: #171C1F; --sunk: #13181A; --line: #283034; --line-soft: #20272A; --ink: #ECE9E2; --ink-soft: #A3AAAD; --hover: #20272B;
     --leaf: #5BCF97; --on-leaf: #0B2618; --accent: #F29CBE; --on-accent: #2A0F1C; --accent-soft: #2B1D24; --danger: #FF8A80; --shadow-c: 0 0 0; color-scheme: dark;
+    --deck: #1B2125; --deck-2: #161B1E; --deck-3: #121619; --raised: #222A2E; --deck-line: #323B40; --deck-line-soft: #2A3236; --deck-hover: #2B3439; --line-strong: #4C5860;
+    --e1: 0 1px 2px rgb(0 0 0 / .35); --e2: 0 1px 2px rgb(0 0 0 / .3), 0 12px 28px -14px rgb(0 0 0 / .65); --e3: 0 1px 2px rgb(0 0 0 / .3), 0 28px 56px -28px rgb(0 0 0 / .75);
+    --e4: 0 2px 6px rgb(0 0 0 / .35), 0 36px 72px -28px rgb(0 0 0 / .8); --rim: inset 0 1px 0 rgb(255 255 255 / .05);
   }
 }
 :root[data-theme="dark"] {
   --bg: #101416; --panel: #171C1F; --sunk: #13181A; --line: #283034; --line-soft: #20272A; --ink: #ECE9E2; --ink-soft: #A3AAAD; --hover: #20272B;
   --leaf: #5BCF97; --on-leaf: #0B2618; --accent: #F29CBE; --on-accent: #2A0F1C; --accent-soft: #2B1D24; --danger: #FF8A80; --shadow-c: 0 0 0; color-scheme: dark;
+  --deck: #1B2125; --deck-2: #161B1E; --deck-3: #121619; --raised: #222A2E; --deck-line: #323B40; --deck-line-soft: #2A3236; --deck-hover: #2B3439; --line-strong: #4C5860;
+  --e1: 0 1px 2px rgb(0 0 0 / .35); --e2: 0 1px 2px rgb(0 0 0 / .3), 0 12px 28px -14px rgb(0 0 0 / .65); --e3: 0 1px 2px rgb(0 0 0 / .3), 0 28px 56px -28px rgb(0 0 0 / .75);
+  --e4: 0 2px 6px rgb(0 0 0 / .35), 0 36px 72px -28px rgb(0 0 0 / .8); --rim: inset 0 1px 0 rgb(255 255 255 / .05);
 }
 
 * { box-sizing: border-box; }

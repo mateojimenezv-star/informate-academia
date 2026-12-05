@@ -27,7 +27,7 @@
 
   /* ingredientes de esta caja, de mayor a menor cantidad (porcentajes que figuran en la etiqueta) */
   const ING = [
-    { n: "Harina de trigo integral", p: 35.1, c: "#C98B3C", t: "#fff" },
+    { n: "Harina de trigo integral", p: 35.1, c: "#C98B3C", t: "#2A1A10" },
     { n: "Chocolate en polvo", p: 22.5, c: "#5A3322", t: "#fff", note: "Lleva azúcar y cacao en polvo (7,2 %)" },
     { n: "Harina de trigo", p: 17, c: "#E2B867", t: "#3A2418" },
     { n: "Sémola de maíz", p: 15.3, c: "#F2D05C", t: "#3A2418" },
@@ -131,14 +131,17 @@
       slides.forEach((s, i) => s.hidden = i !== cur);
       dots.forEach((d, i) => { if (i === cur) d.setAttribute("aria-current", "step"); else d.removeAttribute("aria-current"); d.classList.toggle("done", i < cur); });
       prev.disabled = cur === 0; next.disabled = cur === slides.length - 1;
+      /* hojas que asoman bajo la cartulina (etiquetado.css): dos, una o ninguna en la última diapositiva */
+      root.dataset.left = Math.max(0, Math.min(2, slides.length - 1 - cur));
     }
-    /* entrada de una diapositiva: rótulo, título y texto llegan en cascada desde el lado hacia el que se avanza; después, la figura */
+    /* entrada de una diapositiva: rótulo, título y texto llegan en cascada desde el lado hacia el que se avanza;
+       después, la figura sube un poco desde la cartulina (profundidad) y su visualización empieza a moverse */
     function enter(s, d = 1, paused = false) {
       if (calm()) return null;
       const C = { clearProps: "transform,opacity,visibility" };
       const tl = G.timeline({ defaults: { ease: EZ.out }, paused });
-      tl.from(s.querySelectorAll(".lbl-copy > *, .lbl-bubble"), { x: 16 * d, autoAlpha: 0, duration: .55, stagger: .055, ...C }, 0)
-        .from(s.querySelectorAll(".lbl-fig, .lbl-guy"), { x: 28 * d, autoAlpha: 0, duration: .65, ...C }, .08);
+      tl.from(s.querySelectorAll(".lbl-copy > *, .lbl-bubble"), { x: 14 * d, autoAlpha: 0, duration: .55, stagger: .06, ...C }, 0)
+        .from(s.querySelectorAll(".lbl-fig, .lbl-guy"), { x: 20 * d, y: 10, scale: .985, transformOrigin: "50% 70%", autoAlpha: 0, duration: .7, ...C }, .08);
       const ing = s.querySelector(".lbl-spot-ing");
       if (ing) tl.fromTo(ing, { scale: 1.05, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .5, clearProps: "transform" }, .55);
       return tl;
@@ -170,7 +173,8 @@
       const swap = () => { cur = i; paint(); settle(h0); enter(slides[cur], dir); busy = false; };
       if (calm()) return swap();
       busy = true;
-      G.to(out, { autoAlpha: 0, x: -dir * 10, duration: .15, ease: EZ.out, onComplete: () => { G.set(out, { clearProps: "transform,opacity,visibility" }); swap(); } });
+      /* salida más rápida que la entrada (140 ms): la diapositiva se aparta hacia atrás y hacia el lado contrario */
+      G.to(out, { autoAlpha: 0, x: -dir * 12, scale: .99, duration: .14, ease: EZ.out, onComplete: () => { G.set(out, { clearProps: "transform,opacity,visibility" }); swap(); } });
     }
     /* la primera diapositiva entra cuando el recuadro aparece en pantalla (si está más abajo, al llegar a él con el scroll);
        whenSeen deja a cada recurso esperar a ese momento para animar su primera visualización */

@@ -334,7 +334,8 @@
       if (calm()) return;
       G.from(why, { y: 8, autoAlpha: 0, duration: .45, ease: EZ.out, clearProps: "transform,opacity,visibility" });
       G.fromTo(opts[d.best].querySelector(".ns-badge"), { scale: .75, autoAlpha: 0 }, { scale: 1, autoAlpha: 1, duration: .45, ease: EZ.settle, clearProps: "transform,opacity,visibility" });
-      if (!ok) G.fromTo(opts[j], { x: -5 }, { x: 0, duration: .45, ease: "elastic.out(1, .3)", clearProps: "transform" });
+      /* respuesta equivocada: un «no» breve con la cabeza (vaivén amortiguado, sin muelle elástico) */
+      if (!ok) G.to(opts[j], { keyframes: { x: [0, -6, 5, -3, 1.5, 0], easeEach: "sine.inOut" }, duration: .42, ease: "none", clearProps: "transform" });
     }
     function resetDuels() {
       $$(".ns-duel").forEach(d => { d.classList.remove("done", "right", "wrong"); d.querySelector("[data-why]").hidden = true; });

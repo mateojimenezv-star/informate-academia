@@ -1,33 +1,53 @@
 /* Guía del etiquetado nutricional (bloque «label»). Usa los tokens de styles.css.
-   Tamaño y color de letra por diapositiva: variables --ft-k / --ft-color (título) y --fx-k / --fx-color (texto), que pone fmt() en etiquetado.js. */
+   Tamaño y color de letra por diapositiva: variables --ft-k / --ft-color (título) y --fx-k / --fx-color (texto), que pone fmt() en etiquetado.js.
+
+   Diseño v3 de las presentaciones: «cartulina». Las cuatro presentaciones (etiquetado, Nutri-Score, decisiones y
+   ultraprocesados) comparten esta pieza (.lbl): una tarjeta de papel elevada sobre la hoja del documento. Debajo
+   asoman las hojas que quedan por ver: dos, una o ninguna (etiquetado.js marca data-left en cada cambio).
+   Dentro de la cartulina, cada visualización es una tarjeta blanca (--raised) y lo que va dentro de una tarjeta es un
+   pozo del mismo papel que la cartulina; por eso aquí --bg pasa a ser --deck y --panel pasa a ser --raised.
+   Remolacha = dónde estás (número y tramo actual) y la acción principal; verde = lo ya visto. */
 /* --spring: la curva «asentarse» de la plataforma (styles.css): un rebote mínimo, sin muelles exagerados */
-.lbl { --spring: var(--ease-settle); container: lbl / inline-size; margin: 10px 0 18px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg); overflow: hidden; outline: none; box-shadow: var(--shadow-sm); }
-.lbl-stage { display: grid; padding: clamp(18px, 4cqi, 40px); min-height: 520px; }
+.lbl {
+  --spring: var(--ease-settle);
+  --bg: var(--deck); --panel: var(--raised); --line: var(--deck-line); --line-soft: var(--deck-line-soft); --hover: var(--deck-hover);
+  --stack: 0 12px 0 -6px var(--deck-2), 0 12px 0 -5px var(--line), 0 23px 0 -12px var(--deck-3), 0 23px 0 -11px var(--line);
+  container: lbl / inline-size; position: relative; margin: 14px 0 40px; border: 1px solid var(--line); border-radius: var(--r-lg);
+  background: var(--deck); overflow: hidden; outline: none;
+  box-shadow: var(--rim), var(--stack), var(--e2);
+}
+/* hojas que quedan debajo: una sola en la penúltima diapositiva, ninguna en la última (la presentación se ha terminado) */
+.lbl[data-left="1"] { --stack: 0 12px 0 -6px var(--deck-2), 0 12px 0 -5px var(--line); }
+.lbl[data-left="0"] { --stack: 0 0 #0000; }
+.lbl:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.lbl-stage { display: grid; padding: clamp(20px, 4.6cqi, 48px); min-height: 520px; }
 /* mientras la altura del recuadro cambia de una diapositiva a otra (etiquetado.js), el contenido queda arriba */
 .lbl-stage.is-sizing { align-content: start; }
 /* una sola columna que nunca es más ancha que el recuadro: el texto siempre se ajusta, aunque una pieza sea ancha */
-.lbl-slide { grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: center; align-content: center; }
+.lbl-slide { grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; align-items: center; align-content: center; }
 .lbl-slide[hidden] { display: none; }
 @container lbl (min-width: 660px) {
-  .lbl-slide { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(24px, 5cqi, 56px); }
+  .lbl-slide { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(28px, 5.4cqi, 60px); }
   .lbl-slide-end { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
 }
 .lbl-copy { min-width: 0; display: grid; gap: 14px; align-content: center; }
-.lbl-h { font-family: var(--font-display); font-size: calc(clamp(24px, 4.4cqi, 36px) * var(--ft-k, 1)); color: var(--ft-color, inherit); font-weight: 600; letter-spacing: -0.02em; line-height: 1.15; text-wrap: balance; overflow-wrap: break-word; margin: 0; }
-.lbl-h-xl { font-size: calc(clamp(28px, 6cqi, 48px) * var(--ft-k, 1)); line-height: 1.08; letter-spacing: -0.025em; }
-.lbl-text { margin: 0; font-size: calc(17px * var(--fx-k, 1)); line-height: 1.6; color: var(--fx-color, var(--ink)); max-width: 46ch; text-wrap: pretty; }
+/* títulos: Newsreader 500 con tamaño óptico; a este cuerpo se lee más fina y editorial que en 600 */
+.lbl-h { font-family: var(--font-display); font-size: calc(clamp(25px, 4.4cqi, 37px) * var(--ft-k, 1)); color: var(--ft-color, inherit); font-weight: 500; font-optical-sizing: auto; letter-spacing: -0.021em; line-height: 1.12; text-wrap: balance; overflow-wrap: break-word; margin: 0; }
+.lbl-h-xl { font-size: calc(clamp(30px, 6cqi, 50px) * var(--ft-k, 1)); line-height: 1.05; letter-spacing: -0.026em; }
+.lbl-text { margin: 0; font-size: calc(17px * var(--fx-k, 1)); line-height: 1.62; color: var(--fx-color, var(--ink)); max-width: 46ch; text-wrap: pretty; }
 
 /* el texto de las diapositivas va a la izquierda: en una columna de 46 caracteres el justificado abría huecos grandes
    entre palabras (ver «alineación del texto» en styles.css). El navegador equilibra los finales de línea. */
 .lbl-text { text-align: left; hyphens: manual; }
 .lbl-h { text-align: left; }
-/* rótulo numerado: número en una ficha de tinta (como en el diseño original) y el nombre de la diapositiva en gris */
-.lbl-eyebrow { margin: 0 0 2px; display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: var(--ink-soft); }
-.lbl-eyebrow span { display: inline-grid; place-items: center; min-width: 32px; height: 24px; padding: 0 8px; border-radius: 99px; background: var(--ink); color: var(--bg); font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+/* rótulo de cada diapositiva, como el folio de un cuaderno: el número en remolacha (dónde estás), una raya fina y el nombre.
+   Lo comparten las cuatro presentaciones (.lbl-eyebrow aquí; .ns-eyebrow en Nutri-Score, decisiones y ultraprocesados). */
+.lbl-eyebrow, .ns-eyebrow { margin: 0 0 2px; display: inline-flex; align-items: center; font-size: 13.5px; font-weight: 600; letter-spacing: .01em; line-height: 1.3; color: var(--ink-soft); }
+.lbl-eyebrow span, .ns-eyebrow span { display: inline-flex; align-items: center; height: 18px; margin-right: 11px; padding-right: 11px; border-right: 1px solid var(--line-strong); color: var(--accent); font-family: var(--font-display); font-size: 18px; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; letter-spacing: -0.01em; line-height: 1; }
 
-/* imágenes */
+/* imágenes: fotografías montadas sobre la cartulina, con un filo fino y su sombra */
 .lbl-fig { margin: 0; min-width: 0; display: grid; place-items: center; }
-.lbl-shot { position: relative; width: fit-content; max-width: 100%; border-radius: var(--r); overflow: hidden; box-shadow: var(--shadow-md); }
+.lbl-shot { position: relative; width: fit-content; max-width: 100%; border-radius: var(--r); overflow: hidden; box-shadow: 0 0 0 1px var(--line), var(--e2); }
 .lbl-shot img { display: block; max-width: 100%; height: auto; }
 .lbl-shot-tabla img { max-height: min(560px, 70vh); width: auto; }
 .lbl-shot-ing img { width: 468px; }
@@ -36,27 +56,33 @@
 /* ingredientes: se señala el bloque de la lista */
 .lbl-spot-ing { left: 1.5%; top: 9%; width: 97%; height: 57%; opacity: 1; box-shadow: 0 0 0 999px rgba(0, 0, 0, .4); }
 
-/* botones de columnas */
+/* botones de columnas (y «Dale la vuelta a la caja»): píldoras de papel; la pulsada, en amarillo rotulador como el recuadro de la tabla */
 .lbl-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.lbl-chip { min-height: 44px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 99px; background: var(--panel); font-weight: 500; font-size: 15px; transition: background 160ms var(--ease-out), border-color 160ms, transform 160ms var(--ease-out); }
-.lbl-chip[aria-pressed="true"] { background: var(--marker); border-color: var(--marker); color: #171717; }
+.lbl-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 17px; border: 1px solid var(--line-strong); border-radius: 99px; background: var(--raised); color: var(--ink); font-weight: 600; font-size: 15px; box-shadow: var(--e1), var(--rim); transition: background var(--dur-press) var(--ease-out), border-color var(--dur-press) var(--ease-out), transform var(--dur-press) var(--ease-out); }
+.lbl-chip[aria-pressed="true"] { background: var(--marker); border-color: color-mix(in srgb, var(--marker) 70%, #8A6A00); color: #171717; }
 .lbl-chip:active { transform: scale(0.97); }
+/* «Dale la vuelta a la caja»: un icono de giro (decorativo) que dice qué hace el botón antes de leerlo */
+.lbl-flipbtn::before { content: ""; flex: none; width: 17px; height: 17px; background: currentColor; transition: transform var(--dur-panel) var(--ease-out);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12a8 8 0 0 1 13.7-5.6L20 8.5'/%3E%3Cpath d='M20 3.5v5h-5'/%3E%3Cpath d='M20 12a8 8 0 0 1-13.7 5.6L4 15.5'/%3E%3Cpath d='M4 20.5v-5h5'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12a8 8 0 0 1 13.7-5.6L20 8.5'/%3E%3Cpath d='M20 3.5v5h-5'/%3E%3Cpath d='M20 12a8 8 0 0 1-13.7 5.6L4 15.5'/%3E%3Cpath d='M4 20.5v-5h5'/%3E%3C/svg%3E") center / contain no-repeat; }
+.lbl-flipbtn[aria-pressed="true"]::before { transform: rotate(180deg); }
 
 /* ---------- 1 · la caja que se inclina y se da la vuelta ---------- */
 .lbl-sc { --rx: 0deg; --ry: 0deg; position: relative; width: min(100%, 390px); aspect-ratio: 1; margin-inline: auto; perspective: 1200px; touch-action: pan-y; }
-.lbl-floor { position: absolute; left: 14%; right: 14%; bottom: 1%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, .42), transparent); filter: blur(5px); transition: transform 800ms var(--spring); }
+/* sombra de apoyo sobre la cartulina (no es un halo: está debajo, desplazada y desenfocada) */
+.lbl-floor { position: absolute; left: 15%; right: 15%; bottom: 1.5%; height: 8%; border-radius: 50%; background: radial-gradient(closest-side, rgb(var(--e-c) / .42), transparent); filter: blur(6px); transition: transform 800ms var(--spring); }
 .lbl-sc.flipped .lbl-floor { transform: scaleX(.86); }
 .lbl-tilt { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform 180ms var(--ease-out); }
 .lbl-card3d { position: absolute; inset: 6%; transform-style: preserve-3d; transition: transform 850ms var(--spring); cursor: pointer; }
 .lbl-sc.flipped .lbl-card3d { transform: rotateY(180deg); cursor: default; }
 .lbl-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 20px; overflow: hidden; }
-.lbl-front { background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .1), 0 24px 40px -18px rgba(0, 0, 0, .5); }
+.lbl-front { background: #fff; box-shadow: 0 0 0 1px rgb(0 0 0 / .05), 0 2px 4px rgb(var(--e-c) / .12), 0 28px 44px -22px rgb(var(--e-c) / .5); }
 .lbl-front img { display: block; width: 100%; height: 100%; object-fit: contain; -webkit-user-drag: none; user-select: none; }
-.lbl-back { transform: rotateY(180deg); display: grid; align-content: center; gap: 10px; padding: 7% 8%; background: linear-gradient(150deg, #6E402A, #46271A); box-shadow: 0 24px 40px -18px rgba(0, 0, 0, .55); }
+.lbl-back { transform: rotateY(180deg); display: grid; align-content: center; gap: 10px; padding: 7% 8%; background: linear-gradient(150deg, #6E402A, #46271A); box-shadow: 0 2px 4px rgb(var(--e-c) / .14), 0 28px 44px -22px rgb(var(--e-c) / .55); }
 .lbl-back-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
 .lbl-back-logo { padding: 4px 12px; border-radius: 99px; background: #3E8E4B; color: #fff; font-size: 12px; font-weight: 700; }
 .lbl-back-bar { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .22); }
-.lbl-area { display: grid; gap: 7px; padding: 12px 13px; border: 2px solid transparent; border-radius: 12px; background: #F3EDE4; color: #3A2418; text-align: left; transition: transform 200ms var(--spring), border-color 160ms, box-shadow 200ms; }
+.lbl-area { display: grid; gap: 7px; padding: 12px 13px; border: 2px solid transparent; border-radius: 12px; background: #F3EDE4; color: #3A2418; text-align: left; box-shadow: 0 1px 0 rgb(255 255 255 / .4) inset, 0 4px 10px -6px rgb(0 0 0 / .45); transition: transform 200ms var(--spring), border-color 160ms, box-shadow 200ms; }
 .lbl-area b { font-size: 13.5px; font-weight: 700; }
 .lbl-area i { display: block; height: 6px; border-radius: 3px; background: #D9CCB8; }
 .lbl-area i.s { width: 62%; }
@@ -64,34 +90,35 @@
 .lbl-skel i { height: 5px; }
 .lbl-skel i:nth-child(odd) { width: 100%; } .lbl-skel i:nth-child(even) { width: 78%; }
 .lbl-area:active { transform: scale(.98); }
-@media (hover: hover) and (pointer: fine) { .lbl-area:hover { transform: translateY(-2px); border-color: var(--marker); box-shadow: 0 8px 16px -8px rgba(0, 0, 0, .5); } }
+@media (hover: hover) and (pointer: fine) { .lbl-area:hover { transform: translateY(-2px); border-color: var(--marker); box-shadow: 0 10px 18px -8px rgba(0, 0, 0, .5); } }
 .lbl-back-flap { height: 8px; width: 40%; justify-self: center; margin-top: 4px; border-radius: 4px; background: rgba(255, 255, 255, .18); }
 /* las interrogaciones flotan unas cuantas veces al llegar a la diapositiva y después se quedan quietas (no distraen al leer) */
-.lbl-qm { position: absolute; z-index: 2; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 800; font-size: 19px; box-shadow: 0 6px 14px -6px rgba(0, 0, 0, .4); pointer-events: none; animation: lbl-float 3.2s ease-in-out 3 forwards; }
+.lbl-qm { position: absolute; z-index: 2; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 800; font-size: 19px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 6px 14px -6px rgb(var(--e-c) / .55); pointer-events: none; animation: lbl-float 3.2s ease-in-out 3 forwards; }
 .lbl-qm1 { left: -1%; top: 14%; } .lbl-qm2 { right: 0; top: 4%; width: 26px; height: 26px; font-size: 15px; animation-delay: -1.1s; } .lbl-qm3 { right: 3%; bottom: 20%; width: 28px; height: 28px; font-size: 16px; animation-delay: -2.1s; }
 .lbl-sc.flipped .lbl-qm { opacity: 0; transition: opacity 300ms; }
 @keyframes lbl-float { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-9px) rotate(6deg); } }
 
 /* ---------- 2 · ingredientes: de mayor a menor ---------- */
-.lbl-fig-ing { gap: 14px; justify-items: stretch; }
+.lbl-fig-ing { gap: 16px; justify-items: stretch; }
 .lbl-fig-ing .lbl-shot { justify-self: center; }
 .lbl-ings { display: grid; gap: 10px; width: 100%; max-width: 468px; justify-self: center; }
-.lbl-bar-ing { display: flex; gap: 3px; height: 54px; border-radius: var(--r); overflow: hidden; box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .3); }
-.lbl-seg { flex: 1 1 0; min-width: 0; display: grid; align-content: center; justify-items: center; gap: 1px; padding: 0; border: 0; background: var(--c); color: var(--t); font: 700 11.5px/1.1 var(--font); outline-offset: -3px; transition: filter 160ms, transform 200ms var(--spring); }
-.lbl-seg-n { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: rgba(255, 255, 255, .28); font-size: 11px; }
-.lbl-seg[aria-pressed="true"] { outline: 3px solid #fff; filter: brightness(1.06); }
+/* la barra de ingredientes es una pieza física: cantos redondos, un filo de luz y su sombra */
+.lbl-bar-ing { display: flex; gap: 3px; height: 56px; padding: 3px; border-radius: 15px; background: var(--raised); overflow: hidden; box-shadow: 0 0 0 1px var(--line), var(--e2); }
+.lbl-seg { flex: 1 1 0; min-width: 0; display: grid; align-content: center; justify-items: center; gap: 1px; padding: 0; border: 0; border-radius: 10px; background: var(--c); color: var(--t); font: 700 11.5px/1.1 var(--font); outline-offset: -3px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), inset 0 -2px 0 rgb(0 0 0 / .08); transition: filter 160ms, transform 200ms var(--spring); }
+.lbl-seg-n { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: rgba(255, 255, 255, .3); font-size: 11px; }
+.lbl-seg[aria-pressed="true"] { outline: 3px solid #fff; outline-offset: -3px; filter: brightness(1.06); }
 .lbl-seg:active { transform: scale(.97); }
 @media (hover: hover) and (pointer: fine) { .lbl-seg:hover { filter: brightness(1.1); } }
 .lbl-slide:not([hidden]) .lbl-seg { animation: lbl-wipe 650ms var(--ease-out) both; animation-delay: calc(450ms + var(--i) * 120ms); }
 @keyframes lbl-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-.lbl-ing-detail { margin: 0; min-height: 66px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); font-size: 14px; line-height: 1.4; box-shadow: var(--shadow-sm); }
-.lbl-ing-detail b { flex: none; display: grid; place-items: center; min-width: 38px; height: 38px; padding: 0 6px; border-radius: 50%; background: var(--c); color: var(--t, #fff); font-size: 14px; }
+.lbl-ing-detail { margin: 0; min-height: 66px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r); background: var(--raised); font-size: 14px; line-height: 1.4; box-shadow: var(--e1), var(--rim); }
+.lbl-ing-detail b { flex: none; display: grid; place-items: center; min-width: 38px; height: 38px; padding: 0 6px; border-radius: 50%; background: var(--c); color: var(--t, #fff); font-size: 14px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .22); }
 .lbl-ing-detail strong { font-weight: 600; }
 .lbl-ing-detail em { display: block; margin-top: 2px; font-style: normal; font-size: 13px; color: var(--ink-soft); }
 .lbl-ing-hint { color: var(--ink-soft); }
 
 /* ---------- 3 · valores: columnas y calculadora de raciones ---------- */
-.lbl-calc { display: grid; gap: 10px; padding: 14px 16px 10px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); box-shadow: var(--shadow-md); }
+.lbl-calc { display: grid; gap: 10px; padding: 16px 16px 10px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--raised); box-shadow: var(--e2), var(--rim); }
 .lbl-calc-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
 .lbl-calc-top output { color: var(--ink); font-variant-numeric: tabular-nums; }
 .lbl-calc-mid { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; align-items: center; }
@@ -101,32 +128,34 @@
 .lbl-bowl-body { fill: #F4EEE2; stroke: #D9CBB3; stroke-width: 1.5; }
 .lbl-bowl-shine { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; opacity: .85; }
 .lbl-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.lbl-tile { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 0 4px; padding: 6px 9px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); }
-.lbl-tile b { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* cifras en pozos de papel (sin borde: lo que se lee no necesita caja) */
+.lbl-tile { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 0 4px; padding: 7px 10px; border-radius: var(--r-sm); background: var(--bg); box-shadow: inset 0 1px 2px rgb(var(--e-c) / .06); }
+.lbl-tile b { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .lbl-tile span { font-size: 11.5px; color: var(--ink-soft); }
 .lbl-tile i { grid-column: 1 / -1; font-style: normal; font-size: 11px; color: var(--ink-soft); }
 .lbl-range { --p: 22%; -webkit-appearance: none; appearance: none; width: 100%; height: 36px; margin: 0; background: transparent; cursor: pointer; }
-.lbl-range::-webkit-slider-runnable-track { height: 8px; border-radius: 99px; background: linear-gradient(90deg, var(--accent) var(--p), var(--line) var(--p)); }
-.lbl-range::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -10px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); box-shadow: 0 3px 8px rgba(0, 0, 0, .3); transition: transform 160ms var(--spring); }
+.lbl-range::-webkit-slider-runnable-track { height: 8px; border-radius: 99px; background: linear-gradient(90deg, var(--accent) var(--p), var(--deck-2) var(--p)); box-shadow: inset 0 1px 2px rgb(var(--e-c) / .1); }
+.lbl-range::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -10px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); box-shadow: 0 1px 2px rgb(var(--e-c) / .2), 0 6px 12px -4px rgb(var(--e-c) / .45); transition: transform 160ms var(--spring); }
 .lbl-range:active::-webkit-slider-thumb { transform: scale(1.15); }
-.lbl-range::-moz-range-track { height: 8px; border-radius: 99px; background: var(--line); }
+.lbl-range::-moz-range-track { height: 8px; border-radius: 99px; background: var(--deck-2); }
 .lbl-range::-moz-range-progress { height: 8px; border-radius: 99px; background: var(--accent); }
-.lbl-range::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); box-shadow: 0 3px 8px rgba(0, 0, 0, .3); }
+.lbl-range::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 3px solid var(--accent); box-shadow: 0 1px 2px rgb(var(--e-c) / .2), 0 6px 12px -4px rgb(var(--e-c) / .45); }
 .lbl-range:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
 
 /* ---------- 4 · el monigote, su pregunta y el puente ---------- */
 .lbl-scene { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; min-width: 0; padding-top: 96px; }
 .lbl-guy { width: min(100%, 240px); height: auto; overflow: visible; stroke: none; fill: none; }
-.lbl-bubble { position: absolute; top: 0; left: 50%; transform: translateX(-8%); max-width: min(92%, 300px); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 14px 18px; box-shadow: var(--shadow-md); }
-.lbl-bubble::after { content: ""; position: absolute; left: 22%; bottom: -9px; width: 16px; height: 16px; background: var(--panel); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg); }
+.lbl-bubble { position: absolute; top: 0; left: 50%; transform: translateX(-8%); max-width: min(92%, 300px); background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 15px 19px; box-shadow: var(--e2), var(--rim); }
+.lbl-bubble::after { content: ""; position: absolute; left: 22%; bottom: -9px; width: 16px; height: 16px; background: var(--raised); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); transform: rotate(45deg); }
 .lbl-bubble .lbl-h { font-size: calc(clamp(20px, 3.6cqi, 28px) * var(--ft-k, 1)); }
 .g-skin { fill: #F2C9A5; } .g-hair { fill: #3A2418; } .g-body { fill: var(--accent); } .g-legs { fill: #2B3440; }
 .g-arm { fill: none; stroke: var(--accent); stroke-width: 18; stroke-linecap: round; }
-.g-eyes { fill: #1C1C1C; transform-box: fill-box; transform-origin: center; animation: lbl-blink 4.5s infinite; }
+/* parpadea tres veces y se queda quieto, como las interrogaciones: nada se mueve sin fin mientras se lee */
+.g-eyes { fill: #1C1C1C; transform-box: fill-box; transform-origin: center; animation: lbl-blink 4.5s 3; }
 .g-brow, .g-mouth { fill: none; stroke: #3A2418; stroke-width: 3.5; stroke-linecap: round; }
 .g-mouth { stroke: #8A4B3A; }
 .g-cheek { fill: #E99A8A; opacity: .5; }
-.g-shadow { fill: rgba(0, 0, 0, .1); }
+.g-shadow { fill: rgb(var(--e-c) / .14); }
 .g-box rect:first-child { fill: #5A3322; } .g-box-band { fill: #3E8E4B; } .g-box-bowl { fill: #F3EDE4; }
 .lbl-q text { font: 600 34px var(--font); fill: var(--accent); }
 .lbl-q text:nth-child(2) { font-size: 24px; opacity: .7; }
@@ -134,14 +163,14 @@
 @keyframes lbl-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
 @keyframes lbl-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 
-.lbl-bridge { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; margin-top: 6px; }
-.lbl-node { display: grid; justify-items: center; align-content: start; gap: 8px; padding: 12px 8px; min-height: 44px; border: 1.5px solid var(--line); border-radius: var(--r); background: var(--panel); color: var(--ink); font: 600 13px/1.25 var(--font); text-wrap: balance; transition: border-color var(--dur-ui) var(--ease-out), box-shadow var(--dur-ui) var(--ease-out), transform var(--dur-ui) var(--spring); }
+.lbl-bridge { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; margin-top: 8px; }
+.lbl-node { display: grid; justify-items: center; align-content: start; gap: 8px; padding: 14px 8px 12px; min-height: 44px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--raised); color: var(--ink); font: 600 13px/1.25 var(--font); text-wrap: balance; box-shadow: var(--e1), var(--rim); transition: border-color var(--dur-ui) var(--ease-out), box-shadow var(--dur-ui) var(--ease-out), transform var(--dur-ui) var(--spring); }
 .lbl-node:active { transform: scale(.97); }
-.lbl-node-ico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 19px; }
+.lbl-node-ico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 19px; box-shadow: inset 0 1px 0 rgb(255 255 255 / .2); }
 .lbl-node-ico svg { width: 19px; height: 19px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .lbl-node.ok .lbl-node-ico { background: #038141; } .lbl-node.maybe .lbl-node-ico { background: #EE8100; }
-.lbl-node.ok[aria-pressed="true"] { border-color: #038141; box-shadow: 0 0 0 4px rgba(3, 129, 65, .2); }
-.lbl-node.maybe[aria-pressed="true"] { border-color: #EE8100; box-shadow: 0 0 0 4px rgba(238, 129, 0, .22); }
+.lbl-node.ok[aria-pressed="true"] { border-color: #038141; box-shadow: 0 0 0 4px rgba(3, 129, 65, .18), var(--e2); }
+.lbl-node.maybe[aria-pressed="true"] { border-color: #EE8100; box-shadow: 0 0 0 4px rgba(238, 129, 0, .2), var(--e2); }
 .lbl-link { width: 46px; height: 20px; fill: none; stroke: var(--ink-soft); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
 .lbl-link path:first-child { stroke-dasharray: .1 .07; animation: lbl-march 1.2s linear 5; }
 .lbl-link path:last-child { stroke-dasharray: 1; }
@@ -152,33 +181,38 @@
 .lbl-slide:not([hidden]) .lbl-node.maybe { animation-delay: 650ms; }
 @keyframes lbl-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 
-/* barra de navegación */
-.lbl-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding: 10px clamp(12px, 3cqi, 20px); border-top: 1px solid var(--line); background: var(--panel); }
+/* ---------- barra de navegación: la bandeja de la cartulina ---------- */
+.lbl-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding: 12px clamp(14px, 3cqi, 22px); border-top: 1px solid var(--line); background: color-mix(in srgb, var(--deck) 55%, var(--deck-2)); }
 .lbl-bar [data-lbl="prev"] { justify-self: start; }
 .lbl-bar [data-lbl="next"] { justify-self: end; }
-.lbl-btn { min-height: 44px; padding: 8px 20px; border-radius: var(--r); border: 1px solid transparent; font-weight: 700; font-size: 15px; transition: transform var(--dur-press) var(--ease-out), background var(--dur-ui) var(--ease-out), border-color var(--dur-ui) var(--ease-out), opacity var(--dur-ui) var(--ease-out); }
-.lbl-btn.solid { background: var(--accent); color: var(--on-accent); box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--accent) 70%, transparent); }
-.lbl-btn.ghost { background: var(--panel); border-color: var(--line); }
-.lbl-btn:disabled { opacity: .4; cursor: default; }
+.lbl-btn { min-height: 44px; padding: 8px 20px; border-radius: var(--r); border: 1px solid transparent; font-weight: 700; font-size: 15px; transition: transform var(--dur-press) var(--ease-out), background var(--dur-ui) var(--ease-out), border-color var(--dur-ui) var(--ease-out), color var(--dur-ui) var(--ease-out), opacity var(--dur-ui) var(--ease-out); }
+.lbl-btn.solid { background: var(--accent); color: var(--on-accent); box-shadow: inset 0 1px 0 rgb(255 255 255 / .16), var(--e1); }
+.lbl-btn.ghost { background: var(--raised); color: var(--ink); border-color: var(--line-strong); box-shadow: var(--e1), var(--rim); }
+.lbl-btn:disabled { opacity: .45; cursor: default; box-shadow: none; }
+/* en la última diapositiva «Siguiente» se apaga en neutro (antes, un rosa desvaído que parecía activo) */
+.lbl-btn.solid:disabled { opacity: 1; background: var(--deck-2); color: color-mix(in srgb, var(--ink-soft) 80%, transparent); box-shadow: inset 0 0 0 1px var(--line); }
 .lbl-btn:active:not(:disabled) { transform: scale(0.97); }
-/* progreso de la presentación: un segmento por diapositiva; las vistas, en verde; la actual se rellena al llegar */
-.lbl-dots { display: flex; }
-.lbl-dot { position: relative; width: 30px; height: 44px; border: 0; padding: 0; background: transparent; }
+/* progreso de la presentación: un tramo por diapositiva. Los ya vistos, en verde; el actual, en remolacha y algo más grueso;
+   los que faltan, en gris cálido. El actual se rellena de izquierda a derecha al llegar. */
+.lbl-dots { display: flex; align-items: center; }
+.lbl-dot { position: relative; width: 38px; height: 44px; border: 0; padding: 0; background: transparent; border-radius: 6px; }
 .lbl-dot::before, .lbl-dot::after { content: ""; position: absolute; left: 4px; right: 4px; top: 50%; height: 4px; margin-top: -2px; border-radius: 99px; }
-.lbl-dot::before { background: var(--line); transition: background var(--dur-ui) var(--ease-out); }
+.lbl-dot::before { background: color-mix(in srgb, var(--line-strong) 75%, transparent); transition: background var(--dur-ui) var(--ease-out); }
 .lbl-dot.done::before { background: var(--leaf); }
-.lbl-dot::after { background: var(--accent); transform: scaleX(0); transform-origin: left center; transition: transform var(--dur-ui) var(--ease-out); }
+.lbl-dot::after { height: 6px; margin-top: -3px; background: var(--accent); transform: scaleX(0); transform-origin: left center; transition: transform var(--dur-ui) var(--ease-out); }
 .lbl-dot[aria-current="step"]::after { transform: scaleX(1); transition-duration: 520ms; }
+.lbl-dot:focus-visible { outline-offset: -2px; }
 @media (hover: hover) and (pointer: fine) {
   .lbl-btn.ghost:hover:not(:disabled), .lbl-chip:hover:not([aria-pressed="true"]), .lbl-node:hover:not([aria-pressed="true"]) { background: var(--hover); }
-  .lbl-btn.ghost:hover:not(:disabled) { border-color: color-mix(in srgb, var(--ink) 22%, var(--line)); }
-  .lbl-btn.solid:hover:not(:disabled) { transform: translateY(-1px); }
-  .lbl-dot:not([aria-current]):not(.done):hover::before { background: color-mix(in srgb, var(--ink-soft) 45%, var(--line)); }
+  .lbl-btn.ghost:hover:not(:disabled) { border-color: color-mix(in srgb, var(--ink) 30%, var(--line-strong)); }
+  .lbl-btn.solid:hover:not(:disabled) { transform: translateY(-1px); background: color-mix(in srgb, var(--accent) 88%, var(--ink)); }
+  .lbl-chip:hover:not([aria-pressed="true"]), .lbl-node:hover:not([aria-pressed="true"]) { transform: translateY(-1px); }
+  .lbl-dot:not([aria-current]):not(.done):hover::before { background: var(--ink-soft); }
 }
 @container lbl (max-width: 460px) {
   .lbl-stage { min-height: 0; }
   /* barra en dos filas: arriba el progreso a todo lo ancho; abajo, Anterior y Siguiente (antes «Siguiente» se salía a 375 px) */
-  .lbl-bar { grid-template-columns: 1fr 1fr; grid-template-areas: "dots dots" "prev next"; row-gap: 2px; padding-top: 2px; }
+  .lbl-bar { grid-template-columns: 1fr 1fr; grid-template-areas: "dots dots" "prev next"; row-gap: 2px; padding-top: 4px; }
   .lbl-dots { grid-area: dots; justify-content: center; }
   .lbl-bar [data-lbl="prev"] { grid-area: prev; justify-self: stretch; }
   .lbl-bar [data-lbl="next"] { grid-area: next; justify-self: stretch; }
@@ -188,8 +222,13 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .g-eyes, .lbl-q, .lbl-qm, .lbl-link path, .lbl-slide .lbl-seg, .lbl-slide .lbl-node { animation: none !important; }
-  .lbl-spot, .lbl-chip, .lbl-btn, .lbl-card3d, .lbl-tilt, .lbl-floor, .lbl-area, .lbl-seg, .lbl-node, .lbl-range::-webkit-slider-thumb, .lbl-dot::before, .lbl-dot::after { transition: none !important; }
+  .lbl-spot, .lbl-chip, .lbl-btn, .lbl-card3d, .lbl-tilt, .lbl-floor, .lbl-area, .lbl-seg, .lbl-node, .lbl-range::-webkit-slider-thumb, .lbl-dot::before, .lbl-dot::after, .lbl-flipbtn::before { transition: none !important; }
 }
+
+/* páginas sueltas (etiquetado.html, nutriscore.html, decisiones.html, ultraprocesados.html): la presentación va sobre una
+   hoja, como dentro de la Academia, para que la cartulina tenga dónde apoyarse */
+main.solo { max-width: 1040px; margin: 16px auto 40px; padding: 22px clamp(16px, 4vw, 48px) 40px; background: var(--panel); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--e3), var(--rim); }
+@media (max-width: 760px) { main.solo { margin: 0; border: 0; border-radius: 0; box-shadow: none; padding: 16px 16px 40px; } }
 
 /* editor (Editar contenido) */
 .lbl-ed { display: grid; gap: 8px; margin-top: 10px; }
