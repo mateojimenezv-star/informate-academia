@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="La nevera de Infórmate Academia: abre la puerta y elige un recurso.">
+  <meta name="theme-color" content="#F3F1EC">
+  <link rel="icon" href="assets/mateo-avatar.jpg" type="image/jpeg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700;800&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="nevera.css">
+  <!-- Three.js: la misma versión fija y el mismo CDN que el plato de Harvard (index.html) -->
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+  <title>Infórmate Academia</title>
+  <script>
+    document.documentElement.classList.replace("no-js", "js");
+    try { var t = localStorage.getItem("academia-tema"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+    /* respaldo: si la escena 3D no llega (sin módulos, sin red o un error), se ve la nevera dibujada y la lista */
+    window.nvFallback = function () { var s = document.getElementById("nevera"); if (s && s.dataset.state !== "ready") s.dataset.state = "fallback"; };
+    setTimeout(function () { var s = document.getElementById("nevera"); if (s && s.dataset.state === "loading") s.dataset.state = "slow"; }, 15000);
+  </script>
+</head>
+<body class="nv">
+  <header class="nv-top">
+    <h1 class="nv-brand">
+      <a href="index.html"><img src="assets/mateo-avatar.jpg" alt="" width="36" height="36"><span>Infórmate Academia</span></a>
+    </h1>
+    <a class="nv-btn nv-btn-quiet" href="#lista">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6.5H20M9.5 12H20M9.5 17.5H20"/><path d="M4.75 6.5h.01M4.75 12h.01M4.75 17.5h.01"/></svg>
+      <span>Ver en lista</span>
+    </a>
+  </header>
+
+  <main class="nv-main">
+    <!-- Escena: el lienzo 3D es decorativo; la nevera se usa con el botón y con los enlaces de cada alimento (nevera.js) -->
+    <div class="nv-stage" id="nevera" data-state="loading">
+      <div class="nv-scene" aria-hidden="true"></div>
+      <div class="nv-loader" aria-hidden="true">
+        <svg viewBox="0 0 100 196">
+          <rect x="1.5" y="1.5" width="97" height="185" rx="3"/>
+          <path d="M50 1.5V119.5M1.5 120.5h97M1.5 150.5h97"/>
+          <path d="M47 42v44M53 42v44M28 124h44M28 154h44"/>
+          <path d="M6 192h88"/>
+        </svg>
+      </div>
+      <p class="nv-sr" id="nv-status" role="status"></p>
+      <div class="nv-fallback">
+        <p>Tu navegador no puede mostrar la nevera en 3D.</p>
+        <a class="nv-btn nv-btn-quiet" href="#lista">Ver en lista</a>
+      </div>
+      <!-- primero la acción principal (abrir), después los alimentos: así es el orden con el teclado -->
+      <div class="nv-bar">
+        <button class="nv-btn nv-door" id="nv-door" type="button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.75" width="12" height="18.5" rx="2.25"/><path d="M6 9.5h12M9 5.5v2M9 12v3.5"/></svg>
+          <span class="nv-door-t">Abrir la nevera</span>
+        </button>
+      </div>
+      <ul class="nv-spots" id="nv-spots"></ul>
+    </div>
+
+    <!-- La misma navegación en texto: es la fuente de los títulos y enlaces que usa la nevera -->
+    <section class="nv-list" id="lista" tabindex="-1" aria-labelledby="lista-t">
+      <h2 id="lista-t">Recursos</h2>
+      <ul>
+        <li>
+          <a class="nv-item" href="etiquetado.html" data-food="etiquetado">
+            <span class="nv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5.5" y="2.75" width="13" height="18.5" rx="1.5"/><path d="M5.5 7.25h13"/><path d="M8.75 13.25h6.5a3.25 3.25 0 0 1-6.5 0z"/></svg></span>
+            <span class="nv-item-t">Cómo leer la etiqueta nutricional</span>
+          </a>
+        </li>
+        <li>
+          <a class="nv-item" href="nutriscore.html" data-food="nutriscore">
+            <span class="nv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 6.5h14"/><path d="M6.25 6.5l1.2 12.4a1.75 1.75 0 0 0 1.74 1.6h5.62a1.75 1.75 0 0 0 1.74-1.6l1.2-12.4"/><path d="M6.6 10.5h10.8"/><path d="M7.5 3.75h9"/></svg></span>
+            <span class="nv-item-t">Nutri-Score</span>
+          </a>
+        </li>
+        <li>
+          <a class="nv-item" href="decisiones.html" data-food="decisiones">
+            <span class="nv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2.75 14.25c0-3.1 2.45-5.25 5.6-5.25 2.3 0 3.4 1.35 3.4 3.3 0 2.75-2.3 5-5.45 5-2.15 0-3.55-1.15-3.55-3.05z"/><path d="M5.25 15.25c1.2.55 2.85.55 4.2-.25"/><rect x="14" y="8.75" width="7.25" height="12.25" rx="1.75"/><path d="M14.75 5.25h5.75v3.5h-5.75z"/></svg></span>
+            <span class="nv-item-t">Toma de decisiones en salud</span>
+          </a>
+        </li>
+        <li>
+          <a class="nv-item" href="ultraprocesados.html" data-food="ultraprocesados">
+            <span class="nv-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="8" cy="14" r="5.25"/><circle cx="8" cy="14" r="1.6"/><rect x="15.25" y="4.75" width="6" height="15.5" rx="1.4"/><path d="M15.25 8h6"/></svg></span>
+            <span class="nv-item-t">Ultraprocesados</span>
+          </a>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <script src="movimiento.js"></script>
+  <script type="module" src="nevera.js" onerror="nvFallback()"></script>
+  <script nomodule>nvFallback();</script>
+</body>
+</html>
