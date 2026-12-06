@@ -9,7 +9,7 @@
   --up-fr: #2F8F5B; --up-fr-ink: #23704A; --up-paper: #FFFDF7; --up-paper-ink: #2A2420; --up-paper-line: #E7DFCF;
   --up-cos: #FFD84D; --up-cos-t: #3D3000; --spring: var(--ease-settle);
 }
-.up .lbl-stage { min-height: 600px; }
+.up .lbl-stage { min-height: min(600px, 56vh); }
 .up-panel { gap: 14px; container: uppanel / inline-size; }
 .up .lbl-copy > .ns-seg, .up .lbl-copy > .up-spec, .up .lbl-copy > .up-hwrap, .up .lbl-copy > .up-legend, .up .lbl-copy > .up-honest { max-width: 46ch; }
 .up-art { display: block; width: 100%; height: auto; overflow: visible; stroke: none; fill: none; }
@@ -17,7 +17,7 @@
 .up-ex { display: inline-block; padding: 1px 8px; border-radius: 99px; border: 1px dashed var(--line-strong); background: var(--bg); font-weight: 600; color: var(--ink-soft); white-space: nowrap; }
 .up-cap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
 .up-ref a { color: inherit; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
-.up-num { font-family: var(--font-display); font-size: 27px; font-weight: 600; letter-spacing: -.02em; line-height: 1.05; font-variant-numeric: tabular-nums lining-nums; }
+.up-num { font-family: var(--font-display); font-size: var(--fs-28); font-weight: 600; letter-spacing: -.02em; line-height: 1.05; font-variant-numeric: tabular-nums lining-nums; }
 .up-tip { margin: 0; min-height: 3em; padding: 10px 12px; border-radius: 12px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line-soft); font-weight: 500; line-height: 1.45; color: var(--ink-soft); text-wrap: pretty; }
 .up-tip b { color: var(--ink); }
 

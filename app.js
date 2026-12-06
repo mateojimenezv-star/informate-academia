@@ -167,7 +167,7 @@
   /* ---------- iconos y piezas ---------- */
   const I = {
     plan: '<rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16"/>',
-    compra: '<path d="M5 7h14l-1.4 11a2 2 0 0 1-2 1.7H8.4a2 2 0 0 1-2-1.7z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
+    compra: '<path d="M3.5 10h17l-1.7 8.4a2 2 0 0 1-2 1.6H7.2a2 2 0 0 1-2-1.6z"/><path d="M8 10l3-6M16 10l-3-6M9.5 13.5v3M14.5 13.5v3"/>',   /* cesta de la compra (antes parecía la papelera de «Eliminar») */
     nota: '<path d="M6 4h9l3 3v13H6z"/><path d="M9 11h6M9 15h6"/>',
     recurso: '<path d="M6 4h9l3 3v13H6z"/><path d="M9 11h6M9 15h6"/>',
     up: '<path d="M6 14l6-6 6 6"/>', down: '<path d="M6 10l6 6 6-6"/>', trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>', plus: '<path d="M12 5v14M5 12h14"/>',
@@ -279,6 +279,8 @@
   /* título del documento: con formato (color, tamaño, letra) si lo tiene; si no, palabra a palabra para la animación de entrada */
   const richTitle = t => (window.academiaRich && window.academiaRich.has(t) ? `<span class="w">${RT(t)}</span>` : words(t));
   const delBtn = (act, attrs, label) => `<button class="mini danger" data-act="${act}" ${attrs} aria-label="${label}">${ico("trash")}<span class="arm-t">¿Eliminar?</span></button>`;
+  /* «Continuar»: lleva al siguiente documento pendiente; va junto al título de la lista y al final de cada documento */
+  const contBtn = (cls = "btn-link") => `<button class="${cls} btn-continue" type="button" data-act="continue"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg><span>Continuar</span></button>`;
   const cover = () => `<div class="cover"><img src="assets/mateo-retrato.jpg" alt="Mateo, nutricionista y dietista" width="760" height="636"></div>`;
 
   /* ---------- vista: lista ---------- */
@@ -338,12 +340,12 @@
       : editing && isAdmin() ? `<textarea class="ed-text" data-f="area-intro" aria-label="Descripción de la página">${esc(intro(route.area))}</textarea>` : `<p>${esc(intro(route.area))}</p>`;
     return `<div class="page">
       <div class="col-main">
-        <h1 class="title">${title}</h1>
+        ${editing || ro ? `<h1 class="title">${title}</h1>` : `<div class="title-row"><h1 class="title">${title}</h1>${contBtn()}</div>`}
         <div class="progress" role="progressbar" aria-label="Progreso" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="transform:scaleX(${s.pct})"></i></div>
         <p class="progress-label"><span class="n">${s.done}</span> de ${s.total} completadas (<span class="p">${pct}</span>%)</p>
         ${notes}${secHtml}${adds}
       </div>
-      <aside class="aside">${cover()}<div class="about"><h3>Acerca de</h3><span class="tag">${esc(a.tag)}</span>${about}</div></aside>
+      <aside class="aside${route.area === "planificacion" ? " aside-lg" : ""}">${cover()}<div class="about"><h3>Acerca de</h3><span class="tag">${esc(a.tag)}</span>${about}</div></aside>
     </div>`;
   }
 
@@ -415,14 +417,14 @@
     const title = editing ? `<input class="ed-input" data-f="item-title" data-iid="${item.id}" value="${esc(item.title)}" aria-label="Título">` : richTitle(item.title);
     const checks = item.blocks.map((b, i) => [b, i]).filter(([b]) => b.t === "check"), cd = checks.filter(([b, i]) => chk[bk(b, i)]).length;
     return `<article class="doc${item.blocks.some(b => b.t === "plate" || b.t === "label" || b.t === "nutri" || b.t === "decide" || b.t === "ultra") ? " doc-wide" : ""}">
-      <p class="crumb">${esc(area().title)} · ${esc(sec.title)}${checks.length ? ` · <span class="cc">${cd}/${checks.length}</span> en la cesta` : ""}${!sec.published && isAdmin() ? ` · <span class="pill draft">Borrador</span>` : ""}</p>
+      <p class="crumb">${esc(area().title)}${(sec.title || "").trim() === area().title.trim() ? "" : ` · ${esc(sec.title)}`}${checks.length ? ` · <span class="cc">${cd}/${checks.length}</span> en la cesta` : ""}${!sec.published && isAdmin() ? ` · <span class="pill draft">Borrador</span>` : ""}</p>
       <h1 class="title">${title}</h1>
       <div class="body">${blocks}</div>
       <div class="doc-actions">
         ${ro
           ? `<p class="file-meta">${P(item.id).done ? "Completado por el paciente" : "El paciente aún no lo ha marcado como completado"}</p>`
           : `<button class="btn-line ${prog(item.id).done ? "on" : ""}" data-act="doc-done">${ico("check")} ${prog(item.id).done ? "Completado" : "Marcar como completado"}</button>
-        ${checks.length && !editing ? `<button class="btn-line" data-act="uncheck-all">Vaciar la cesta</button>` : ""}`}
+        ${checks.length && !editing ? `<button class="btn-line" data-act="uncheck-all">Vaciar la cesta</button>` : ""}${editing ? "" : contBtn("btn-line")}`}
       </div></article>`;
   }
 
@@ -439,8 +441,9 @@
     $("#view").innerHTML = patientList ? renderPatients() : f ? renderDoc(f) : renderList();
     $$(".nav-item").forEach(n => n.dataset.nav === route.area ? n.setAttribute("aria-current", "page") : n.removeAttribute("aria-current"));
     $("#btn-back").hidden = !(route.itemId || (inPatients() && route.patientId));
-    $("#btn-continue").hidden = editing || inPatients();
     $("#edit-pill").hidden = !editing;
+    /* sin «Volver» ni «Modo edición», la barra superior se recoge (styles.css: .topbar.is-empty) */
+    $("#topbar").classList.toggle("is-empty", $("#btn-back").hidden && !editing);
     document.title = (patientList ? "Pacientes" : (f ? PL(f.item.title) + " · " : "") + area().title) + " · Infórmate Academia";
     moveInk();
     if (f && !editing) { mountPlates(); mountLabels(); mountNutris(); mountDecides(); mountUltras(); }
@@ -489,6 +492,7 @@
       } else if (!isDoc) {
         tl.from(".progress i", { scaleX: 0, duration: 1.05, ease: EZ.inOut }, .1)
           .from(".progress-label", { autoAlpha: 0, y: 6, duration: .5, ...C }, .14)
+          .from(".title-row .btn-continue", { autoAlpha: 0, x: -6, duration: .5, ...C }, .3)
           .from(".sec-body", { autoAlpha: 0, duration: .6, stagger: .09 }, .24)   /* la línea de cada sección llega con su cabecera */
           .from(".col-main > .empty, .col-main > .ed-add, .sec-head, .item, .ed-item, .sec-body > .ed-bar, .sec-actions", { y: 12, autoAlpha: 0, duration: .55, stagger: { each: .045, amount: .5 }, ...C }, .2)
           .from(".aside", { y: 18, autoAlpha: 0, duration: .75, ...C }, .1)
@@ -807,16 +811,23 @@
 
   /* ---------- barra superior y lateral ---------- */
   $("#btn-back").addEventListener("click", () => { location.hash = route.itemId ? base() : "#/pacientes"; });
-  $("#btn-continue").addEventListener("click", () => {
+  acts.continue = () => {
     const items = areaItems(route.area); let next;
     if (route.itemId) { const i = items.findIndex(x => x.id === route.itemId); next = items[i + 1] || items.find(x => !prog(x.id).done); } else next = items.find(x => !prog(x.id).done);
     if (!next) { toast("¡Todo completado!"); return; }
     location.hash = `#/${route.area}/${next.id}`;
-  });
+  };
+  /* «Más» en el pie del panel lateral: despliega «Copiar enlace de registro» y «Restaurar ejemplo» */
+  const moreBtn = $("#btn-more"), moreMenu = $("#more-menu");
+  const setMore = open => { moreBtn.setAttribute("aria-expanded", open); moreMenu.hidden = !open; };
+  moreBtn.addEventListener("click", () => setMore(moreMenu.hidden));
+  moreMenu.addEventListener("click", e => { if (e.target.closest("#btn-invite")) setMore(false); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !moreMenu.hidden) { setMore(false); moreBtn.focus(); } });
+  document.addEventListener("click", e => { if (!moreMenu.hidden && !e.target.closest("#edit-tools")) setMore(false); });
   $("#btn-edit").addEventListener("click", async e => {
     editing = !editing;
     e.currentTarget.setAttribute("aria-pressed", editing); e.currentTarget.querySelector("span").textContent = editing ? "Terminar edición" : "Editar contenido";
-    $("#edit-tools").hidden = !editing;
+    $("#edit-tools").hidden = !editing; setMore(false);
     if (!editing) await flush();
     render(false);
     play($("#view"), [{ opacity: .35 }, { opacity: 1 }], { duration: 260, easing: EC.out });   /* el cambio a edición se funde, no salta */
@@ -840,7 +851,7 @@
 
   const themeBtn = $("#btn-theme");
   const isDark = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
-  const syncTheme = () => { const d = isDark(); themeBtn.querySelector("span").textContent = d ? "Modo claro" : "Modo oscuro"; themeBtn.setAttribute("aria-label", d ? "Cambiar a modo claro" : "Cambiar a modo oscuro"); $('meta[name="theme-color"]').setAttribute("content", d ? "#101416" : "#F3F1EC"); };
+  const syncTheme = () => { const d = isDark(); themeBtn.querySelector("span").textContent = d ? "Modo claro" : "Modo oscuro"; themeBtn.setAttribute("aria-label", d ? "Cambiar a modo claro" : "Cambiar a modo oscuro"); themeBtn.title = d ? "Cambiar a modo claro" : "Cambiar a modo oscuro"; $('meta[name="theme-color"]').setAttribute("content", d ? "#101416" : "#EFECE5"); };
   themeBtn.addEventListener("click", () => {
     const n = isDark() ? "light" : "dark";
     const apply = () => { document.documentElement.dataset.theme = n; try { localStorage.setItem("academia-tema", n); } catch {} syncTheme(); };
