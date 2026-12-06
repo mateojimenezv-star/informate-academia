@@ -1,4 +1,4 @@
-/* Hallmark · redesign: restyle · app · theme: brand (remolacha, verde hoja, rotulador) · type: Source Serif 4 + Source Sans 3 · built: the project
+/* Hallmark · redesign: restyle · app · theme: brand (remolacha, verde hoja, rotulador) · type: Red Hat Display + Red Hat Text · built: the project
    Critique: cuaderno clínico cálido; papel, tinta profunda y una sola tinta de acción (remolacha). Títulos en serif de revista científica, texto en grotesca legible.
    waive 48: las ilustraciones de los recursos (alimentos, Nutri-Score oficial, cajas) guardan sus colores propios en su CSS; la interfaz pasa siempre por tokens.
    waive 9: los rótulos numerados de las diapositivas (01 · Qué es) se mantienen, ya sin mayúsculas forzadas ni espaciado.
@@ -28,8 +28,8 @@
   --shadow-c: 27 37 40;
 
   /* tipografía */
-  --font: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-display: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+  --font: "Red Hat Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Red Hat Display", "Segoe UI", system-ui, sans-serif;
   /* escala única de letra (px). Nada visible por debajo de 12; los rótulos funcionales van a 13.
      Excepciones: títulos fluidos (clamp/cqi) y las letras dentro del logotipo Nutri-Score dibujado. */
   --fs-12: 12px;
@@ -51,7 +51,7 @@
   --shadow-sm: 0 1px 2px rgb(var(--shadow-c) / .06);
   --shadow-md: 0 1px 2px rgb(var(--shadow-c) / .05), 0 14px 34px -20px rgb(var(--shadow-c) / .30);
   --shadow-lg: 0 2px 4px rgb(var(--shadow-c) / .05), 0 28px 60px -30px rgb(var(--shadow-c) / .45);
-  --side-w: 264px;        /* 288 px a partir de 1280 px de ancho (más abajo) */
+  --side-w: 296px;        /* 328 px a partir de 1280 px de ancho (más abajo) */
 
   /* movimiento: un solo sistema para la web y los recursos (movimiento.js usa las mismas curvas).
      out = entrar y responder · in-out = moverse en pantalla · settle = asentarse con un rebote mínimo */
@@ -105,7 +105,7 @@
 }
 
 /* panel lateral más ancho en pantallas grandes: el menú (16 px) y la marca (22 px) respiran */
-@media (min-width: 1280px) { :root { --side-w: 288px; } }
+@media (min-width: 1280px) { :root { --side-w: 328px; } }
 
 * { box-sizing: border-box; }
 /* superficies del navegador con la paleta: barras de desplazamiento, controles nativos y cursor de texto */
@@ -171,18 +171,18 @@ body[data-state="loading"]::after { content: ""; position: fixed; left: 50%; top
 
 .side { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 22px 14px 16px 18px; background: var(--bg); min-width: 0; }
 .brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 26px; }
-.brand-name { font-family: var(--font-display); font-size: var(--fs-22); font-weight: 600; letter-spacing: -0.01em; line-height: 1.15; }
+.brand-name { font-family: var(--font-display); font-size: var(--fs-28); font-weight: 600; letter-spacing: -0.01em; line-height: 1.15; }
 
 .nav { position: relative; display: grid; gap: 2px; }
-.nav-item { position: relative; z-index: 1; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 10px 12px; border-radius: var(--r); text-decoration: none; font-size: var(--fs-16); font-weight: 500; line-height: 1.25; color: var(--ink-soft); transition: transform var(--dur-press) var(--ease-out), color var(--dur-ui) var(--ease-out), background var(--dur-ui) var(--ease-out); }
-.nav-item svg { width: 20px; height: 20px; transition: color var(--dur-ui) var(--ease-out); }
+.nav-item { position: relative; z-index: 1; display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 12px 14px; border-radius: var(--r); text-decoration: none; font-size: var(--fs-18); font-weight: 500; line-height: 1.25; color: var(--ink-soft); transition: transform var(--dur-press) var(--ease-out), color var(--dur-ui) var(--ease-out), background var(--dur-ui) var(--ease-out); }
+.nav-item svg { width: 24px; height: 24px; transition: color var(--dur-ui) var(--ease-out); }
 .nav-item[aria-current="page"] { color: var(--ink); font-weight: 600; }
 .nav-item[aria-current="page"] svg { color: var(--accent); }
 .nav-item:active { transform: scale(0.98); }
 @media (hover: hover) and (pointer: fine) { .nav-item:hover { color: var(--ink); } .nav-item:not([aria-current="page"]):hover { background: color-mix(in srgb, var(--panel) 55%, transparent); } }
 /* la «tinta» del menú: una sola pieza que se desliza a la entrada activa (app.js la coloca) */
 .nav-item .nav-s { display: none; }   /* «Plan»: rótulo corto solo en el móvil */
-.nav-ink { position: absolute; left: 0; top: 0; width: 100%; height: 48px; border-radius: var(--r); background: var(--panel); box-shadow: var(--shadow-sm), 0 0 0 1px var(--line); z-index: 0; pointer-events: none; }
+.nav-ink { position: absolute; left: 0; top: 0; width: 100%; height: 56px; border-radius: var(--r); background: var(--panel); box-shadow: var(--shadow-sm), 0 0 0 1px var(--line); z-index: 0; pointer-events: none; }
 
 .side-foot { margin-top: auto; display: grid; gap: 8px; }
 .admin-only { display: grid; gap: 8px; }
@@ -197,9 +197,9 @@ body[data-state="loading"]::after { content: ""; position: fixed; left: 50%; top
 .account { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
 .account-name { font-size: var(--fs-14); line-height: 1.4; color: var(--ink-soft); padding: 4px 4px 2px; overflow-wrap: anywhere; }
 
-.btn-quiet { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid transparent; border-radius: var(--r); background: transparent; text-align: left; font-size: var(--fs-small); font-weight: 500; color: var(--ink-soft); transition: background 160ms var(--ease-out), color 160ms, transform 160ms var(--ease-out); }
-.btn-quiet svg { width: 18px; height: 18px; }
-.btn-quiet.small { font-size: var(--fs-14); border-color: var(--line); border-style: dashed; }
+.btn-quiet { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid transparent; border-radius: var(--r); background: transparent; text-align: left; font-size: var(--fs-16); font-weight: 500; color: var(--ink-soft); transition: background 160ms var(--ease-out), color 160ms, transform 160ms var(--ease-out); }
+.btn-quiet svg { width: 20px; height: 20px; }
+.btn-quiet.small { font-size: var(--fs-16); border-color: var(--line); border-style: dashed; }
 .btn-quiet:active { transform: scale(0.98); }
 .btn-quiet[hidden] { display: none; }
 .btn-quiet[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
