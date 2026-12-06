@@ -1,3 +1,0 @@
-Modelos de fruta y verdura de Poly Haven (https://polyhaven.com), licencia CC0 1.0 (dominio público).
-Descargados el 2026-12-05 en glTF 1K desde dl.polyhaven.org; integridad comprobada con MD5.
-Modelos: food_apple_01, bananas, lemon, yellow_onion, sweet_potato, food_avocado_01, food_kiwi_01, food_lime_01, food_pomegranate_01, food_pears_asian_01, food_lychee_01, food_ginger_01.

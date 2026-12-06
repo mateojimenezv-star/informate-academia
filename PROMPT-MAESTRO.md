@@ -15,7 +15,7 @@ Actúa como director de arte y design engineer senior. Vas a diseñar y construi
 
 ## Dirección visual (que no parezca plantilla)
 - Identidad: papel frío (#F2F3EE), tinta profunda (#1C2A2E), remolacha (#8E1B4C) para actuar, verde hoja (#2F6B4F) para lo completado, rotulador amarillo (#FFD84D) solo para avisos. **Nunca violeta.**
-- Tipografía: serif con carácter para títulos (Young Serif) + grotesca limpia para texto (Hanken Grotesk).
+- Tipografía: serif con carácter para títulos (Source Serif 4) + sans humanista para texto (Source Sans 3).
 - Un objeto ilustrado propio como protagonista de la tarjeta lateral (un plato generado en SVG con ingredientes flotando), no fotos de stock genéricas ni portadas de "curso".
 - Una idea memorable por pantalla, no un collage de efectos. Bordes iguales a izquierda y derecha, espaciado generoso, una sola acción principal por vista.
 

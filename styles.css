@@ -1,4 +1,4 @@
-/* Hallmark · redesign: restyle · app · theme: brand (remolacha, verde hoja, rotulador) · type: Newsreader + Hanken Grotesk · built: the project
+/* Hallmark · redesign: restyle · app · theme: brand (remolacha, verde hoja, rotulador) · type: Source Serif 4 + Source Sans 3 · built: the project
    Critique: cuaderno clínico cálido; papel, tinta profunda y una sola tinta de acción (remolacha). Títulos en serif de revista científica, texto en grotesca legible.
    waive 48: las ilustraciones de los recursos (alimentos, Nutri-Score oficial, cajas) guardan sus colores propios en su CSS; la interfaz pasa siempre por tokens.
    waive 9: los rótulos numerados de las diapositivas (01 · Qué es) se mantienen, ya sin mayúsculas forzadas ni espaciado.
@@ -27,8 +27,8 @@
   --shadow-c: 27 37 40;
 
   /* tipografía */
-  --font: "Hanken Grotesk", "Segoe UI", system-ui, -apple-system, sans-serif;
-  --font-display: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --font: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Source Serif 4", "Iowan Old Style", Georgia, serif;
   --fs-body: 16px;
   --fs-small: 14px;
   --fs-tiny: 13px;
