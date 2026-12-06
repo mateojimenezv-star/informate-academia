@@ -1,73 +1,121 @@
-/* Hallmark · page: nevera 3D (muestra) · app · theme: brand, heredado de styles.css (remolacha para actuar, verde hoja para lo completado, papel cálido) · type: Newsreader + Hanken Grotesk · signature: la nevera que se abre con el peso de una puerta real y guarda los recursos
-   Critique: una idea por pantalla: la nevera es la escena y abrirla es la única acción; cada alimento es un recurso y la lista de debajo dice lo mismo en texto. Nada de frases de relleno ni adornos fuera de la escena.
+/* Hallmark · page: nevera 3D (portada) · app · theme: brand, heredado de styles.css (remolacha para actuar, verde hoja para lo completado, papel cálido) · type: Newsreader + Hanken Grotesk (Caveat solo dentro del papel 3D) · signature: el paseo por un mercado hasta la nevera, que se abre con el peso de una puerta real
+   Critique: una idea por pantalla: andar hasta la nevera; al llegar, tres cosas que se pueden tocar (calendario, lista, abrir). La interfaz es mínima y de papel: la escena manda.
    waive 44b: el título es la marca y no lleva frase debajo; el encargo limita el texto nuevo a la interfaz de la nevera.
-   waive 10a: las zonas pulsables siguen a cada alimento en 3D; nevera.js fija su tamaño mientras la cámara se mueve (seguimiento de geometría, no una transición de width/height).
-   waive 48: los colores de la sala 3D son tokens de este archivo y nevera.js los lee; los de los objetos 3D (acero, envases, alimentos) son datos de la ilustración, como en los demás recursos.
+   waive 10a: las zonas pulsables siguen a su objeto en 3D; nevera.js fija su tamaño mientras la cámara se mueve (seguimiento de geometría, no una transición de width/height).
+   waive 48: los colores de la sala 3D son tokens de este archivo y nevera.js los lee; los de los objetos 3D (acero, envases, papel, fruta) son datos de la ilustración, como en los demás recursos.
    Solo para nevera.html. Usa los tokens de styles.css (color, letra, radios, sombras y curvas de movimiento). */
 
 :root {
-  --nv-wall: #E8E3DA;        /* pared de la sala 3D */
-  --nv-floor: #D3CBBE;       /* suelo de la sala 3D */
-  --nv-dark: 0;              /* 1 = la sala se ilumina de noche */
+  --nv-wall: #E8E3DA;        /* paredes de la sala 3D */
+  --nv-floor: #D3CBBE;       /* tono del suelo de baldosa */
+  --nv-fog: #E2DCD1;         /* aire de la sala: fondo y niebla que funde el final del pasillo */
+  --nv-fog-d: 0.028;         /* densidad de la niebla */
+  --nv-dark: 0;              /* 1 = la sala se ilumina de noche (lámparas encendidas) */
   --nv-vignette: 58 44 30;   /* viñeta cálida sobre la escena */
   --nv-vignette-a: .14;
+  --nv-veil: var(--bg);
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --nv-wall: #1C2225; --nv-floor: #121619; --nv-dark: 1; --nv-vignette: 0 0 0; --nv-vignette-a: .38; }
+  :root:not([data-theme="light"]) { --nv-wall: #2A3135; --nv-floor: #23292C; --nv-fog: #151A1D; --nv-fog-d: 0.036; --nv-dark: 1; --nv-vignette: 0 0 0; --nv-vignette-a: .34; }
 }
-:root[data-theme="dark"] { --nv-wall: #1C2225; --nv-floor: #121619; --nv-dark: 1; --nv-vignette: 0 0 0; --nv-vignette-a: .38; }
+:root[data-theme="dark"] { --nv-wall: #2A3135; --nv-floor: #23292C; --nv-fog: #151A1D; --nv-fog-d: 0.036; --nv-dark: 1; --nv-vignette: 0 0 0; --nv-vignette-a: .34; }
 
-@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+/* el desplazamiento es el de siempre: sin suavizado (la escena ya lo suaviza) y sin salto de anchura al bloquearlo */
+html { scrollbar-gutter: stable; }
+html.nv-quieto { overflow: hidden; }
 .nv { min-height: 100svh; }
+.nv-main { margin: 0; padding: 0; }
 
-/* ---------- cabecera: la marca y la lista ---------- */
-.nv-top { max-width: 1600px; margin: 0 auto; min-height: 64px; padding: 10px clamp(12px, 2vw, 24px); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.nv-brand { min-width: 0; font-family: var(--font-display); font-size: 19px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.15; overflow-wrap: break-word; }
-.nv-brand a { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; color: var(--ink); text-decoration: none; border-radius: var(--r-sm); }
-.nv-brand img { width: 36px; height: 36px; flex: none; border-radius: 50%; object-fit: cover; object-position: 50% 30%; box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--line); }
+/* ---------- el recorrido: pista alta con la escena fija ---------- */
+.nv-track { position: relative; height: 100vh; height: 100dvh; min-height: 480px; }
+.nv-track.is-recorrido { height: calc(100vh * (1 + var(--nv-recorrido, 3.3))); height: calc(100svh * (1 + var(--nv-recorrido, 3.3))); }
+.nv-stage { position: sticky; top: 0; isolation: isolate; height: 100vh; height: 100dvh; min-height: 480px; overflow: hidden; background: var(--nv-wall); touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+.no-js .nv-track { display: none; }
+.nv-scene, .nv-scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.nv-scene { opacity: 0; transition: opacity 700ms var(--ease-out); }
+.nv-stage[data-hit="door"] .nv-scene canvas { cursor: pointer; }
+.nv-stage[data-state="ready"] .nv-scene { opacity: 1; }
+/* viñeta suave, como en una foto de producto */
+.nv-stage::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(130% 95% at 50% 46%, transparent 58%, rgb(var(--nv-vignette) / var(--nv-vignette-a)) 100%); }
+
+/* mientras carga (o sin WebGL): la nevera dibujada, con el calendario y la lista */
+.nv-loader { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; color: color-mix(in srgb, var(--ink-soft) 60%, transparent); transition: opacity 400ms var(--ease-out); pointer-events: none; }
+.nv-loader svg { width: auto; height: min(62%, 600px); stroke-width: 1.5; animation: nv-breathe 1.4s var(--ease-in-out) infinite alternate; }
+.nv-loader svg * { vector-effect: non-scaling-stroke; }
+.nv-loader-papel { opacity: .7; }
+@keyframes nv-breathe { from { opacity: .4; } to { opacity: 1; } }
+.nv-stage[data-state="ready"] .nv-loader { opacity: 0; }
+.nv-stage[data-state="fallback"] .nv-loader svg, .nv-stage[data-state="slow"] .nv-loader svg { animation: none; height: var(--nv-fh); }
+.nv-stage[data-state="fallback"] .nv-loader, .nv-stage[data-state="slow"] .nv-loader { place-items: start center; padding-top: var(--nv-fy); }
+.nv-stage { --nv-fh: min(52vh, 520px); --nv-fy: clamp(84px, 11vh, 120px); }
+@supports (height: 1dvh) { .nv-stage { --nv-fh: min(52dvh, 520px); } }
+
+.nv-fallback { position: absolute; left: 50%; bottom: clamp(88px, 14vh, 128px); z-index: 3; width: min(92%, 420px); transform: translateX(-50%); display: none; text-align: center; }
+.nv-fallback p { color: var(--ink); font-size: var(--fs-body); font-weight: 600; }
+.nv-stage[data-state="fallback"] .nv-fallback { display: block; }
+
+/* ---------- la marca (arriba a la izquierda) y «Ver en lista» ---------- */
+.nv-top { position: absolute; z-index: 5; left: 0; right: 0; top: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: max(14px, env(safe-area-inset-top)) clamp(12px, 2.2vw, 28px) 0; pointer-events: none; }
+.nv-top > * { pointer-events: auto; }
+.nv-brand { min-width: 0; margin: 0; font-family: var(--font-display); font-size: 19px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.15; }
+.nv-brand a { display: inline-flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 18px 6px 6px; border: 1px solid var(--deck-line); border-radius: 16px; background: var(--raised); color: var(--ink); text-decoration: none; box-shadow: var(--e2), var(--rim); overflow-wrap: break-word; }
+.nv-brand img { width: 40px; height: 40px; flex: none; border-radius: 50%; object-fit: cover; object-position: 50% 30%; box-shadow: 0 0 0 2px var(--raised), 0 0 0 3px var(--line); }
 
 .nv-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: var(--r); font-family: var(--font); font-size: 15px; font-weight: 600; line-height: 1.2; text-decoration: none; white-space: nowrap; -webkit-tap-highlight-color: transparent;
   transition: transform var(--dur-press) var(--ease-out), background-color var(--dur-ui) var(--ease-out), border-color var(--dur-ui) var(--ease-out), color var(--dur-ui) var(--ease-out), box-shadow var(--dur-ui) var(--ease-out); }
 .nv-btn svg { width: 18px; height: 18px; }
 .nv-btn:active { transform: scale(0.97); }
-.nv-btn-quiet { border: 1px solid var(--line); background: var(--panel); color: var(--ink); }
+.nv-btn-quiet { border: 1px solid var(--deck-line); background: var(--raised); color: var(--ink); box-shadow: var(--e1), var(--rim); }
 @media (hover: hover) and (pointer: fine) { .nv-btn-quiet:hover { border-color: var(--line-strong); } }
+.nv-ver { margin-top: 4px; }
 
-/* ---------- escena ---------- */
-.nv-main { max-width: 1600px; margin: 0 auto; padding: 0 clamp(8px, 1.2vw, 16px); }
-.nv-stage { position: relative; isolation: isolate; height: max(500px, calc(100svh - 64px - 12px)); max-height: 1100px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--nv-wall); box-shadow: var(--shadow-md); touch-action: pan-y; -webkit-user-select: none; user-select: none; }
-.no-js .nv-stage { display: none; }
-.nv-scene, .nv-scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.nv-scene { opacity: 0; transition: opacity 700ms var(--ease-out); }
-.nv-scene canvas { cursor: grab; }
-.nv-stage[data-hit="door"] .nv-scene canvas { cursor: pointer; }
-.nv-stage.is-grabbing .nv-scene canvas { cursor: grabbing; }
-.nv-stage[data-state="ready"] .nv-scene { opacity: 1; }
-/* viñeta suave, como en una foto de producto */
-.nv-stage::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(130% 95% at 50% 42%, transparent 58%, rgb(var(--nv-vignette) / var(--nv-vignette-a)) 100%); }
+/* ---------- abajo: «Saltar el recorrido» en el pasillo; «Abrir / Cerrar la nevera» al llegar ---------- */
+.nv-bar { position: absolute; left: 0; right: 0; bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px)); z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; }
+.nv-skip { position: absolute; z-index: 4; left: 50%; bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px)); display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border: 1px solid var(--deck-line); border-radius: 99px; background: var(--raised); color: var(--ink); box-shadow: var(--e2), var(--rim); font-size: 15px; font-weight: 600; text-decoration: none; white-space: nowrap; translate: -50% 0;
+  transition: opacity var(--dur-ui) var(--ease-out), transform var(--dur-ui) var(--ease-out), border-color var(--dur-ui) var(--ease-out), visibility 0s linear 0s; }
+.nv-skip:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) { .nv-skip:hover { border-color: var(--line-strong); } }
+.nv-stage:not([data-fase="pasillo"]) .nv-skip { opacity: 0; visibility: hidden; transform: translateY(8px); transition: opacity var(--dur-exit) var(--ease-out), transform var(--dur-exit) var(--ease-out), visibility 0s linear var(--dur-exit); }
+/* la pista de que se avanza bajando: solo al principio del pasillo */
+.nv-cue { order: -1; display: grid; place-items: center; width: 32px; height: 32px; margin-bottom: 52px; border-radius: 50%; color: var(--ink); background: var(--raised); box-shadow: var(--e1), var(--rim); opacity: 0; transition: opacity var(--dur-panel) var(--ease-out); }
+.nv-cue svg { width: 18px; height: 18px; stroke-width: 2; }
+.nv-stage[data-fase="pasillo"]:not(.is-andando)[data-state="ready"] .nv-cue { opacity: .92; }
+@media (prefers-reduced-motion: no-preference) {
+  .nv-stage[data-fase="pasillo"]:not(.is-andando) .nv-cue svg { animation: nv-cue 1.8s var(--ease-in-out) infinite; }
+}
+@keyframes nv-cue { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(3px); } }
 
-/* mientras carga (o sin WebGL): la nevera dibujada */
-.nv-loader { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; color: color-mix(in srgb, var(--ink-soft) 60%, transparent); transition: opacity 400ms var(--ease-out); pointer-events: none; }
-.nv-loader svg { width: auto; height: min(66%, 640px); stroke-width: 1.5; vector-effect: non-scaling-stroke; animation: nv-breathe 1.4s var(--ease-in-out) infinite alternate; }
-.nv-loader svg * { vector-effect: non-scaling-stroke; }
-@keyframes nv-breathe { from { opacity: .4; } to { opacity: 1; } }
-.nv-stage[data-state="ready"] .nv-loader { opacity: 0; }
-.nv-stage[data-state="fallback"] .nv-loader svg, .nv-stage[data-state="slow"] .nv-loader svg { animation: none; height: min(52%, 520px); }
-
-.nv-fallback { position: absolute; left: 50%; bottom: clamp(20px, 5vh, 48px); z-index: 3; width: min(92%, 420px); transform: translateX(-50%); display: none; justify-items: center; gap: 12px; text-align: center; }
-.nv-fallback p { color: var(--ink); font-size: var(--fs-body); font-weight: 600; }
-.nv-stage[data-state="fallback"] .nv-fallback, .nv-stage[data-state="slow"] .nv-fallback { display: grid; }
-.nv-stage[data-state="slow"] .nv-fallback p { display: none; }   /* tarda: la lista ya está a mano mientras sigue cargando */
-.nv-stage[data-state="fallback"] .nv-loader, .nv-stage[data-state="slow"] .nv-loader { place-items: start center; padding-top: clamp(24px, 7vh, 72px); }
-
-/* ---------- la acción principal: abrir y cerrar ---------- */
-.nv-bar { position: absolute; left: 0; right: 0; bottom: clamp(14px, 3.2vh, 28px); z-index: 4; display: flex; justify-content: center; pointer-events: none; }
-.nv-door { pointer-events: auto; min-height: 48px; padding: 0 22px 0 18px; border: 0; background: var(--accent); color: var(--on-accent); font-size: 16px; font-weight: 700; box-shadow: 0 1px 0 rgb(255 255 255 / .12) inset, 0 10px 24px -12px color-mix(in srgb, var(--accent) 80%, transparent); }
+.nv-door { pointer-events: auto; min-height: 48px; padding: 0 22px 0 18px; border: 0; background: var(--accent); color: var(--on-accent); font-size: 16px; font-weight: 700; box-shadow: 0 1px 0 rgb(255 255 255 / .12) inset, 0 10px 24px -12px color-mix(in srgb, var(--accent) 80%, transparent);
+  transition: opacity var(--dur-ui) var(--ease-out), transform var(--dur-ui) var(--ease-out), background-color var(--dur-ui) var(--ease-out), color var(--dur-ui) var(--ease-out), box-shadow var(--dur-ui) var(--ease-out), visibility 0s linear 0s; }
 .nv-door svg { width: 20px; height: 20px; }
 .nv-door[hidden] { display: none; }
 @media (hover: hover) and (pointer: fine) { .nv-door:hover { transform: translateY(-1px); } .nv-door:active { transform: scale(0.97); } }
+.nv-stage[data-fase="pasillo"] .nv-door { opacity: 0; visibility: hidden; transform: translateY(10px); transition: opacity var(--dur-exit) var(--ease-out), transform var(--dur-exit) var(--ease-out), visibility 0s linear var(--dur-exit); }
 /* con la nevera abierta la protagonista es la comida: el botón pasa a segundo plano */
-.nv-stage.is-open .nv-door { background: var(--panel); color: var(--ink); box-shadow: var(--e2), 0 0 0 1px var(--line); }
+.nv-stage[data-fase="abierta"] .nv-door { background: var(--raised); color: var(--ink); box-shadow: var(--e2), 0 0 0 1px var(--deck-line); }
+
+/* ---------- calendario y lista: enlace y botón reales encima del papel ---------- */
+.nv-hot { position: absolute; left: 0; top: 0; z-index: 3; width: 44px; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--ink); font: inherit; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  opacity: 0; pointer-events: none; transition: opacity var(--dur-ui) var(--ease-out); }
+.nv-stage[data-state="ready"][data-fase="llegada"] .nv-hot { opacity: 1; pointer-events: auto; }
+.nv-hot:focus-visible { opacity: 1; outline: 2px solid var(--accent); outline-offset: 5px; transition: none; }
+/* rótulos: el del calendario, debajo del calendario; el de la lista, encima de la lista (así nunca se pisan) */
+.nv-hot-lista .nv-tag { top: 0; --tag-out: translate(-50%, calc(-100% - 2px)); --tag-in: translate(-50%, calc(-100% - 10px)); }
+.nv-hot-cal .nv-tag { top: 100%; --tag-out: translate(-50%, 2px); --tag-in: translate(-50%, 10px); }
+.nv-hot .nv-tag { transform: var(--tag-out); }
+@media (hover: hover) and (pointer: fine) {
+  .nv-stage[data-fase="llegada"] .nv-hot:hover .nv-tag { opacity: 1; transform: var(--tag-in); transition-duration: var(--dur-ui); }
+}
+.nv-hot:focus-visible .nv-tag, .nv-stage.is-peek-papel .nv-hot .nv-tag { opacity: 1; transform: var(--tag-in); }
+.nv-stage.is-peek-papel .nv-hot-lista .nv-tag { transition-delay: var(--stagger); }
+@media (hover: none) {
+  .nv-stage[data-fase="llegada"] .nv-hot .nv-tag { opacity: 1; transform: var(--tag-in); }
+}
+/* sin 3D: encima de la nevera dibujada (las cifras salen del dibujo: viewBox 100 × 196) */
+.nv-stage[data-state="fallback"] .nv-hot, .nv-stage[data-state="slow"] .nv-hot { opacity: 1; pointer-events: auto; --fw: calc(var(--nv-fh) * 100 / 196); }
+.nv-stage[data-state="fallback"] .nv-hot-cal, .nv-stage[data-state="slow"] .nv-hot-cal { left: calc(50% - var(--fw) / 2 + var(--fw) * .1); top: calc(var(--nv-fy) + var(--nv-fh) * 34 / 196); width: calc(var(--fw) * .32); height: calc(var(--nv-fh) * 44 / 196); }
+.nv-stage[data-state="fallback"] .nv-hot-lista, .nv-stage[data-state="slow"] .nv-hot-lista { left: calc(50% - var(--fw) / 2 + var(--fw) * .65); top: calc(var(--nv-fy) + var(--nv-fh) * 37.5 / 196); width: max(44px, calc(var(--fw) * .15)); height: calc(var(--nv-fh) * 26 / 196); }
+.nv-stage[data-state="fallback"] .nv-hot .nv-tag, .nv-stage[data-state="slow"] .nv-hot .nv-tag { opacity: 1; transform: var(--tag-in); }
 
 /* ---------- alimentos: enlaces reales encima de cada uno ---------- */
 .nv-spots { position: absolute; inset: 0; z-index: 2; margin: 0; padding: 0; list-style: none; pointer-events: none; }
@@ -75,8 +123,7 @@
   transition: opacity var(--dur-ui) var(--ease-out); }
 .nv-stage.is-open .nv-spot { opacity: 1; pointer-events: auto; }
 .nv-spot:focus-visible { opacity: 1; outline: 2px solid var(--accent); outline-offset: 4px; transition: none; }
-/* la etiqueta va pegada al canto de la balda, en la base del alimento, como el precio en una tienda:
-   así no invade la balda de abajo ni otro alimento */
+/* la etiqueta va pegada al canto de la balda, en la base del alimento, como el precio en una tienda */
 .nv-tag { position: absolute; left: 50%; top: 100%; width: max-content; max-width: min(260px, 64vw); padding: 7px 13px; border: 1px solid var(--deck-line); border-radius: 99px; background: var(--raised); color: var(--ink); box-shadow: var(--e2), var(--rim); font-size: 14px; font-weight: 600; line-height: 1.25; text-align: center; pointer-events: none;
   opacity: 0; transform: translate(-50%, -30%); transition: opacity var(--dur-exit) var(--ease-out), transform var(--dur-exit) var(--ease-out); }
 @media (hover: hover) and (pointer: fine) {
@@ -84,15 +131,21 @@
 }
 .nv-spot:focus-visible .nv-tag { opacity: 1; transform: translate(-50%, -50%); transition: none; }
 /* la primera apertura con ratón: las cuatro etiquetas se asoman en cascada y se retiran (nevera.js pone .is-peek) */
-.nv-stage.is-peek .nv-tag { opacity: 1; transform: translate(-50%, -50%); transition: opacity var(--dur-ui) var(--ease-out) calc(var(--i, 0) * var(--stagger)), transform var(--dur-ui) var(--ease-out) calc(var(--i, 0) * var(--stagger)); }
-/* en pantallas táctiles no hay cursor: con la nevera abierta las cuatro etiquetas están siempre a la vista */
+.nv-stage.is-peek .nv-spot .nv-tag { opacity: 1; transform: translate(-50%, -50%); transition: opacity var(--dur-ui) var(--ease-out) calc(var(--i, 0) * var(--stagger)), transform var(--dur-ui) var(--ease-out) calc(var(--i, 0) * var(--stagger)); }
+/* en pantallas táctiles no hay cursor: las etiquetas están siempre a la vista */
 @media (hover: none) {
-  .nv-stage.is-open .nv-tag { opacity: 1; transform: translate(-50%, -50%); transition-duration: var(--dur-ui); }
+  .nv-stage.is-open .nv-spot .nv-tag { opacity: 1; transform: translate(-50%, -50%); transition-duration: var(--dur-ui); }
   .nv-tag { max-width: min(184px, 52vw); padding: 4px 10px; font-size: 13px; line-height: 1.2; }
 }
 
+/* durante un acercamiento (calendario o lista) solo cuenta el papel: fuera los controles de la escena */
+html.nv-quieto .nv-bar, html.nv-quieto .nv-hot, html.nv-quieto .nv-skip, html.nv-quieto .nv-spots { opacity: 0; visibility: hidden; transition: opacity var(--dur-exit) var(--ease-out), visibility 0s linear var(--dur-exit); }
+
+/* velo del color del papel para los cortes (saltar el recorrido, ir a la planificación) */
+.nv-veil { position: absolute; inset: 0; z-index: 8; background: var(--nv-veil); opacity: 0; visibility: hidden; pointer-events: none; }
+
 /* ---------- la lista: la misma navegación en texto, una lista de verdad (filas en una hoja) ---------- */
-.nv-list { max-width: 720px; margin: clamp(40px, 7vw, 88px) auto clamp(56px, 9vw, 104px); padding: 0 clamp(16px, 3vw, 24px); scroll-margin-top: 12px; }
+.nv-list { max-width: 720px; margin: clamp(48px, 8vw, 96px) auto clamp(56px, 9vw, 104px); padding: 0 clamp(16px, 3vw, 24px); scroll-margin-top: 12px; }
 .nv-list:focus { outline: none; }
 .nv-list h2 { margin: 0 0 16px; font-family: var(--font-display); font-size: clamp(26px, 3.4vw, 34px); font-weight: 600; letter-spacing: -0.015em; line-height: 1.1; overflow-wrap: break-word; min-width: 0; }
 .nv-list ul { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--panel); box-shadow: var(--shadow-sm); overflow: hidden; }
@@ -106,22 +159,60 @@
 .nv-ico { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
 .nv-ico svg { width: 24px; height: 24px; }
 
+/* ---------- panel de la lista de la compra ---------- */
+.nv-panel { position: fixed; inset: 16px 16px auto auto; margin: 0; width: min(420px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); padding: 0; overflow: auto; overscroll-behavior: contain;
+  border: 1px solid var(--deck-line); border-radius: var(--r-lg); background: var(--raised); color: var(--ink); box-shadow: var(--e4), var(--rim);
+  opacity: 0; transform: translateX(18px); transition: opacity var(--dur-exit) var(--ease-out), transform var(--dur-exit) var(--ease-out); }
+.nv-panel.is-in { opacity: 1; transform: none; transition-duration: var(--dur-panel); }
+.nv-panel::backdrop { background: transparent; }
+.nv-panel-head { display: flex; align-items: center; gap: 10px; padding: 18px 12px 6px 22px; }
+.nv-panel h2 { margin: 0; min-width: 0; font-family: var(--font-display); font-size: 26px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.15; overflow-wrap: break-word; }
+.nv-ejemplo { flex: none; padding: 3px 10px; border-radius: 99px; background: var(--marker); color: var(--on-marker); font-size: var(--fs-tiny); font-weight: 700; line-height: 1.3; }
+.nv-x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin-left: auto; border: 0; border-radius: 50%; background: transparent; color: var(--ink-soft); transition: background-color var(--dur-ui) var(--ease-out), color var(--dur-ui) var(--ease-out), transform var(--dur-press) var(--ease-out); }
+.nv-x:active { transform: scale(0.94); }
+@media (hover: hover) and (pointer: fine) { .nv-x:hover { background: var(--deck-hover); color: var(--ink); } }
+.nv-semana { position: relative; display: block; margin: 8px 22px 6px; }
+.nv-semana select { width: 100%; min-height: 48px; padding: 0 44px 0 14px; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--raised); color: var(--ink); font-size: 16px; font-weight: 600; -webkit-appearance: none; appearance: none; cursor: pointer; transition: border-color var(--dur-ui) var(--ease-out), box-shadow var(--dur-ui) var(--ease-out); }
+.nv-semana select:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent); }
+.nv-semana select:disabled { cursor: default; }
+.nv-semana > svg { position: absolute; right: 14px; top: 50%; width: 20px; height: 20px; translate: 0 -50%; color: var(--ink-soft); pointer-events: none; }
+.nv-compra { margin: 6px 0 0; padding: 0 10px 14px; list-style: none; }
+.nv-item-compra + .nv-item-compra { border-top: 1px solid var(--deck-line-soft); }
+.nv-item-compra label { position: relative; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 12px; border-radius: var(--r-sm); cursor: pointer; transition: background-color var(--dur-ui) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .nv-item-compra label:hover { background: var(--deck-hover); } }
+.nv-item-compra input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.nv-check { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--ink-soft) 75%, transparent); transition: background-color 220ms var(--ease-out), border-color 220ms var(--ease-out); }
+.nv-check svg { width: 14px; height: 14px; stroke: var(--on-leaf); stroke-width: 3; stroke-dasharray: 20; stroke-dashoffset: 20; transition: stroke-dashoffset 280ms var(--ease-out) 60ms; }
+.nv-item-compra.on .nv-check { background: var(--leaf); border-color: var(--leaf); }
+.nv-item-compra.on .nv-check svg { stroke-dashoffset: 0; }
+.nv-item-compra input:focus-visible + .nv-check { outline: 2px solid var(--accent); outline-offset: 3px; }
+.nv-item-compra-t { min-width: 0; font-size: 17px; line-height: 1.3; overflow-wrap: break-word; transition: color var(--dur-ui) var(--ease-out); }
+.nv-item-compra.on .nv-item-compra-t { color: var(--ink-soft); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--ink-soft) 70%, transparent); }
+
 .nv-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 
-@media (max-width: 760px) {
-  .nv-top { min-height: 60px; padding: 8px 12px; }
+@media (max-width: 759px) {
   .nv-brand { font-size: 17px; }
-  .nv-stage { height: max(480px, calc(100svh - 60px - 8px)); }
+  .nv-brand a { min-height: 48px; gap: 10px; padding: 5px 14px 5px 5px; border-radius: 14px; }
+  .nv-brand img { width: 36px; height: 36px; }
+  .nv-ver { margin-top: 2px; }
+  /* en el móvil, la lista de la compra sube desde abajo */
+  .nv-panel { inset: auto 8px 8px 8px; width: auto; max-height: 60svh; transform: translateY(24px); }
+  .nv-panel-head { padding-top: 14px; }
+  .nv-panel h2 { font-size: 22px; }
 }
-@media (max-width: 360px) {
-  .nv-brand span { font-size: 15px; }
-  .nv-btn { padding: 0 12px; }
+@media (max-width: 400px) {
+  .nv-brand { font-size: 16px; }
+  .nv-ver span { display: none; }
+  .nv-ver { width: 48px; padding: 0; }
 }
 
 /* reducir movimiento: todo en su estado final, sin desplazamientos (los cambios de opacidad se quedan, ayudan a entender) */
 @media (prefers-reduced-motion: reduce) {
-  .nv-loader svg { animation: none; }
-  .nv-btn, .nv-tag { transition-property: opacity, background-color, border-color, color, box-shadow; }
-  .nv-btn:active, .nv-door:hover { transform: none; }
-  .nv-tag, .nv-spot:hover .nv-tag, .nv-spot:focus-visible .nv-tag, .nv-stage.is-open .nv-tag { transform: translate(-50%, -50%); }
+  .nv-loader svg, .nv-cue svg { animation: none; }
+  .nv-btn, .nv-tag, .nv-skip, .nv-door, .nv-panel { transition-property: opacity, background-color, border-color, color, box-shadow, visibility; }
+  .nv-btn:active, .nv-door:hover, .nv-skip:active { transform: none; }
+  .nv-stage:not([data-fase="pasillo"]) .nv-skip, .nv-stage[data-fase="pasillo"] .nv-door, .nv-panel { transform: none; }
+  .nv-tag, .nv-spot:hover .nv-tag, .nv-spot:focus-visible .nv-tag, .nv-stage.is-open .nv-spot .nv-tag { transform: translate(-50%, -50%); }
+  .nv-hot .nv-tag, .nv-hot:hover .nv-tag, .nv-hot:focus-visible .nv-tag { transform: var(--tag-in) !important; }
 }

@@ -1,26 +1,37 @@
-/* Nevera 3D de Infórmate Academia (muestra).
-   Nevera francesa de dos puertas con dos cajones de congelador, hecha solo con código: geometría, materiales físicos
-   (acero grafito cepillado con anisotropía, cristal con transmisión), texturas pintadas en canvas y luz de estudio.
-   Dentro, cuatro alimentos abren los recursos; el resto es relleno sin rótulo para que parezca una nevera de verdad.
-   - Three.js se carga como en el plato de Harvard: importmap de nevera.html, versión fija 0.160.0. Sin modelos ni
-     imágenes de internet: solo reutiliza dos imágenes del proyecto (la tabla nutricional del etiquetado y el logotipo
-     del Nutri-Score) para los envases.
-   - Accesibilidad: el lienzo es decorativo (aria-hidden). La puerta se maneja con un botón real y cada alimento con un
-     enlace real colocado encima; la lista de debajo («Ver en lista») es la versión equivalente en texto.
-   - Rendimiento: pocos sombreadores distintos (compilar es lo más caro en Windows), una sola luz con sombra, dibujo solo
-     cuando algo se mueve. Calidad alta, media o baja según el equipo (se puede forzar con ?calidad=alta|media|baja).
-     Sin WebGL, o si algo falla: la nevera dibujada y la lista.
-   - Las cifras (medidas, física, cámara y luces) están en «Ajustes». Los títulos y los enlaces de los recursos salen
-     de la lista de nevera.html: se cambian allí, en un solo sitio. */
+/* Nevera 3D de Infórmate Academia: la portada.
+   Se llega por un pasillo de mercado lleno de fruta y verdura (nevera-pasillo.js) haciendo scroll hacia delante; la
+   nevera francesa grafito espera al fondo. Por fuera, en las puertas (nevera-papel.js): el calendario de la planificación
+   (lleva a index.html#/planificacion) y la lista de la compra (abre un panel con las semanas; los datos, en
+   nevera-listas.js). Dentro, solo los alimentos de los recursos: cada uno abre su página.
+   - Three.js como en el plato de Harvard (importmap de nevera.html, versión fija 0.160.0). GSAP 3.12.5 con ScrollTrigger,
+     los mismos que index.html, para el recorrido y los acercamientos. Con «reducir movimiento» (o sin GSAP) se llega
+     directo y todo funciona igual, sin desplazamientos.
+   - El scroll es el de siempre (rueda, deslizar, flechas, AvPág, espacio): la escena lo sigue, no lo secuestra.
+   - Accesibilidad: el lienzo es decorativo (aria-hidden). Todo lo que se puede pulsar es un enlace o un botón real
+     colocado encima; la lista de debajo («Ver en lista») es la versión en texto de los recursos.
+   - Rendimiento: instancias en el pasillo, pocos sombreadores, una sola luz con sombra, dibujo solo cuando algo se mueve,
+     pausa con la pestaña oculta, calidad alta/media/baja (se puede forzar con ?calidad=alta|media|baja) y memoria
+     liberada al salir. Sin WebGL, o si algo falla: la nevera dibujada, el calendario, la lista de la compra y los recursos.
+   - Las cifras (medidas, física, cámara, recorrido y luces) están en «Ajustes». Los títulos y los enlaces de los recursos
+     salen de la lista de nevera.html. Los modelos y texturas de verdad se enchufan en assets/nevera/manifest.json. */
+import { obtenerListasCompra, leerMarcadas, guardarMarcadas } from "./nevera-listas.js";
 
 const $ = (s, el = document) => el.querySelector(s);
-const stage = $("#nevera"), sceneBox = $(".nv-scene", stage), spotsBox = $("#nv-spots"), statusEl = $("#nv-status");
-const doorBtn = $("#nv-door"), doorTxt = $(".nv-door-t", doorBtn);
-const calm = () => (window.academiaMotion ? window.academiaMotion.calm() : matchMedia("(prefers-reduced-motion: reduce)").matches);
+const stage = $("#nevera"), track = $("#recorrido"), sceneBox = $(".nv-scene", stage), spotsBox = $("#nv-spots"), statusEl = $("#nv-status");
+const doorBtn = $("#nv-door"), doorTxt = $(".nv-door-t", doorBtn), skipLink = $("#nv-skip"), veil = $(".nv-veil", stage);
+const calLink = $("#nv-cal"), listBtn = $("#nv-compra");
+const panel = $("#nv-panel"), semanaSel = $("#nv-semana"), itemsUl = $("#nv-items"), panelX = $("#nv-panel-x");
+/* «reducir movimiento» del sistema (o forzado con ?movimiento=reducido, para revisarlo) */
+const CALMA_FORZADA = /[?&]movimiento=reducido\b/.test(location.search);
+const calm = () => CALMA_FORZADA || (window.academiaMotion ? window.academiaMotion.calm() : matchMedia("(prefers-reduced-motion: reduce)").matches);
+const hasGsap = () => !!(window.gsap && window.ScrollTrigger);
 
 /* ======================= Ajustes ======================= */
 /* textos de la interfaz de la nevera (los títulos de los recursos vienen de la lista de nevera.html) */
 const TXT = { abrir: "Abrir la nevera", cerrar: "Cerrar la nevera", cargando: "Cargando la nevera…" };
+/* recorrido: cuánto scroll (en altos de pantalla) dura cada tramo, y el suavizado (s) con que la cámara lo sigue.
+   pasillo = andar hasta la nevera; llegada = parada delante; abrir = acercarse mientras se abren las puertas; abierta = parada */
+const RECORRIDO = { pasillo: 2.2, llegada: 0.32, abrir: 0.45, abierta: 0.35, suavizado: 0.85, iman: 0.05 };
 
 /* medidas en metros: una francesa actual de 91 cm de ancho y 178 cm de alto */
 const NEV = {
@@ -33,13 +44,23 @@ const NEV = {
 };
 /* puerta: muelle (k, zeta), roce, tope de la bisagra, junta magnética y rebote al cerrar */
 const FISICA = { abierta: 1.92, k: 21, zeta: 0.7, zetaCierre: 0.92, cierre: -0.24, tope: 0.03, topeK: 650, topeC: 24, rebote: 0.36, iman: 110, roce: 0.4, junta: 0.3, desfase: 0.07 };
-/* cámara: campo de visión, suavizado (s), paralaje con el puntero y límites del giro (rad), avance del alimento (m) */
-const CAMARA = { fov: 28, suave: 0.45, paralaje: [0.055, 0.03], giro: [0.42, 0.11], adelanto: 0.04 };
+/* cámara: dónde empieza el recorrido (z, m) y a qué altura van los ojos; campo de visión vertical por pose
+   ([horizontal, vertical] según la pantalla); paralaje con el puntero (m); avance del alimento o del papel bajo el cursor (m);
+   duración de los acercamientos (s) */
+const CAMARA = {
+  inicioZ: 14.6, ojos: [1.62, 1.3],
+  fov: { inicio: [44, 64], llegada: [34, 48], abierta: [30, 42], foco: [34, 46] },
+  paralaje: [0.07, 0.035], adelanto: 0.04, papel: 0.008,
+  acercar: { calendario: 0.95, lista: 0.8, volver: 0.6 },
+};
+/* panel de la lista (debe casar con nevera.css): ancho en escritorio (px), margen, alto en móvil (fracción de pantalla),
+   ancho a partir del cual va a la derecha (px) y alto de la cabecera con la marca (px) */
+const PANEL = { ancho: 420, margen: 16, altoMovil: 0.6, corte: 760, cabecera: 76 };
 /* luz: sala de día y de noche (ventana con sombra + entorno); interior LED: dos focos que no salen de la carcasa,
    «derrame» = intensidad de la mancha de luz en el suelo al abrir, «led» = brillo de las tiras, «realce» = brillo del alimento bajo el cursor */
 const LUZ = {
   claro: { clave: 2.7, claveColor: 0xfff1e0, entorno: 1.0, exposicion: 1.0 },
-  oscuro: { clave: 1.8, claveColor: 0xb4c2ff, entorno: 1.0, exposicion: 1.2 },
+  oscuro: { clave: 1.9, claveColor: 0xffdcb8, entorno: 1.0, exposicion: 1.25 },   /* de noche, la luz cálida de las lámparas del mercado */
   interior: { arriba: 0.34, abajo: 0.26, derrame: 0.3, led: 6, realce: 0.16 },
 };
 /* calidad: resolución máxima (px reales), posprocesado con resplandor, sombra y cristal con transmisión (refracción real).
@@ -84,16 +105,20 @@ function rrect(x, X, Y, W, H, R) {
   if (x.roundRect) { x.roundRect(X, Y, W, H, R); return; }
   x.moveTo(X + R, Y); x.arcTo(X + W, Y, X + W, Y + H, R); x.arcTo(X + W, Y + H, X, Y + H, R); x.arcTo(X, Y + H, X, Y, R); x.arcTo(X, Y, X + W, Y, R); x.closePath();
 }
-const nextFrame = () => new Promise(r => requestAnimationFrame(() => r()));
+/* el siguiente fotograma (o, si el navegador no pinta, por ejemplo en segundo plano, poco después: el montaje no se queda parado) */
+const nextFrame = () => new Promise(r => { let done = false; const go = () => { if (!done) { done = true; r(); } }; requestAnimationFrame(go); setTimeout(go, 120); });
 function loadImg(src) { return new Promise(res => { const i = new Image(); i.decoding = "async"; i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }); }
 
 /* ======================= arranque ======================= */
-let THREE, RoundedBoxGeometry, BGU, EffectComposer, RenderPass, UnrealBloomPass, OutputPass;
+let THREE, RoundedBoxGeometry, BGU, EffectComposer, RenderPass, UnrealBloomPass, OutputPass, PAS, PAP, ACT;
 let app = null, booting = false;
 
 function setStatus(t) { statusEl.textContent = t; }
+/* sin escena 3D: la nevera dibujada con el calendario y la lista encima (enlace y botón reales) y los recursos debajo */
 function fallback() {
-  stage.dataset.state = "fallback"; doorBtn.hidden = true; spotsBox.textContent = ""; setStatus("");
+  stage.dataset.state = "fallback"; stage.dataset.fase = "llegada"; doorBtn.hidden = true; spotsBox.textContent = ""; setStatus("");
+  track.classList.remove("is-recorrido");
+  for (const el of [calLink, listBtn]) el.style.transform = el.style.width = el.style.height = "";
 }
 
 /* nivel de calidad según el equipo; «null» = sin WebGL */
@@ -123,11 +148,14 @@ function detectTier() {
 
 async function loadThree(withPost) {
   THREE = await import("three");
-  const [rb, bgu] = await Promise.all([
+  const [rb, bgu, pas, pap, act] = await Promise.all([
     import("three/addons/geometries/RoundedBoxGeometry.js"),
     import("three/addons/utils/BufferGeometryUtils.js"),
+    import("./nevera-pasillo.js"),
+    import("./nevera-papel.js"),
+    import("./nevera-activos.js"),
   ]);
-  RoundedBoxGeometry = rb.RoundedBoxGeometry; BGU = bgu;
+  RoundedBoxGeometry = rb.RoundedBoxGeometry; BGU = bgu; PAS = pas; PAP = pap; ACT = act;
   if (withPost) {
     const [ec, rp, ub, op] = await Promise.all([
       import("three/addons/postprocessing/EffectComposer.js"),
@@ -142,8 +170,8 @@ async function loadThree(withPost) {
 async function main() {
   if (booting || app) return;
   booting = true;
-  const forced = new URLSearchParams(location.search).get("calidad");
-  const tier = ["alta", "media", "baja"].includes(forced) ? forced : detectTier();
+  const forced = new URLSearchParams(location.search).get("calidad");   /* ?calidad=alta|media|baja, o «ninguna» para ver el respaldo sin 3D */
+  const tier = forced === "ninguna" ? null : ["alta", "media", "baja"].includes(forced) ? forced : detectTier();
   if (!tier) { booting = false; return fallback(); }
   if (stage.dataset.state !== "slow") stage.dataset.state = "loading";
   setStatus(TXT.cargando);
@@ -153,6 +181,7 @@ async function main() {
       loadThree(QUALITY[tier].post),
       Promise.all([loadImg("assets/etiquetado/tabla.png"), loadImg("assets/nutriscore/logo.png")]),
     ]);
+    await ACT.leerManifest();
   } catch (e) { console.warn("Nevera: no se pudo cargar Three.js", e); booting = false; return fallback(); }
   try { app = await createApp(tier, { tabla: imgs[0], nutri: imgs[1] }); }
   catch (e) { console.error("Nevera: no se pudo montar la escena", e); if (app) app.dispose(); app = null; fallback(); }
@@ -209,6 +238,12 @@ function radialShadow(alpha) {
 function gradientStrip(alpha) {
   const [c, x] = cv(4, 128), g = x.createLinearGradient(0, 0, 0, 128);
   g.addColorStop(0, `rgba(0,0,0,${alpha})`); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, 4, 128); return c;
+}
+/* luz suave en la pared del fondo, detrás de la nevera: el final del pasillo se lee como un destino iluminado */
+function wallGlow() {
+  const S = 256, [c, x] = cv(S, S), g = x.createRadialGradient(S / 2, S * 0.56, 0, S / 2, S * 0.56, S * 0.5);
+  g.addColorStop(0, "rgba(255,226,190,1)"); g.addColorStop(0.45, "rgba(255,226,190,0.5)"); g.addColorStop(1, "rgba(255,226,190,0)");
+  x.fillStyle = g; x.fillRect(0, 0, S, S); return c;
 }
 /* luz de la nevera abierta derramada sobre el suelo (mancha suave, aditiva) */
 function lightPool() {
@@ -302,30 +337,10 @@ function foilLid() {
   x.fillStyle = "#2a6fae"; x.beginPath(); x.arc(S / 2, S / 2, S * 0.12, 0, TAU); x.fill();
   return c;
 }
-function canLabel() {
-  const W = 512, H = 256, [c, x] = cv(W, H), r = rng(41);
-  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#d4141e"); g.addColorStop(1, "#8f0c13"); x.fillStyle = g; x.fillRect(0, 0, W, H);
-  x.fillStyle = "#fff4ea"; x.beginPath(); x.moveTo(0, H * 0.62);
-  x.bezierCurveTo(W * 0.22, H * 0.4, W * 0.48, H * 0.82, W * 0.74, H * 0.56); x.bezierCurveTo(W * 0.86, H * 0.46, W, H * 0.6, W, H * 0.6);
-  x.lineTo(W, H * 0.7); x.bezierCurveTo(W * 0.82, H * 0.62, W * 0.55, H * 0.96, W * 0.26, H * 0.64); x.bezierCurveTo(W * 0.12, H * 0.52, 0, H * 0.72, 0, H * 0.72); x.closePath(); x.fill();
-  for (let i = 0; i < 46; i++) { x.globalAlpha = 0.25 + r() * 0.4; x.strokeStyle = "#ffe6e6"; x.lineWidth = 2; x.beginPath(); x.arc(r() * W, r() * H * 0.46, 3 + r() * 9, 0, TAU); x.stroke(); }
-  x.globalAlpha = 1; x.fillStyle = "#fff4ea"; rrect(x, W * 0.5 - 60, H * 0.2, 120, 20, 10); x.fill();
-  return c;
-}
 function chickpeaArt(x, X, Y, R) {
   const g = x.createRadialGradient(X - R * 0.35, Y - R * 0.35, R * 0.1, X, Y, R); g.addColorStop(0, "#f1d9a6"); g.addColorStop(1, "#c79a55");
   x.fillStyle = g; x.beginPath(); x.arc(X, Y, R, 0, TAU); x.fill();
   x.strokeStyle = "rgba(120,80,30,0.5)"; x.lineWidth = 2; x.beginPath(); x.arc(X + R * 0.35, Y - R * 0.2, R * 0.5, -1.2, 0.6); x.stroke();
-}
-function jarLabel() {
-  const W = 512, H = 200, [c, x] = cv(W, H), r = rng(51);
-  x.fillStyle = "#cfae7f"; x.fillRect(0, 0, W, H);
-  for (let i = 0; i < 1100; i++) { x.globalAlpha = 0.09; x.fillStyle = r() < 0.5 ? "#8a6a3f" : "#f1e3c6"; x.fillRect(r() * W, r() * H, 1 + r() * 7, 1); }
-  x.globalAlpha = 1; x.fillStyle = "#2f5d3a"; x.fillRect(0, 0, W, 16); x.fillRect(0, H - 16, W, 16);
-  x.fillStyle = "#f5ecd9"; x.beginPath(); x.ellipse(W / 2, H / 2, 122, 62, 0, 0, TAU); x.fill();
-  for (const [dx, dy] of [[-44, 10], [-10, -14], [24, 10], [-22, 28], [12, 30], [48, -8], [-50, -16]]) chickpeaArt(x, W / 2 + dx, H / 2 + dy, 17);
-  x.fillStyle = "#3f7a3d"; x.beginPath(); x.ellipse(W / 2 + 78, H / 2 - 30, 20, 8, -0.6, 0, TAU); x.fill();
-  return c;
 }
 function steakTop() {
   const S = 512, [c, x] = cv(S, S), r = rng(61);
@@ -352,28 +367,81 @@ function juiceCarton() {
   x.fillStyle = "#3f8a3a"; x.beginPath(); x.ellipse(cx + 54, cy - 86, 30, 12, -0.5, 0, TAU); x.fill();
   return c;
 }
-function appleSkin(base, streak, seed) {
-  const W = 256, H = 128, [c, x] = cv(W, H), r = rng(seed);
-  x.fillStyle = base; x.fillRect(0, 0, W, H);
-  for (let i = 0; i < 140; i++) { x.globalAlpha = 0.12 + r() * 0.2; x.strokeStyle = streak; x.lineWidth = 1 + r() * 3; const px = r() * W; x.beginPath(); x.moveTo(px, 0); x.quadraticCurveTo(px + (r() - 0.5) * 20, H / 2, px + (r() - 0.5) * 10, H); x.stroke(); }
-  x.globalAlpha = 1; return c;
-}
-/* piel con poros (naranja, limón): manchas finas sobre el color base */
-function peel(base, dark, light, seed) {
-  const S = 256, [c, x] = cv(S, S), r = rng(seed);
-  x.fillStyle = base; x.fillRect(0, 0, S, S);
-  for (let i = 0; i < 2600; i++) { x.globalAlpha = 0.18; x.fillStyle = r() < 0.5 ? dark : light; x.beginPath(); x.arc(r() * S, r() * S, 0.6 + r() * 1.4, 0, TAU); x.fill(); }
-  x.globalAlpha = 1; return c;
-}
-/* masa del donut: tostada, con la franja clara del ecuador (por donde flotó en el aceite) */
-function doughBand() {
-  const [c, x] = cv(8, 256), g = x.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0, "#ecc995"); g.addColorStop(0.08, "#c98a45"); g.addColorStop(0.2, "#a8642a"); g.addColorStop(0.5, "#b8783a"); g.addColorStop(0.8, "#a8642a"); g.addColorStop(0.92, "#c98a45"); g.addColorStop(1, "#ecc995");
-  x.fillStyle = g; x.fillRect(0, 0, 8, 256); return c;
-}
 function gingham() {
   const S = 128, [c, x] = cv(S, S); x.fillStyle = "#fbf6f0"; x.fillRect(0, 0, S, S); x.fillStyle = "rgba(190,24,36,0.55)";
   for (let i = 0; i < 8; i += 2) { x.fillRect(i * 16, 0, 16, S); x.fillRect(0, i * 16, S, 16); }
+  return c;
+}
+/* hummus visto desde arriba: crema con el surco en espiral de la cuchara, aceite de oliva en el centro, pimentón y perejil.
+   Devuelve color y datos (verde = rugosidad: el aceite brilla) */
+function hummusTop() {
+  const S = 512, [c, x] = cv(S, S), [d, y] = cv(S, S), r = rng(201), C0 = S / 2;
+  let g = x.createRadialGradient(C0, C0, 8, C0, C0, C0); g.addColorStop(0, "#e2cb95"); g.addColorStop(0.75, "#d8bf86"); g.addColorStop(1, "#c8aa70");
+  x.fillStyle = g; x.fillRect(0, 0, S, S);
+  y.fillStyle = "rgb(0,178,0)"; y.fillRect(0, 0, S, S);
+  for (let i = 0; i < 900; i++) { x.fillStyle = r() < 0.5 ? "rgba(255,246,220,0.25)" : "rgba(150,112,56,0.12)"; x.beginPath(); x.arc(r() * S, r() * S, 1 + r() * 2.5, 0, TAU); x.fill(); }
+  /* surco en espiral: sombra y luz desplazadas */
+  for (const [col, off, w] of [["rgba(118,86,38,0.32)", 0, 9], ["rgba(255,246,222,0.5)", 4, 5]]) {
+    x.strokeStyle = col; x.lineWidth = w; x.lineCap = "round"; x.beginPath();
+    for (let t = 0; t <= 1; t += 0.0025) { const a = t * TAU * 3.1, rr = 46 + t * 186, px = C0 + Math.cos(a) * rr + off, py = C0 + Math.sin(a) * rr + off; if (t) x.lineTo(px, py); else x.moveTo(px, py); }
+    x.stroke();
+  }
+  /* aceite: charco en el centro y un hilo por el surco */
+  const oil = (ctx, fill) => { ctx.fillStyle = fill; ctx.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU, rr = 58 + Math.sin(a * 3 + 1) * 9 + Math.sin(a * 5) * 5; ctx.lineTo(C0 + Math.cos(a) * rr, C0 + Math.sin(a) * rr * 0.92); } ctx.fill(); };
+  oil(x, "rgba(196,158,42,0.78)"); oil(y, "rgb(0,26,0)");
+  x.strokeStyle = "rgba(201,163,48,0.55)"; y.strokeStyle = "rgb(0,40,0)"; x.lineWidth = y.lineWidth = 6;
+  for (const ctx of [x, y]) { ctx.beginPath(); for (let t = 0.06; t <= 0.5; t += 0.004) { const a = t * TAU * 3.1, rr = 46 + t * 186; ctx.lineTo(C0 + Math.cos(a) * rr, C0 + Math.sin(a) * rr); } ctx.stroke(); }
+  x.fillStyle = "rgba(255,240,190,0.55)"; x.beginPath(); x.ellipse(C0 - 18, C0 - 20, 18, 9, -0.5, 0, TAU); x.fill();
+  /* pimentón y perejil */
+  for (let i = 0; i < 420; i++) { const a = r() * TAU, rr = Math.pow(r(), 0.7) * 120; x.fillStyle = `rgba(${178 + r() * 40 | 0},${48 + r() * 30 | 0},${22 + r() * 10 | 0},${0.5 + r() * 0.4})`; x.fillRect(C0 + Math.cos(a) * rr, C0 + Math.sin(a) * rr, 1.5 + r() * 3, 1.5 + r() * 3); }
+  for (let i = 0; i < 26; i++) { const a = r() * TAU, rr = 40 + r() * 150; x.fillStyle = r() < 0.5 ? "#3f7a2c" : "#58923a"; x.beginPath(); x.ellipse(C0 + Math.cos(a) * rr, C0 + Math.sin(a) * rr, 3 + r() * 4, 2 + r() * 2, r() * 3, 0, TAU); x.fill(); }
+  return [c, d];
+}
+/* faja de cartón del hummus: sin texto; garbanzos, una rama de olivo y la tarrina dibujada */
+function hummusLabel() {
+  const W = 1024, H = 200, [c, x] = cv(W, H), r = rng(211);
+  x.fillStyle = "#f1e6cf"; x.fillRect(0, 0, W, H);
+  for (let i = 0; i < 1400; i++) { x.globalAlpha = 0.07; x.fillStyle = r() < 0.5 ? "#a3865a" : "#fff8e8"; x.fillRect(r() * W, r() * H, 1 + r() * 6, 1); }
+  x.globalAlpha = 1; x.fillStyle = "#5f6b2e"; x.fillRect(0, 0, W, 22); x.fillRect(0, H - 22, W, 22);
+  x.fillStyle = "#b8452a"; x.fillRect(0, 22, W, 5); x.fillRect(0, H - 27, W, 5);
+  const cx = W / 2;
+  x.fillStyle = "#e7d5ad"; x.beginPath(); x.ellipse(cx, H / 2 + 6, 120, 48, 0, 0, TAU); x.fill();
+  x.fillStyle = "#d9bd84"; x.beginPath(); x.ellipse(cx, H / 2 + 2, 98, 34, 0, 0, TAU); x.fill();
+  x.strokeStyle = "rgba(140,104,50,0.45)"; x.lineWidth = 4; x.beginPath(); x.ellipse(cx, H / 2 + 2, 60, 20, 0, 0.4, 5.6); x.stroke();
+  x.fillStyle = "#c79a33"; x.beginPath(); x.ellipse(cx - 6, H / 2, 24, 9, 0, 0, TAU); x.fill();
+  for (const [dx, dy] of [[-150, 10], [-176, -14], [-128, -20], [152, 14], [176, -10], [134, -22]]) chickpeaArt(x, cx + dx, H / 2 + dy, 15);
+  x.strokeStyle = "#4f6a2a"; x.lineWidth = 4; x.beginPath(); x.moveTo(cx + 230, H / 2 + 40); x.quadraticCurveTo(cx + 300, H / 2, cx + 360, H / 2 - 36); x.stroke();
+  for (let i = 0; i < 6; i++) { const t = i / 5, px = cx + 236 + t * 118, py = H / 2 + 34 - t * 66; x.fillStyle = i % 2 ? "#6f8a3c" : "#7f9b48"; x.beginPath(); x.ellipse(px, py, 22, 7, -0.6 + (i % 2 ? 0.9 : -0.5), 0, TAU); x.fill(); }
+  return c;
+}
+/* etiqueta de un bote apretable (kétchup, mostaza): color de la marca, óvalo claro y un dibujo, sin texto */
+function sauceLabel(base, dark, kind) {
+  const W = 512, H = 256, [c, x] = cv(W, H), r = rng(kind === "tomate" ? 221 : 223);
+  let g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, base); g.addColorStop(1, dark); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = "#fbf4e6"; x.beginPath(); x.ellipse(W / 2, H / 2, 150, 92, 0, 0, TAU); x.fill();
+  x.strokeStyle = dark; x.lineWidth = 6; x.beginPath(); x.ellipse(W / 2, H / 2, 136, 80, 0, 0, TAU); x.stroke();
+  if (kind === "tomate") {
+    x.fillStyle = "#d42a1e"; x.beginPath(); x.ellipse(W / 2, H / 2 + 8, 52, 44, 0, 0, TAU); x.fill();
+    x.fillStyle = "rgba(255,255,255,0.4)"; x.beginPath(); x.ellipse(W / 2 - 18, H / 2 - 8, 14, 8, -0.6, 0, TAU); x.fill();
+    x.fillStyle = "#3f7f2e"; for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; x.beginPath(); x.ellipse(W / 2 + Math.cos(a) * 12, H / 2 - 34 + Math.sin(a) * 6, 14, 5, a, 0, TAU); x.fill(); }
+  } else {
+    for (let i = 0; i < 60; i++) { const a = r() * TAU, rr = Math.sqrt(r()) * 56; x.fillStyle = r() < 0.5 ? "#c99a1a" : "#e0b532"; x.beginPath(); x.arc(W / 2 + Math.cos(a) * rr, H / 2 + Math.sin(a) * rr * 0.7, 5 + r() * 3, 0, TAU); x.fill(); }
+  }
+  return c;
+}
+/* etiqueta de botella de agua: azul con olas y una cordillera; de leche: blanca con franja azul y una gota */
+function waterLabel() {
+  const W = 512, H = 160, [c, x] = cv(W, H);
+  let g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#2a6fb4"); g.addColorStop(1, "#174d86"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.fillStyle = "#e9f3fb"; x.beginPath(); x.moveTo(0, 104); for (let i = 0; i <= 12; i++) x.lineTo(i / 12 * W, i % 2 ? 62 : 92 + (i % 3) * 6); x.lineTo(W, H); x.lineTo(0, H); x.closePath(); x.fill();
+  x.strokeStyle = "rgba(255,255,255,0.7)"; x.lineWidth = 4; for (let k = 0; k < 2; k++) { x.beginPath(); for (let i = 0; i <= 32; i++) x.lineTo(i / 32 * W, 126 + k * 14 + Math.sin(i / 32 * TAU * 4) * 4); x.stroke(); }
+  return c;
+}
+function milkLabel() {
+  const W = 512, H = 180, [c, x] = cv(W, H);
+  x.fillStyle = "#fbfaf6"; x.fillRect(0, 0, W, H); x.fillStyle = "#2c6ccc"; x.fillRect(0, 0, W, 34); x.fillRect(0, H - 14, W, 14);
+  x.fillStyle = "#7fae4a"; x.beginPath(); x.moveTo(0, H - 14); for (let i = 0; i <= 16; i++) x.lineTo(i / 16 * W, H - 34 - Math.sin(i / 16 * Math.PI * 2) * 10); x.lineTo(W, H - 14); x.closePath(); x.fill();
+  x.fillStyle = "#2c6ccc"; x.beginPath(); x.moveTo(W / 2, 54); x.bezierCurveTo(W / 2 + 30, 96, W / 2 + 26, 128, W / 2, 128); x.bezierCurveTo(W / 2 - 26, 128, W / 2 - 30, 96, W / 2, 54); x.fill();
   return c;
 }
 
@@ -390,7 +458,7 @@ async function createApp(tierName, imgs) {
   sceneBox.appendChild(canvas);
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(CAMARA.fov, 1, 0.05, 40);
+  const camera = new THREE.PerspectiveCamera(CAMARA.fov.llegada[0], 1, 0.03, 40);
   let disposed = false;
 
   const tex = (c, { color = true, rep, wrap = true } = {}) => {
@@ -403,14 +471,14 @@ async function createApp(tierName, imgs) {
   const T = {
     brushV: tex(brushed(true, 11), { color: false, rep: [2.6, 1] }),
     brushH: tex(brushed(false, 12), { color: false, rep: [1, 2.6] }),
-    floor: tex(smoothNoise(512, 6, 21, 214, 255, 4), { rep: [4, 4] }),
-    plaster: tex(smoothNoise(256, 16, 23, 236, 255, 3), { rep: [6, 3] }),
+    plaster: tex(smoothNoise(256, 16, 23, 236, 255, 3)),
     ao: tex(aoPanel(), { wrap: false }),
     contact: tex(softRect(256, 256, 30, 24, 0.82, 10), { wrap: false }),
     wallAO: tex(softRect(256, 256, 36, 34, 0.5, 14), { wrap: false }),
     blob: tex(radialShadow(0.55), { wrap: false }),
     corner: tex(gradientStrip(0.3), { wrap: false }),
     pool: tex(lightPool(), { wrap: false }),
+    glow: tex(wallGlow(), { wrap: false }),
     grille: tex(slots(512, 64, 44, false, "#2b2d2f", "#060707"), { wrap: false }),
     vent: tex(slots(256, 64, 5, true, "#dfe2e4", "#30353a"), { wrap: false }),
     cerealFront: tex(cerealFront(), { wrap: false }),
@@ -419,18 +487,18 @@ async function createApp(tierName, imgs) {
     cerealTop: tex(cerealPlain(true), { wrap: false }),
     yogurt: tex(yogurtLabel(imgs.nutri)),
     foil: tex(foilLid(), { wrap: false }),
-    can: tex(canLabel()),
-    jar: tex(jarLabel(), { wrap: false }),
     steak: tex(steakTop(), { wrap: false }),
     juice: tex(juiceCarton(), { wrap: false }),
-    appleRed: tex(appleSkin("#b8212b", "#f3c24a", 3)),
-    appleGreen: tex(appleSkin("#9cc23f", "#e9e36a", 4)),
-    orange: tex(peel("#ef8a1c", "#c96a0e", "#ffb24d", 5), { rep: [2, 2] }),
-    lemon: tex(peel("#f2cf2a", "#d6ab12", "#fff08a", 6), { rep: [2, 2] }),
-    dough: tex(doughBand(), { wrap: false }),
     gingham: tex(gingham(), { rep: [3, 3] }),
+    hummusLabel: tex(hummusLabel()),
+    ketchupLabel: tex(sauceLabel("#c8161d", "#8c0c12", "tomate")),
+    mustardLabel: tex(sauceLabel("#f2b818", "#b88407", "mostaza")),
+    waterLabel: tex(waterLabel()),
+    milkLabel: tex(milkLabel()),
   };
-  T.yogurt.offset.x = 0.5; T.can.offset.x = 0.5;   /* el dibujo centrado mira al frente */
+  { const [hc, hd] = hummusTop(); T.hummus = tex(hc, { wrap: false }); T.hummusData = tex(hd, { color: false, wrap: false }); }
+  /* el dibujo centrado mira al frente (+z). Los envases de las puertas se ven por detrás (-z): ahí ya cae el centro */
+  T.yogurt.offset.x = 0.5; T.hummusLabel.offset.x = 0.5;
   await nextFrame();
 
   /* ---------- materiales: pocos tipos distintos (cada combinación es un sombreador que compilar) ---------- */
@@ -465,11 +533,10 @@ async function createApp(tierName, imgs) {
     trim: S({ color: 0xd6d9dc, metalness: 1, roughness: 0.24, envMapIntensity: 0.7 }),
     white: S({ color: 0xf4f4f1, roughness: 0.32, envMapIntensity: 0.4 }),
     glass: glass({}),
-    crisper: glass({ rough: 0.24, tint: 0xf1f7fa, thick: 0.003, att: 1.2, opacity: 0.3 }),
+    crisper: glass({ rough: 0.3, tint: 0xf3f6f7, thick: 0.003, att: 1.2, opacity: 0.62 }),   /* cajones esmerilados */
     bin: glass({ rough: 0.06, tint: 0xeaf5f8, thick: 0.002, att: 1, opacity: 0.16 }),
     led: S({ color: 0xffffff, emissive: 0xf0f6ff, emissiveIntensity: 0, roughness: 0.4, envMapIntensity: 0.3 }),
-    floor: S({ color: 0xd3cbbe, map: T.floor, roughness: 0.62, envMapIntensity: 0.55 }),
-    wall: S({ color: 0xe8e3da, map: T.plaster, roughness: 0.95, envMapIntensity: 0.5 }),
+    wall: S({ color: 0xe8e3da, map: T.plaster, roughness: 0.95, envMapIntensity: 0.5 }),   /* pared del fondo y del pasillo */
   };
   studioMats.add(M.paint); studioMats.add(M.pocket);
   const decal = (map, opacity = 1, additive = false) => new THREE.MeshBasicMaterial({ map, color: additive ? 0xffffff : 0x000000, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, toneMapped: !additive });
@@ -488,34 +555,14 @@ async function createApp(tierName, imgs) {
     steakSide: S({ color: 0x7c2026, roughness: 0.34, envMapIntensity: 0.45 }),
     fat: S({ color: 0xeedfc5, roughness: 0.38, envMapIntensity: 0.45 }),
     film: S({ color: 0xffffff, roughness: 0.06, transparent: true, opacity: 0.14, depthWrite: false, envMapIntensity: 1 }),
-    jarGlass: glass({ rough: 0.02, tint: 0xf2f7f2, thick: 0.006, att: 0.8, env: 0.7, opacity: 0.14 }),
     chickpea: S({ color: 0xffffff, roughness: 0.5, envMapIntensity: 0.45 }),
-    brine: S({ color: 0xe9d7a2, roughness: 0.12, transparent: true, opacity: 0.3, depthWrite: false, envMapIntensity: 0.4 }),
-    lid: S({ color: 0xc9a24d, metalness: 1, roughness: 0.3, envMapIntensity: 0.75 }),
-    jarLabel: S({ map: T.jar, roughness: 0.85, envMapIntensity: 0.3 }),
-    dough: S({ map: T.dough, roughness: 0.78, envMapIntensity: 0.4 }),
-    glaze: S({ color: 0x3b1d12, roughness: 0.16, envMapIntensity: 0.7 }),
-    sprinkle: S({ color: 0xffffff, roughness: 0.45, envMapIntensity: 0.4 }),
-    can: S({ map: T.can, metalness: 0.7, roughness: 0.22, envMapIntensity: 0.85 }),
-    alu: S({ color: 0xd7dadc, metalness: 1, roughness: 0.22, envMapIntensity: 0.85 }),
+    tub: S({ color: 0xf3eee4, roughness: 0.3, envMapIntensity: 0.6 }),
+    hummus: S({ map: T.hummus, roughnessMap: T.hummusData, roughness: 1, envMapIntensity: 0.7 }),
+    hummusLabel: S({ map: T.hummusLabel, roughness: 0.62, envMapIntensity: 0.4 }),
+    lidClear: glass({ rough: 0.05, tint: 0xf4f8f6, thick: 0.002, att: 1.5, env: 0.8, opacity: 0.16 }),
   };
-  /* relleno sin rótulo */
+  /* envases de las puertas */
   const R = {
-    egg: S({ color: 0xefe5d6, roughness: 0.6, envMapIntensity: 0.4 }),
-    pulp: S({ color: 0xc3bbad, roughness: 1, envMapIntensity: 0.3 }),
-    ceramic: S({ color: 0xf6f4ef, roughness: 0.14, envMapIntensity: 0.6 }),
-    orange: S({ map: T.orange, roughness: 0.5, envMapIntensity: 0.45 }),
-    lemon: S({ map: T.lemon, roughness: 0.46, envMapIntensity: 0.45 }),
-    appleRed: S({ map: T.appleRed, roughness: 0.3, envMapIntensity: 0.55 }),
-    appleGreen: S({ map: T.appleGreen, roughness: 0.32, envMapIntensity: 0.55 }),
-    stem: S({ color: 0x5a3b22, roughness: 0.8 }),
-    lettuce: S({ color: 0x8cc256, roughness: 0.55, envMapIntensity: 0.4 }),
-    pepperRed: S({ color: 0xc4121b, roughness: 0.18, envMapIntensity: 0.65 }),
-    pepperYellow: S({ color: 0xf0b40a, roughness: 0.18, envMapIntensity: 0.65 }),
-    greenStem: S({ color: 0x3f7f2e, roughness: 0.6 }),
-    carrot: S({ color: 0xe8701c, roughness: 0.5, envMapIntensity: 0.4 }),
-    broccoli: S({ color: 0xffffff, roughness: 0.85, envMapIntensity: 0.3 }),
-    tomato: S({ color: 0xd8301e, roughness: 0.16, envMapIntensity: 0.65 }),
     milk: S({ color: 0xfbfaf5, roughness: 0.35, envMapIntensity: 0.4 }),
     capBlue: S({ color: 0x2c6ccc, roughness: 0.3, envMapIntensity: 0.5 }),
     capWhite: S({ color: 0xf5f5f2, roughness: 0.3, envMapIntensity: 0.5 }),
@@ -525,13 +572,13 @@ async function createApp(tierName, imgs) {
     mustard: S({ color: 0xe2b21c, roughness: 0.2, envMapIntensity: 0.65 }),
     jam: S({ color: 0x5c0d18, roughness: 0.14, envMapIntensity: 0.65 }),
     gingham: S({ map: T.gingham, roughness: 0.8 }),
-    olives: S({ color: 0x6f7d2c, roughness: 0.3, envMapIntensity: 0.6 }),
-    lidGreen: S({ color: 0x2f5d3a, metalness: 0.6, roughness: 0.35, envMapIntensity: 0.6 }),
-    stew: S({ color: 0x8f5226, roughness: 0.5, envMapIntensity: 0.4 }),
-    lidGrey: S({ color: 0x7f8b94, roughness: 0.38, envMapIntensity: 0.5 }),
     butter: S({ color: 0xe9c25c, metalness: 0.55, roughness: 0.34, envMapIntensity: 0.6 }),
     water: glass({ rough: 0.03, tint: 0xb9d8ef, thick: 0.03, att: 0.9, env: 0.8, opacity: 0.26 }),
     bottleGlass: glass({ rough: 0.02, tint: 0xf3f8f4, thick: 0.004, att: 1, env: 0.7, opacity: 0.14 }),
+    ketchupLabel: S({ map: T.ketchupLabel, roughness: 0.4, envMapIntensity: 0.5 }),
+    mustardLabel: S({ map: T.mustardLabel, roughness: 0.4, envMapIntensity: 0.5 }),
+    waterLabel: S({ map: T.waterLabel, roughness: 0.3, envMapIntensity: 0.55 }),
+    milkLabel: S({ map: T.milkLabel, roughness: 0.55, envMapIntensity: 0.4 }),
   };
   const heroGlow = new THREE.Color(0xfff2e2);
   for (const m of Object.values(F)) if (!m.transmission && !m.transparent) { m.emissive = heroGlow.clone(); m.emissiveIntensity = 0; }
@@ -586,28 +633,30 @@ async function createApp(tierName, imgs) {
     g.computeVertexNormals(); return g;
   }
   const G = {
-    sph: new THREE.SphereGeometry(1, 22, 16),
-    egg: lathe([[0, 0], [0.012, 0.0015], [0.0195, 0.008], [0.022, 0.02], [0.0205, 0.034], [0.015, 0.047], [0.008, 0.054], [0, 0.0565]], 28, 24),
-    apple: lathe([[0, 0.008], [0.012, 0.002], [0.028, 0.006], [0.036, 0.022], [0.0372, 0.04], [0.032, 0.058], [0.02, 0.067], [0.009, 0.063], [0, 0.059]], 36, 28),
     chick: blob(0.1, 3.2, 2, 1, v => { if (v.x > 0.55) { v.y *= 1 - (v.x - 0.55) * 0.9; v.z *= 1 - (v.x - 0.55) * 0.9; } }),
   };
   await nextFrame();
 
   /* ======================= sala ======================= */
   const room = new THREE.Group(); scene.add(room);
-  let pool;
+  let pool, glowWall;
   {
-    mesh(new THREE.PlaneGeometry(18, 14), M.floor, 0, 0, 0, room, { cast: false, receive: true }).rotation.x = -Math.PI / 2;
-    mesh(new THREE.PlaneGeometry(18, 7), M.wall, 0, 3.5, NEV.PARED_Z, room, { cast: false, receive: true });
-    mesh(new THREE.BoxGeometry(18, 0.07, 0.012), M.wall, 0, 0.035, NEV.PARED_Z + 0.006, room, { cast: false, receive: true });
+    /* el suelo y las paredes del pasillo los pone nevera-pasillo.js; aquí, la pared del fondo (la de la nevera) */
+    const AW = PAS.PASILLO.pared * 2, AH = PAS.PASILLO.altoPared;
+    const back = new THREE.PlaneGeometry(AW, AH), buv = back.attributes.uv;
+    for (let i = 0; i < buv.count; i++) buv.setXY(i, buv.getX(i) * AW / 3, buv.getY(i) * AH / 2.33);   /* la misma escala que las laterales */
+    mesh(back, M.wall, 0, AH / 2, NEV.PARED_Z, room, { cast: false, receive: true });
+    mesh(new THREE.BoxGeometry(AW, 0.07, 0.012), M.wall, 0, 0.035, NEV.PARED_Z + 0.006, room, { cast: false, receive: true });
     /* sombras de contacto: bajo la nevera, en la pared de detrás y en la esquina suelo-pared */
     const plane = (w, h, mat) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); room.add(o); return o; };
     const cs = plane(NEV.W + 0.2, NEV.D + NEV.DT + 0.2, decal(T.contact, 0.9)); cs.rotation.x = -Math.PI / 2; cs.position.set(0, 0.0012, (NEV.DT - NEV.D) / 2 - 0.01);
     const wa = plane(NEV.W + 0.36, NEV.H + 0.24, decal(T.wallAO, 0.5)); wa.position.set(0, NEV.H / 2, NEV.PARED_Z + 0.002);
-    const cf = plane(18, 0.36, decal(T.corner, 1)); cf.rotation.x = -Math.PI / 2; cf.position.set(0, 0.0008, NEV.PARED_Z + 0.18);   /* oscuro junto a la pared */
-    const cw = plane(18, 0.36, decal(T.corner, 0.8)); cw.position.set(0, 0.18, NEV.PARED_Z + 0.0015); cw.geometry.rotateZ(Math.PI);  /* oscuro junto al suelo */
+    const cf = plane(AW, 0.36, decal(T.corner, 1)); cf.rotation.x = -Math.PI / 2; cf.position.set(0, 0.0008, NEV.PARED_Z + 0.18);   /* oscuro junto a la pared */
+    const cw = plane(AW, 0.36, decal(T.corner, 0.8)); cw.position.set(0, 0.18, NEV.PARED_Z + 0.0015); cw.geometry.rotateZ(Math.PI);  /* oscuro junto al suelo */
     /* la luz de la nevera abierta sobre el suelo (se suma con la del foco que sale por la puerta) */
     pool = plane(1.7, 1.5, decal(T.pool, 0, true)); pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.0016, NEV.DT + 0.7);
+    /* luz en la pared del fondo (de noche se nota; de día apenas) */
+    glowWall = plane(3.4, 3.2, decal(T.glow, 0, true)); glowWall.position.set(0, 1.25, NEV.PARED_Z + 0.001); glowWall.renderOrder = 1;
   }
 
   /* ======================= nevera ======================= */
@@ -754,110 +803,38 @@ async function createApp(tierName, imgs) {
     shelfBlob(g, 0.27, 0.2, 0, 0);
     return g;
   }
-  /* 3b. bote de garbanzos */
-  function chickpeaJar() {
-    const g = new THREE.Group(), r = rng(71);
-    mesh(lathe([[0, 0], [0.034, 0], [0.039, 0.003], [0.0405, 0.012], [0.0405, 0.088], [0.0385, 0.097], [0.0345, 0.101], [0.0345, 0.108], [0, 0.108]], 48, 30), F.jarGlass, 0, 0, 0, g, { cast: false });
-    g.add(instanced(G.chick, F.chickpea, 70, (i, p, e, sc, col) => {
-      const a = r() * TAU, d = Math.sqrt(r()) * 0.029, k = 0.0082 + r() * 0.0014;
-      p.set(Math.cos(a) * d, 0.011 + r() * 0.074, Math.sin(a) * d); e.set(r() * TAU, r() * TAU, r() * TAU); sc.set(k, k * 0.92, k * 0.95);
-      col.set([0xdcb677, 0xd2a862, 0xe5c58a, 0xc99d58][(r() * 4) | 0]);
-    }));
-    mesh(new THREE.CylinderGeometry(0.0375, 0.0375, 0.08, 40), F.brine, 0, 0.044, 0, g, { cast: false });
-    mesh(new THREE.CylinderGeometry(0.0368, 0.0368, 0.016, 48), F.lid, 0, 0.114, 0, g);
-    mesh(new THREE.CylinderGeometry(0.0409, 0.0409, 0.046, 48, 1, true, -1.25, 2.5), F.jarLabel, 0, 0.05, 0, g, { cast: false });
-    shelfBlob(g, 0.12, 0.12, 0, 0);
-    return g;
-  }
-  /* 4a. donut glaseado con virutas */
-  function donut() {
-    const g = new THREE.Group(), R0 = 0.034, r0 = 0.0165, rr = rng(81), v = new THREE.Vector3(), nrm = new THREE.Vector3();
-    const shapeAt = w => { const n = fbm(w.x * 70 + 3, w.y * 70, w.z * 70 + 7); w.x *= 1 + (n - 0.5) * 0.07; w.z *= 1 + (n - 0.5) * 0.07; w.y = (w.y < 0 ? w.y * 0.62 : w.y) * (1 + (n - 0.5) * 0.08); };
-    const dough = new THREE.TorusGeometry(R0, r0, 22, 52).rotateX(Math.PI / 2), dp = dough.attributes.position;
-    for (let i = 0; i < dp.count; i++) { v.fromBufferAttribute(dp, i); shapeAt(v); dp.setXYZ(i, v.x, v.y, v.z); }
-    dough.computeVertexNormals();
-    mesh(dough, F.dough, 0, r0 * 0.62, 0, g);
-    const glaze = new THREE.TorusGeometry(R0, r0, 22, 52).rotateX(Math.PI / 2), gp = glaze.attributes.position;
-    for (let i = 0; i < gp.count; i++) {
-      v.fromBufferAttribute(gp, i); const th = Math.atan2(v.z, v.x), ring = Math.hypot(v.x, v.z);
-      nrm.set((ring - R0) * Math.cos(th), v.y, (ring - R0) * Math.sin(th)).normalize();
-      const lim = r0 * (-0.2 + 0.32 * fbm(th * 2.2 + 5, 1, 1)), k = sm(clamp((v.y - lim) / 0.003 + 0.5, 0, 1));
-      v.addScaledVector(nrm, lerp(-0.004, 0.0021, k)); shapeAt(v); gp.setXYZ(i, v.x, v.y, v.z);
+  /* 4. tarrina de hummus (ultraprocesados): envase de plástico con faja de cartón y tapa transparente; dentro, la crema
+     con el surco en espiral (relieve de verdad, casa con el dibujo), el aceite en el centro, pimentón y unos garbanzos */
+  function hummusTub() {
+    const g = new THREE.Group(), r = rng(73), R0 = 0.0546;
+    const torno = (pts, segs = 64) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), segs);
+    mesh(torno([[0.0001, 0], [0.049, 0], [0.0505, 0.003], [0.0555, 0.048], [0.0592, 0.0506], [0.0592, 0.0532], [0.0556, 0.0532], [0.0549, 0.047]]), F.tub, 0, 0, 0, g);
+    mesh(new THREE.CylinderGeometry(0.0558, 0.0516, 0.036, 64, 1, true), F.hummusLabel, 0, 0.0255, 0, g, { cast: false });
+    const top = new THREE.RingGeometry(0.0004, R0, 72, 18).rotateX(-Math.PI / 2), tp = top.attributes.position, tuv = top.attributes.uv;
+    for (let i = 0; i < tp.count; i++) {
+      const x = tp.getX(i), z = tp.getZ(i), rr = Math.hypot(x, z), a = Math.atan2(z, x);
+      const espiral = Math.cos((rr / R0) * 4.26 * TAU - a - 1.68) * 0.0016 * sm(clamp((rr - 0.009) / 0.01, 0, 1)) * (1 - sm(clamp((rr - 0.049) / 0.005, 0, 1)));
+      const pozo = -0.0028 * Math.exp(-((rr / 0.014) ** 2)), borde = 0.0024 * sm(clamp((rr - 0.044) / 0.0106, 0, 1));
+      tp.setY(i, 0.0462 + espiral + pozo + borde);
+      tuv.setXY(i, x / (2 * R0) + 0.5, -z / (2 * R0) + 0.5);
     }
-    glaze.computeVertexNormals();
-    mesh(glaze, F.glaze, 0, r0 * 0.62, 0, g);
-    g.add(instanced(new THREE.CapsuleGeometry(0.0011, 0.0052, 2, 6), F.sprinkle, 95, (i, p, e, sc, col) => {
-      const th = rr() * TAU, ph = 0.35 + rr() * (Math.PI - 0.7), cx = Math.cos(th), cz = Math.sin(th), rad = r0 + 0.0024;
-      p.set(cx * (R0 + Math.cos(ph) * rad), Math.sin(ph) * rad + r0 * 0.62 + 0.001, cz * (R0 + Math.cos(ph) * rad));
-      e.set((rr() - 0.5) * 0.6 + Math.PI / 2, rr() * TAU, (rr() - 0.5) * 0.6); sc.set(1, 1, 1);
-      col.set([0xf4c6cf, 0xfff3cf, 0x7cc0e6, 0xf49a4a, 0x98d184, 0xffffff][(rr() * 6) | 0]);
+    top.computeVertexNormals();
+    mesh(top, F.hummus, 0, 0, 0, g, { cast: false });
+    g.add(instanced(G.chick, F.chickpea, 6, (i, p, e, sc, col) => {
+      const a = i / 6 * TAU + r() * 0.6, d = 0.02 + r() * 0.016, k = 0.0039 + r() * 0.0005;
+      p.set(Math.cos(a) * d, 0.0478 + k * 0.5, Math.sin(a) * d); e.set(r() * TAU, r() * TAU, r() * TAU); sc.set(k, k * 0.9, k * 0.95);
+      col.set([0xdcb677, 0xd2a862, 0xe5c58a][(r() * 3) | 0]);
     }));
-    shelfBlob(g, 0.13, 0.13, 0, 0);
+    mesh(torno([[0.0001, 0.0612], [0.03, 0.0606], [0.05, 0.0588], [0.0578, 0.0566], [0.0607, 0.0546], [0.0607, 0.0508], [0.0598, 0.0508]]), F.lidClear, 0, 0, 0, g, { cast: false });
+    shelfBlob(g, 0.16, 0.16, 0, 0);
     return g;
   }
-  /* 4b. lata de refresco */
-  function sodaCan() {
-    const g = new THREE.Group();
-    mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.0915, 56, 1, true), F.can, 0, 0.0125 + 0.04575, 0, g);
-    mesh(lathe([[0, 0.004], [0.02, 0.0], [0.029, 0.002], [0.0328, 0.009], [0.033, 0.0128]], 56, 12), F.alu, 0, 0, 0, g);
-    mesh(lathe([[0.033, 0.1035], [0.0328, 0.1055], [0.029, 0.1135], [0.0271, 0.1168], [0.0274, 0.1186], [0.0262, 0.1194], [0.0246, 0.1172], [0.0001, 0.1166]], 56, 16), F.alu, 0, 0, 0, g);
-    mesh(rbox(0.019, 0.0012, 0.0105, 0.0005, 2), F.alu, 0.003, 0.1178, 0.006, g);
-    shelfBlob(g, 0.1, 0.1, 0, 0);
-    return g;
-  }
-  /* relleno */
-  function eggCarton() {
-    const g = new THREE.Group(), r = rng(91);
-    mesh(rbox(0.17, 0.032, 0.112, 0.008), R.pulp, 0, 0.016, 0, g);
-    for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const e = mesh(G.egg, R.egg, (i - 1) * 0.052, 0.012, (j - 0.5) * 0.052, g); e.rotation.set((r() - 0.5) * 0.2, r() * TAU, (r() - 0.5) * 0.2); }
-    const hinge = new THREE.Group(); hinge.position.set(0, 0.032, -0.056); hinge.rotation.x = -1.92; g.add(hinge);
-    mesh(rbox(0.17, 0.03, 0.112, 0.008), R.pulp, 0, 0.012, 0.056, hinge);
-    shelfBlob(g, 0.24, 0.16, 0, 0);
-    return g;
-  }
-  const orange = (k = 1) => { const o = mesh(G.sph, R.orange); o.scale.set(0.036 * k, 0.034 * k, 0.036 * k); return o; };
-  const lemon = () => { const o = mesh(G.sph, R.lemon); o.scale.set(0.034, 0.027, 0.027); return o; };
-  function apple(green) {
-    const g = new THREE.Group();
-    mesh(G.apple, green ? R.appleGreen : R.appleRed, 0, 0, 0, g);
-    mesh(new THREE.CylinderGeometry(0.0016, 0.0022, 0.018, 6), R.stem, 0.001, 0.068, 0, g).rotation.z = 0.25;
-    return g;
-  }
-  function fruitBowl() {
-    const g = new THREE.Group();
-    mesh(lathe([[0, 0.003], [0.045, 0.0], [0.062, 0.005], [0.096, 0.036], [0.113, 0.068], [0.109, 0.07], [0.091, 0.041], [0.056, 0.013], [0, 0.01]], 64, 40), R.ceramic, 0, 0, 0, g);
-    const o1 = orange(); o1.position.set(-0.036, 0.058, 0.02); g.add(o1);
-    const o2 = orange(0.95); o2.position.set(0.038, 0.058, -0.02); g.add(o2);
-    place(apple(false), 0.03, 0.036, 0.045, 0.4, g).rotation.set(0.15, 0.4, -0.2);
-    const l1 = lemon(); l1.position.set(-0.004, 0.092, -0.012); l1.rotation.set(0.3, 0.8, 0.2); g.add(l1);
-    place(apple(true), -0.048, 0.04, -0.04, 1, g).rotation.set(-0.15, 1, 0.25);
-    shelfBlob(g, 0.26, 0.26, 0, 0);
-    return g;
-  }
-  function pepper(mat, k) {
-    const g = new THREE.Group();
-    const geo = blob(0.06, 2.4, 7 + k * 3, 3, v => { const a = Math.atan2(v.z, v.x), lobe = 1 + 0.1 * Math.cos(4 * a); v.x *= lobe; v.z *= lobe; if (v.y > 0.55) v.y = 0.55 + (v.y - 0.55) * 0.4; v.y *= 0.95; });
-    mesh(geo, mat, 0, 0.038, 0, g).scale.setScalar(0.04);
-    mesh(new THREE.CylinderGeometry(0.004, 0.006, 0.02, 8), R.greenStem, 0, 0.068, 0, g);
-    return g;
-  }
-  function carrot(r) {
-    const g = new THREE.Group();
-    mesh(lathe([[0, 0], [0.004, 0.006], [0.009, 0.05], [0.0125, 0.11], [0.0138, 0.15], [0.011, 0.158], [0, 0.16]], 16, 20), R.carrot, 0, 0, 0, g).rotation.z = Math.PI / 2;
-    for (let i = 0; i < 4; i++) { const t = mesh(new THREE.CylinderGeometry(0.0012, 0.002, 0.06, 5), R.greenStem, -0.185, 0.004 * i, (r() - 0.5) * 0.02, g); t.rotation.z = Math.PI / 2 + (r() - 0.5) * 0.5; t.rotation.x = (r() - 0.5) * 0.6; }
-    return g;
-  }
-  function broccoli() {
-    const g = new THREE.Group(), r = rng(97);
-    mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.06, 10), R.greenStem, 0, 0.03, 0, g);
-    g.add(instanced(G.sph, R.broccoli, 34, (i, p, e, sc, col) => { const a = r() * TAU, d = Math.sqrt(r()) * 0.042, k = 0.012 + r() * 0.008; p.set(Math.cos(a) * d, 0.07 + (0.042 - d) * 0.7, Math.sin(a) * d); e.set(0, 0, 0); sc.set(k, k * 0.9, k); col.set([0x35662a, 0x2f5c25, 0x3d7030][(r() * 3) | 0]); }));
-    return g;
-  }
-  function lettuce() { const g = new THREE.Group(); mesh(blob(0.2, 2.2, 11, 3), R.lettuce, 0, 0.055, 0, g).scale.set(0.072, 0.06, 0.07); return g; }
+  /* envases de las puertas (los de siempre, con su etiqueta) */
   function milkBottle() {
     const g = new THREE.Group();
     mesh(lathe([[0, 0], [0.036, 0], [0.038, 0.006], [0.038, 0.15], [0.032, 0.185], [0.021, 0.212], [0.019, 0.232], [0, 0.232]], 40, 30), R.bottleGlass, 0, 0, 0, g, { cast: false });
     mesh(lathe([[0, 0.004], [0.0345, 0.004], [0.0352, 0.01], [0.0352, 0.148], [0.0296, 0.18], [0, 0.18]], 40, 20), R.milk, 0, 0, 0, g);
+    mesh(new THREE.CylinderGeometry(0.0384, 0.0384, 0.062, 40, 1, true), R.milkLabel, 0, 0.088, 0, g, { cast: false });
     mesh(new THREE.CylinderGeometry(0.0205, 0.0205, 0.016, 28), R.capBlue, 0, 0.238, 0, g);
     return g;
   }
@@ -870,9 +847,10 @@ async function createApp(tierName, imgs) {
     mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.008, 16), R.capWhite, 0.012, 0.215, 0.012, g).rotation.z = -0.65;
     return g;
   }
-  function squeeze(mat, h) {
+  function squeeze(mat, h, label) {
     const g = new THREE.Group();
     mesh(lathe([[0, 0], [0.026, 0], [0.028, 0.012], [0.028, h * 0.72], [0.024, h * 0.84], [0.016, h * 0.9], [0, h * 0.9]], 28, 20), mat, 0, 0, 0, g);
+    mesh(new THREE.CylinderGeometry(0.0284, 0.0284, h * 0.42, 32, 1, true), label, 0, h * 0.36, 0, g, { cast: false });
     mesh(new THREE.CylinderGeometry(0.014, 0.017, h * 0.16, 20), R.capWhite, 0, h * 0.97, 0, g);
     return g;
   }
@@ -883,44 +861,28 @@ async function createApp(tierName, imgs) {
     mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.014, 32), lid, 0, 0.092, 0, g);
     g.scale.setScalar(k); return g;
   }
-  /* táper de cristal con lentejas guisadas (relleno, sin rótulo) */
-  function tupper() {
-    const g = new THREE.Group();
-    mesh(rbox(0.148, 0.034, 0.098, 0.012), R.stew, 0, 0.02, 0, g);
-    mesh(rbox(0.16, 0.06, 0.11, 0.01), R.bottleGlass, 0, 0.03, 0, g, { cast: false });
-    mesh(rbox(0.164, 0.012, 0.114, 0.005), R.lidGrey, 0, 0.066, 0, g);
-    shelfBlob(g, 0.22, 0.16, 0, 0);
-    return g;
-  }
   function waterBottle() {
     const g = new THREE.Group(), pts = [[0, 0], [0.034, 0], [0.037, 0.008]];
     for (let i = 0; i <= 10; i++) pts.push([0.037 - (i % 2) * 0.0018, 0.02 + i * 0.016]);
     pts.push([0.034, 0.2], [0.02, 0.235], [0.014, 0.25], [0.0135, 0.262], [0, 0.262]);
     mesh(lathe(pts, 40, 60), R.water, 0, 0, 0, g, { cast: false });
+    mesh(new THREE.CylinderGeometry(0.0378, 0.0378, 0.05, 40, 1, true), R.waterLabel, 0, 0.12, 0, g, { cast: false });
     mesh(new THREE.CylinderGeometry(0.0155, 0.0155, 0.016, 24), R.capBlue, 0, 0.268, 0, g);
     return g;
   }
   function butter() { const g = new THREE.Group(); mesh(rbox(0.105, 0.034, 0.062, 0.006), R.butter, 0, 0.017, 0, g); return g; }
-  function tomato(r) {
-    const g = new THREE.Group(); mesh(G.sph, R.tomato, 0, 0.026, 0, g).scale.set(0.031, 0.026, 0.031);
-    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + r(), l = mesh(new THREE.ConeGeometry(1, 1, 4), R.greenStem, Math.cos(a) * 0.006, 0.052, Math.sin(a) * 0.006, g, { cast: false }); l.scale.set(0.002, 0.012, 0.001); l.rotation.set(Math.sin(a) * 1.3, -a, -Math.cos(a) * 1.3); }
-    return g;
-  }
 
-  /* colocación (sección C: arriba · B: centro · A: abajo · cajones de verdura) */
+  /* colocación: arriba (C) los cereales; en medio (B) el yogur y el hummus; abajo (A) la carne. Dentro no hay nada más:
+     cada alimento es un recurso */
   const [yA, yB, yC] = NEV.BALDAS;
   const heroes = {
-    etiquetado: place(cerealBox(), -0.205, yC, -0.33, -0.32),
-    nutriscore: place(yogurtPack(), -0.2, yB, -0.29, 0.16),
-    decisiones: (() => { const g = new THREE.Group(); place(steakTray(), -0.075, 0, 0.012, 0.1, g); place(chickpeaJar(), 0.088, 0, -0.022, 0.2, g); return place(g, -0.165, yA, -0.3); })(),
-    ultraprocesados: (() => { const g = new THREE.Group(); place(donut(), -0.045, 0, 0.02, 0.5, g); place(sodaCan(), 0.075, 0, -0.022, -0.35, g); return place(g, 0.2, yA, -0.29); })(),
+    etiquetado: place(cerealBox(), -0.13, yC, -0.33, -0.2),
+    nutriscore: place(yogurtPack(), -0.18, yB, -0.3, 0.18),
+    decisiones: place(steakTray(), 0.08, yA, -0.3, 0.06),
+    ultraprocesados: place(hummusTub(), 0.17, yB, -0.31, -0.35),
   };
-  place(fruitBowl(), 0.175, yC, -0.31, 0.4);
-  place(jamJar(R.olives, R.lidGreen, 1.15), 0.01, yC, -0.47);
-  place(eggCarton(), 0.18, yB, -0.31, -0.06);
-  place(tupper(), 0.0, yB, -0.45, 0.08);
   {
-    /* cajones de verdura transparentes, con su contenido */
+    /* cajones de verdura esmerilados */
     const cy0 = I.y0 + 0.008, ch = yA - 0.012 - cy0, cz0 = NEV.BALDA_Z[0] + 0.012, cz1 = NEV.BALDA_Z[1] - 0.004, cdep = cz1 - cz0, czc = (cz0 + cz1) / 2;
     for (const s of [-1, 1]) {
       const cw = I.x - 0.014, cx = s * (I.x / 2 + 0.001);
@@ -930,30 +892,30 @@ async function createApp(tierName, imgs) {
       ]), M.crisper, 0, 0, 0, interior, { cast: false });
       mesh(rbox(cw, 0.016, 0.012, 0.004), M.white, cx, cy0 + ch - 0.008, cz1 + 0.004, interior, { cast: false });
     }
-    const r = rng(101), fy = cy0 + 0.004;
-    place(lettuce(), -0.29, fy, -0.36); place(pepper(R.pepperRed, 1), -0.17, fy, -0.24, 0.4); place(pepper(R.pepperYellow, 2), -0.095, fy, -0.36, 1.2);
-    place(carrot(r), -0.2, fy + 0.012, -0.43, 0.15); place(carrot(r), -0.22, fy + 0.026, -0.415, 0.05); place(broccoli(), -0.08, fy, -0.47);
-    place(tomato(r), -0.31, fy, -0.21); place(tomato(r), -0.26, fy, -0.18);
-    for (const [x, z, gr] of [[0.08, -0.24, false], [0.15, -0.21, true], [0.12, -0.34, false], [0.3, -0.22, true], [0.24, -0.41, false]]) place(apple(gr), x, fy, z, r() * TAU);
-    for (const [x, z] of [[0.21, -0.3], [0.33, -0.33]]) { const o = orange(); o.position.set(x, fy + 0.034, z); interior.add(o); }
-    for (const [x, z] of [[0.07, -0.44], [0.1, -0.47]]) { const l = lemon(); l.position.set(x, fy + 0.026, z); l.rotation.y = r() * 3; interior.add(l); }
   }
-  /* cestos de las puertas */
+  /* cestos de las puertas. Cada envase lleva el nombre de su entrada del manifest («puertas»): si su modelo está listo,
+     no se funde con el resto y se cambia por el modelo cuando llega */
+  const conModelo = [];
   {
-    const inBin = (d, i, o, dx = 0, ry = 0) => { const b = d.bins[i]; o.position.set(b.x + d.s * dx, b.y, b.z); o.rotation.y = ry; d.inside.add(o); };
-    inBin(doorL, 0, milkBottle(), -0.08); inBin(doorL, 0, juice(), 0.03, 0.2); inBin(doorL, 0, milkBottle(), 0.12);
-    inBin(doorL, 1, squeeze(R.ketchup, 0.17), -0.09); inBin(doorL, 1, squeeze(R.mustard, 0.15), -0.03); inBin(doorL, 1, jamJar(), 0.07);
-    inBin(doorL, 2, butter(), -0.05, 0.1);
-    inBin(doorR, 0, waterBottle(), -0.1); inBin(doorR, 0, waterBottle(), -0.02); inBin(doorR, 0, waterBottle(), 0.06);
-    inBin(doorR, 1, jamJar(), -0.08); inBin(doorR, 1, squeeze(R.mustard, 0.13), 0.02);
-    inBin(doorR, 2, butter(), 0.04, -0.1);
+    const inBin = (d, i, id, o, dx = 0, ry = 0) => {
+      const b = d.bins[i], g = new THREE.Group(); g.add(o); g.position.set(b.x + d.s * dx, b.y, b.z); g.rotation.y = ry; d.inside.add(g);
+      const e = ACT.entrada("puertas", id); if (e) conModelo.push([g, e]);
+    };
+    inBin(doorL, 0, "leche", milkBottle(), -0.08); inBin(doorL, 0, "zumo", juice(), 0.03, 0.2); inBin(doorL, 0, "leche", milkBottle(), 0.12);
+    inBin(doorL, 1, "ketchup", squeeze(R.ketchup, 0.17, R.ketchupLabel), -0.09); inBin(doorL, 1, "mostaza", squeeze(R.mustard, 0.15, R.mustardLabel), -0.03); inBin(doorL, 1, "mermelada", jamJar(), 0.07);
+    inBin(doorL, 2, "mantequilla", butter(), -0.05, 0.1);
+    inBin(doorR, 0, "agua", waterBottle(), -0.1); inBin(doorR, 0, "agua", waterBottle(), -0.02, 0.3); inBin(doorR, 0, "agua", waterBottle(), 0.06, -0.2);
+    inBin(doorR, 1, "mermelada", jamJar(), -0.08); inBin(doorR, 1, "mostaza", squeeze(R.mustard, 0.13, R.mustardLabel), 0.02);
+    inBin(doorR, 2, "mantequilla", butter(), 0.04, -0.1);
   }
+  /* los alimentos-recurso con modelo listo en el manifest («interior») */
+  const MODELO_INTERIOR = { etiquetado: "cereales", nutriscore: "yogur", decisiones: "carne", ultraprocesados: "hummus" };
 
   /* lo de dentro no proyecta sombra hacia la sala (la de la ventana): menos trabajo al mover la puerta */
   interior.traverse(o => { o.castShadow = false; });
   doors.forEach(d => d.inside.traverse(o => { o.castShadow = false; }));
   /* lo que no se mueve por separado se funde en una malla por material: menos llamadas de dibujo (en Windows cada una cuesta) */
-  const heroSet = new Set(Object.values(heroes)), hitSet = new Set(doorHit);
+  const heroSet = new Set([...Object.values(heroes), ...conModelo.map(([g]) => g)]), hitSet = new Set(doorHit);
   function mergeStatic(root) {
     root.updateMatrixWorld(true);
     const inv = root.matrixWorld.clone().invert(), byMat = new Map(), m4 = new THREE.Matrix4();
@@ -975,23 +937,55 @@ async function createApp(tierName, imgs) {
     }
   }
   mergeStatic(interior); doors.forEach(d => mergeStatic(d.inside));
+  await nextFrame();
+
+  /* ======================= pasillo de fruta y verdura, y lo que hay pegado en las puertas ======================= */
+  const regExt = m => { if (m.envMapIntensity !== undefined) { if (m.userData.env === undefined) m.userData.env = m.envMapIntensity; mats.add(m); } };
+  const pasillo = await PAS.crearPasillo({ renderer, escena: scene, calidad: tierName, matPared: M.wall, aniso, avisar: () => wake(), registrar: regExt });
+  const papeles = await PAP.crearPapeles({ puertaIzq: doorL.pivot, puertaDer: doorR.pivot, W: NEV.W, frente: NEV.DT, aniso, calidad: tierName, registrar: regExt });
+  if (disposed) return { dispose() {} };
 
   /* datos de los cuatro alimentos-recurso: caja local (para el enlace encima) y materiales (para el realce) */
   const foods = [];
   const links = [...document.querySelectorAll("#lista a[data-food]")];
   scene.updateMatrixWorld(true);
-  for (const a of links) {
-    const id = a.dataset.food, obj = heroes[id]; if (!obj) continue;
+  /* caja (en coordenadas del alimento) y materiales que se iluminan; se vuelve a medir si llega su modelo de verdad */
+  function medirAlimento(f) {
+    const obj = f.obj; obj.updateMatrixWorld(true);
     const inv = obj.matrixWorld.clone().invert(), box = new THREE.Box3(), b = new THREE.Box3(), m4 = new THREE.Matrix4(), fm = new Set();
     obj.traverse(o => {
-      if (!o.isMesh || o.userData.decal) return;
+      if (!o.isMesh || o.userData.decal || !o.visible) return;
+      for (let p = o.parent; p && p !== obj; p = p.parent) if (!p.visible) return;
       (Array.isArray(o.material) ? o.material : [o.material]).forEach(mm => { if (mm.emissive && !mm.transmission && !mm.transparent) fm.add(mm); });
       if (o.isInstancedMesh) return;
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
       b.copy(o.geometry.boundingBox).applyMatrix4(m4.multiplyMatrices(inv, o.matrixWorld)); box.union(b);
     });
-    const c = new THREE.Vector3(); box.getCenter(c);
-    foods.push({ id, href: a.getAttribute("href"), title: a.querySelector(".nv-item-t").textContent.trim(), obj, box, center: c, z0: obj.position.z, lift: 0, mats: [...fm], el: null, tag: null, tw: 0, rect: [0, 0, 0, 0] });
+    for (const m of f.mats || []) m.emissiveIntensity = 0;
+    f.box = box; f.center = box.getCenter(new THREE.Vector3()); f.mats = [...fm];
+  }
+  for (const a of links) {
+    const id = a.dataset.food, obj = heroes[id]; if (!obj) continue;
+    const f = { id, href: a.getAttribute("href"), title: a.querySelector(".nv-item-t").textContent.trim(), obj, z0: obj.position.z, lift: 0, mats: [], el: null, tag: null, tw: 0, rect: [0, 0, 0, 0] };
+    medirAlimento(f); foods.push(f);
+  }
+  /* modelo de verdad (manifest) en el sitio de la versión hecha por código: misma base, centrado y escalado a «tamano».
+     Si no llega o falla, se queda la de código */
+  const modelosCargados = new Map();   /* un mismo archivo (las tres botellas de agua) se pide una vez y se clona */
+  async function ponerModelo(grupo, e) {
+    if (!modelosCargados.has(e.archivo)) modelosCargados.set(e.archivo, ACT.cargarGLTF(e).then(g => ({ scene: g.scene, usado: false })));
+    const m = await modelosCargados.get(e.archivo);
+    if (disposed) return false;
+    const obj = m.usado ? m.scene.clone(true) : m.scene; m.usado = true;
+    obj.position.set(0, 0, 0); obj.rotation.set(0, 0, 0); obj.scale.setScalar(1);
+    const bx = new THREE.Box3().setFromObject(obj), size = bx.getSize(new THREE.Vector3());
+    if (e.giro) obj.rotation.set(...e.giro.map(g => THREE.MathUtils.degToRad(g)));
+    const k = (e.tamano || 0.1) / Math.max(size.x, size.y, size.z, 1e-6); obj.scale.setScalar(k);
+    bx.setFromObject(obj); const c = bx.getCenter(new THREE.Vector3()); obj.position.set(-c.x, -bx.min.y, -c.z);
+    obj.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = false; for (const m of (Array.isArray(o.material) ? o.material : [o.material])) { if (m.emissive) { m.emissive.set(0xfff2e2); m.emissiveIntensity = 0; } regExt(m); } } });
+    for (const ch of grupo.children) if (!ch.userData.decal) ch.visible = false;
+    grupo.add(obj);
+    return true;
   }
   await nextFrame();
 
@@ -1032,25 +1026,37 @@ async function createApp(tierName, imgs) {
     pm.dispose(); kill.forEach(m => { m.geometry.dispose(); m.material.dispose(); });
     return rt;
   }
+  let hdri = null, hdriK = 1;   /* entorno de verdad (manifest), si llega */
   function setEnv(dark) {
-    if (envRoom && envDark === dark) return;
-    const old = [envRoom, envStudio]; envRoom = buildEnv("sala", dark); envStudio = buildEnv("estudio", dark); envDark = dark;
-    scene.environment = envRoom.texture;
-    for (const m of studioMats) m.envMap = envStudio.texture;
-    old.forEach(t => t && t.dispose());
+    if (!envRoom || envDark !== dark) {
+      const old = [envRoom, envStudio]; envRoom = buildEnv("sala", dark); envStudio = buildEnv("estudio", dark); envDark = dark;
+      for (const m of studioMats) m.envMap = envStudio.texture;
+      old.forEach(t => t && t.dispose());
+    }
+    scene.environment = (hdri || envRoom).texture;
   }
 
   /* ---------- tema claro u oscuro (lee los tokens de nevera.css) ---------- */
   let themeDark = false;
+  const fogColor = new THREE.Color();
   function applyTheme() {
     const cs = getComputedStyle(document.documentElement), tok = n => cs.getPropertyValue(n).trim();
     themeDark = tok("--nv-dark") === "1";
     const L = themeDark ? LUZ.oscuro : LUZ.claro;
-    try { M.wall.color.set(tok("--nv-wall") || "#e8e3da"); M.floor.color.set(tok("--nv-floor") || "#d3cbbe"); } catch (e) {}
+    try {
+      M.wall.color.set(tok("--nv-wall") || "#e8e3da");
+      fogColor.set(tok("--nv-fog") || "#e2dcd1");
+    } catch (e) {}
+    /* niebla muy ligera del color del aire de la sala: da profundidad al pasillo y funde su final */
+    scene.background = fogColor.clone();
+    scene.fog = new THREE.FogExp2(fogColor.getHex(), parseFloat(tok("--nv-fog-d")) || 0.03);
+    pasillo.tema(themeDark, { suelo: tok("--nv-floor") || "#d3cbbe" });
+    glowWall.material.opacity = themeDark ? 0.3 : 0.05;
     key.intensity = L.clave; key.color.set(L.claveColor);
     renderer.toneMappingExposure = L.exposicion;
     setEnv(themeDark);
-    for (const m of mats) m.envMapIntensity = m.userData.env * (studioMats.has(m) ? 1 : L.entorno);   /* el estudio ya se oscurece de noche */
+    const kH = hdri ? hdriK * (themeDark ? 0.35 : 1) : 1;
+    for (const m of mats) m.envMapIntensity = m.userData.env * (studioMats.has(m) ? 1 : L.entorno * kH);   /* el estudio ya se oscurece de noche */
     shadowsDirty = true; wake();
   }
 
@@ -1066,37 +1072,73 @@ async function createApp(tierName, imgs) {
   const render = () => { if (composer) composer.render(); else renderer.render(scene, camera); };
 
   /* ======================= estado e interacción ======================= */
-  let isOpen = false, hover = null, shadowsDirty = true, raf = 0, last = 0, inView = true, entering = !calm(), ready = false, peeked = false, peekTimer = 0;
-  let Wpx = 1, Hpx = 1, poses = null;
-  const rig = { tx: 0, ty: 0.9, tz: -0.25, r: 5, th: 0.36, ph: 1.5 }, par = { th: 0, ph: 0 }, parGoal = { th: 0, ph: 0 }, user = { th: 0, ph: 0, vth: 0, vph: 0 };
+  let isOpen = false, hover = null, hoverPapel = null, shadowsDirty = true, last = 0, inView = true, ready = false;
+  let peeked = false, peekTimer = 0, peekPapel = false, peekPapelTimer = 0, ticking = false, rafId = 0;
+  let Wpx = 1, Hpx = 1, poses = null, fase = stage.dataset.fase || "llegada";
+  let journey = null, st = null, mm = null;
+  const etiquetas = { llegada: 1, abrir: 1, abierta: 1 };   /* dónde cae cada parada (0–1 del recorrido) */
   const led = { level: 0 };
-  const tmpV = new THREE.Vector3();
+  const J = { anda: 1, abre: 0 };                     /* recorrido: andar por el pasillo y acercarse a la nevera abierta (0–1) */
+  const foco = { w: 0, pose: null, cual: null };      /* acercamiento al calendario o a la lista (0–1) */
+  const par = { x: 0, y: 0 }, parGoal = { x: 0, y: 0 };
+  const deg = d => THREE.MathUtils.degToRad(d);
+  const pose = (pos, mira, fov) => ({ pos: new THREE.Vector3(...pos), mira: new THREE.Vector3(...mira), fov });
+  const base = pose([0, 0, 0], [0, 0, 0], 40);
 
+  /* ---------- poses de la cámara (dependen de la forma de la pantalla) ---------- */
   function computePoses() {
-    const t = Math.tan(THREE.MathUtils.degToRad(CAMARA.fov / 2)), a = camera.aspect, portrait = a < 0.9;
-    const fit = (w, h) => Math.max((h / 2) / t, (w / 2) / (t * a));
-    return {
-      closed: { tx: portrait ? 0.03 : 0, ty: portrait ? 0.8 : 0.86, tz: -0.25, r: fit(portrait ? 1.5 : 1.36, portrait ? 2.6 : 2.4), th: portrait ? 0.24 : 0.38, ph: 1.5 },
-      open: { tx: 0, ty: portrait ? 1.22 : 1.19, tz: -0.25, r: fit(portrait ? 0.9 : 1.9, 1.4), th: portrait ? 0.05 : 0.1, ph: 1.545 },
-    };
+    const a = camera.aspect, vert = a < 0.9, i = vert ? 1 : 0, ancho = a > 1.3;
+    const fit = (fov, w, h, fh, fw) => { const t = Math.tan(deg(fov / 2)); return Math.max((h / fh) / (2 * t), (w / fw) / (2 * t * a)); };
+    /* llegada: la nevera entera a la distancia de uso. En pantallas anchas queda algo a la derecha: el hueco de la
+       izquierda es para el corcho de pacientes (FASE 2), sin dibujar todavía */
+    const fl = CAMARA.fov.llegada[i], dl = fit(fl, NEV.W, NEV.H, vert ? 0.7 : 0.76, vert ? 0.86 : 0.9);
+    const visW = 2 * dl * Math.tan(deg(fl / 2)) * a, xo = ancho ? -Math.min(0.55, visW * 0.085) : 0, my = vert ? 0.84 : 0.9;
+    const llegada = pose([xo, my + dl * Math.tan(deg(6)), NEV.DT + dl], [xo, my, 0], fl);
+    const inicio = pose([0, CAMARA.ojos[0], CAMARA.inicioZ], [0, 1.0, 0], CAMARA.fov.inicio[i]);
+    /* abierta: a la altura de los ojos y mirando un poco hacia abajo, para ver lo que hay en cada balda */
+    const fa = CAMARA.fov.abierta[i], da = fit(fa, vert ? 0.92 : 1.62, 1.2, 1, 1);
+    const abierta = pose([0, 1.15 + da * Math.tan(deg(9)), -0.25 + da], [0, 1.15, -0.25], fa);
+    return { inicio, llegada, abierta };
   }
+  /* acercarse al calendario (lo llena) o a la lista (queda en el hueco que deja el panel: a la izquierda en escritorio,
+     arriba en el móvil) */
+  function poseFoco(cual) {
+    const P = cual === "calendario" ? papeles.calendario : papeles.lista, a = camera.aspect, vert = a < 0.9;
+    const fov = CAMARA.fov.foco[vert ? 1 : 0], t = Math.tan(deg(fov / 2));
+    P.obj.updateMatrixWorld(true);
+    const c = P.caja.getCenter(new THREE.Vector3()).applyMatrix4(P.obj.matrixWorld), s = P.caja.getSize(new THREE.Vector3());
+    if (cual === "calendario") {
+      const d = Math.max((s.y / 0.92) / (2 * t), (s.x / 0.92) / (2 * t * a));
+      return pose([c.x, c.y, c.z + d], [c.x, c.y, c.z], fov);
+    }
+    if (innerWidth >= PANEL.corte) {
+      const libre = 1 - (PANEL.ancho + PANEL.margen * 2) / innerWidth;
+      const d = Math.max((s.y / 0.62) / (2 * t), (s.x / (0.8 * libre)) / (2 * t * a)), dx = (1 - libre) / 2 * (2 * d * t * a);
+      return pose([c.x + dx, c.y, c.z + d], [c.x + dx, c.y, c.z], fov);
+    }
+    /* en el móvil: el hueco libre va de debajo de la cabecera (la marca) hasta el borde del panel */
+    const arriba = PANEL.cabecera / Math.max(1, innerHeight), libreV = Math.max(0.2, 1 - PANEL.altoMovil - arriba), centro = arriba + libreV / 2;
+    const d = Math.max((s.y / (0.8 * libreV)) / (2 * t), (s.x / 0.7) / (2 * t * a)), dy = (0.5 - centro) * (2 * d * t);
+    return pose([c.x, c.y - dy, c.z + d], [c.x, c.y - dy, c.z], fov);
+  }
+  function lerpPose(out, a, b, t) { out.pos.lerpVectors(a.pos, b.pos, t); out.mira.lerpVectors(a.mira, b.mira, t); out.fov = a.fov + (b.fov - a.fov) * t; return out; }
+
   function resize() {
     const w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight);
     const dpr = clamp(Math.min(window.devicePixelRatio || 1, Q.dpr, Math.sqrt(Q.px / (w * h))), 0.6, 3);
     renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
     if (composer) { composer.setPixelRatio(dpr); composer.setSize(w, h); }
     camera.aspect = w / h; camera.updateProjectionMatrix();
-    const first = !poses; poses = computePoses(); Wpx = w; Hpx = h;
-    if (first) {
-      Object.assign(rig, isOpen ? poses.open : poses.closed);
-      if (entering) { rig.r *= 1.1; rig.th += 0.1; rig.ty += 0.04; }
-    }
-    for (const f of foods) if (f.tag) f.tw = f.tag.offsetWidth;
+    poses = computePoses(); Wpx = w; Hpx = h;
+    if (foco.cual) foco.pose = poseFoco(foco.cual);
+    for (const s of spots) if (s.tag) s.tw = s.tag.offsetWidth;
+    pasillo.forzar();
     wake();
   }
 
   /* ---------- puertas: física con inercia, roce, tope y rebote ---------- */
   function command(open) {
+    if (open === isOpen) return;
     isOpen = open;
     doorTxt.textContent = open ? TXT.cerrar : TXT.abrir;
     doors.forEach((d, i) => {
@@ -1104,7 +1146,14 @@ async function createApp(tierName, imgs) {
       d.contact = open ? false : d.a <= 0.0005;
     });
     if (!open) setHover(null);
+    setFase(open ? "abierta" : (J.anda < 0.97 && journey ? "pasillo" : "llegada"));
     wake();
+  }
+  /* abierta al instante (al volver de un recurso, con el scroll ya hecho o con «reducir movimiento») */
+  function abrirYa() {
+    isOpen = true; doorTxt.textContent = TXT.cerrar;
+    doors.forEach(d => { d.a = FISICA.abierta; d.v = 0; d.mode = "rest"; d.contact = false; d.pivot.rotation.y = -d.s * d.a; });
+    led.level = 1; peeked = true; shadowsDirty = true;
   }
   function stepDoors(dt) {
     let busy = false;
@@ -1145,31 +1194,132 @@ async function createApp(tierName, imgs) {
   }
   const openness = () => Math.min(doorL.a, doorR.a) / FISICA.abierta;
 
-  /* ---------- cámara: pose de la puerta, paralaje con el puntero y giro con inercia ---------- */
+  /* ---------- fases: pasillo → llegada → abierta (data-fase en la escena: el CSS cambia los controles) ---------- */
+  function setFase(f) {
+    if (f === fase) return;
+    const prev = fase; fase = f; stage.dataset.fase = f;
+    if (f === "llegada" && prev === "pasillo") llegar();
+    wake();
+  }
+  function llegar() {
+    /* la primera vez que se llega con ratón, los rótulos del calendario y de la lista se asoman un momento */
+    if (peekPapel || calm() || !matchMedia("(hover: hover)").matches) return;
+    peekPapel = true; stage.classList.add("is-peek-papel");
+    peekPapelTimer = setTimeout(() => stage.classList.remove("is-peek-papel"), 2400);
+  }
+
+  /* ---------- recorrido: el scroll mueve una línea de tiempo de GSAP (ScrollTrigger con scrub), sin secuestrarlo ---------- */
+  function montarRecorrido() {
+    if (!hasGsap()) return;
+    gsap.registerPlugin(ScrollTrigger);
+    if (CALMA_FORZADA) { J.anda = 1; J.abre = isOpen ? 1 : 0; setFase(isOpen ? "abierta" : "llegada"); return; }
+    mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const R = RECORRIDO, tot = R.pasillo + R.llegada + R.abrir + R.abierta;
+      track.style.setProperty("--nv-recorrido", tot); track.classList.add("is-recorrido");
+      journey = gsap.timeline({ paused: true, defaults: { ease: "none" }, onUpdate: wake });
+      journey.fromTo(J, { anda: 0 }, { anda: 1, duration: R.pasillo, ease: "power1.inOut", immediateRender: false })
+        .addLabel("llegada")
+        .to({}, { duration: R.llegada })
+        .addLabel("abrir")
+        .fromTo(J, { abre: 0 }, { abre: 1, duration: R.abrir, ease: "power2.inOut", immediateRender: false })
+        .addLabel("abierta")
+        .to({}, { duration: R.abierta });
+      const d = journey.duration();
+      for (const k of Object.keys(etiquetas)) etiquetas[k] = journey.labels[k] / d;
+      /* la escena se queda quieta justo en la llegada y con la nevera abierta (imán suave del scroll) */
+      const paradas = [etiquetas.llegada, etiquetas.abierta];
+      st = ScrollTrigger.create({
+        trigger: track, start: "top top", end: "bottom bottom", animation: journey, scrub: R.suavizado,
+        /* sin inercia: el imán solo actúa cerca de una parada; en el resto, el scroll se queda donde lo deja la persona */
+        snap: { snapTo: v => { for (const p of paradas) if (Math.abs(v - p) < R.iman) return p; return v; }, inertia: false, duration: { min: 0.2, max: 0.6 }, delay: 0.14, ease: "power1.inOut" },
+        onUpdate: self => { if (!ScrollTrigger.isRefreshing) porScroll(self.progress); },
+      });
+      /* tras recalcular (al montar, al cambiar de tamaño, al cargar): la escena casa con el scroll real, sin recorrerlo */
+      const sync = () => {
+        if (!st) return;
+        const p = Number.isFinite(st.start) && st.end > st.start ? clamp((window.scrollY - st.start) / (st.end - st.start), 0, 1) : st.progress;
+        journey.progress(p); porScroll(p, true);
+      };
+      ScrollTrigger.addEventListener("refresh", sync);
+      ScrollTrigger.refresh();   /* calcula los límites ya (la pista acaba de crecer) y avisa a sync */
+      sync();
+      return () => { ScrollTrigger.removeEventListener("refresh", sync); st = null; journey = null; track.classList.remove("is-recorrido"); };
+    });
+    mm.add("(prefers-reduced-motion: reduce)", () => {
+      J.anda = 1; J.abre = isOpen ? 1 : 0; setFase(isOpen ? "abierta" : "llegada"); wake();
+    });
+  }
+  function porScroll(p, inicial = false) {
+    if (!Number.isFinite(p)) return;   /* ScrollTrigger aún sin medir */
+    stage.classList.toggle("is-andando", p > 0.012);
+    if (p >= etiquetas.abrir + 0.004 && !isOpen) { if (inicial) abrirYa(); command(true); }
+    else if (p < etiquetas.abrir - 0.02 && isOpen) command(false);
+    setFase(p < etiquetas.llegada - 0.035 ? "pasillo" : isOpen ? "abierta" : "llegada");
+    wake();
+  }
+  /* ir a una parada (o a un punto 0–1 del recorrido): con recorrido se mueve el scroll y la cámara lo sigue con suavidad;
+     «inmediato» = sin recorrerlo */
+  function irA(nombre, inmediato = false) {
+    if (!journey || !st) return false;
+    const p = typeof nombre === "number" ? clamp(nombre, 0, 1) : etiquetas[nombre], y = st.start + (st.end - st.start) * p;
+    window.scrollTo({ top: Math.round(y), behavior: "instant" });
+    if (inmediato) { ScrollTrigger.update(); const tw = st.getTween && st.getTween(); if (tw) tw.progress(1); journey.progress(p); porScroll(p, true); }
+    return true;
+  }
+  /* abrir o cerrar (botón, teclado o pulsar la puerta) */
+  function pedir(open) {
+    if (irA(open ? "abierta" : "llegada")) return;
+    command(open);
+  }
+  /* «Saltar el recorrido»: un fundido corto y la nevera delante; con «reducir movimiento», sin fundido */
+  async function saltar() {
+    if (!journey) { setFase(isOpen ? "abierta" : "llegada"); return; }
+    if (!calm()) await velo(true, 0.12);
+    irA("llegada", true); wake();
+    if (!calm()) velo(false, 0.32);
+  }
+
+  /* ---------- acercamientos (calendario y lista) ---------- */
+  let focoTween = null;
+  function enfocar(cual, antes = 0) {
+    return new Promise(res => {
+      foco.cual = cual; foco.pose = poseFoco(cual); quieto(true);
+      setHover(null); hoverPapel = null;
+      if (focoTween) focoTween.kill();
+      if (calm() || !window.gsap) { foco.w = 1; wake(); res(); return; }
+      const dur = CAMARA.acercar[cual];
+      focoTween = gsap.to(foco, { w: 1, duration: dur, ease: "power3.inOut", onUpdate: wake, onComplete: () => { focoTween = null; } });
+      gsap.delayedCall(Math.max(0, dur - antes), res);
+    });
+  }
+  function volver() {
+    if (focoTween) focoTween.kill();
+    quieto(false);   /* los controles vuelven ya (el foco regresa al botón de la lista) mientras la cámara se aleja */
+    const fin = () => { foco.w = 0; foco.cual = null; foco.pose = null; wake(); };
+    if (calm() || !window.gsap) { fin(); return; }
+    focoTween = gsap.to(foco, { w: 0, duration: CAMARA.acercar.volver, ease: "power3.inOut", onUpdate: wake, onComplete: fin });
+  }
+
+  /* ---------- cámara: recorrido + apertura + acercamiento + paralaje ---------- */
   function stepCamera(dt) {
-    const P = isOpen ? poses.open : poses.closed, st = calm() ? 0 : CAMARA.suave * (entering ? 2.2 : 1);
-    let busy = false;
-    for (const k of ["tx", "ty", "tz", "r", "th", "ph"]) busy = damp(rig, k, P[k], st, dt) || busy;
-    if (!busy) entering = false;
-    if (calm()) { par.th = par.ph = 0; }
-    else { busy = damp(par, "th", parGoal.th, 0.4, dt) || busy; busy = damp(par, "ph", parGoal.ph, 0.4, dt) || busy; }
-    const [lt, lp] = CAMARA.giro;
-    if (!drag) {
-      if (calm()) { user.vth = user.vph = 0; }
-      if (Math.abs(user.vth) > 1e-4 || Math.abs(user.vph) > 1e-4) {
-        user.th += user.vth * dt; user.ph += user.vph * dt; const f = Math.exp(-dt * 4.2); user.vth *= f; user.vph *= f; busy = true;
-      }
-      /* límites blandos: si se pasa, vuelve con suavidad */
-      const pull = 1 - Math.exp(-dt * 9);
-      if (Math.abs(user.th) > lt) { user.th += (Math.sign(user.th) * lt - user.th) * pull; user.vth *= 0.85; busy = true; }
-      if (Math.abs(user.ph) > lp) { user.ph += (Math.sign(user.ph) * lp - user.ph) * pull; user.vph *= 0.85; busy = true; }
-    }
-    camera.position.setFromSphericalCoords(rig.r, rig.ph + par.ph + user.ph, rig.th + par.th + user.th).add(tmpV.set(rig.tx, rig.ty, rig.tz));
-    camera.lookAt(rig.tx, rig.ty, rig.tz);
+    const P = poses; let busy = false;
+    const w = J.anda, wx = w * w * w;   /* el paso lateral (hueco del corcho) llega al final del pasillo */
+    base.pos.set(lerp(P.inicio.pos.x, P.llegada.pos.x, wx), lerp(P.inicio.pos.y, P.llegada.pos.y, w), lerp(P.inicio.pos.z, P.llegada.pos.z, w));
+    base.mira.set(lerp(P.inicio.mira.x, P.llegada.mira.x, wx), lerp(P.inicio.mira.y, P.llegada.mira.y, w), lerp(P.inicio.mira.z, P.llegada.mira.z, w));
+    base.fov = lerp(P.inicio.fov, P.llegada.fov, w);
+    if (J.abre > 0) lerpPose(base, base, P.abierta, J.abre);
+    if (foco.w > 0 && foco.pose) lerpPose(base, base, foco.pose, foco.w);
+    if (calm()) { par.x = par.y = 0; }
+    else { busy = damp(par, "x", parGoal.x, 0.5, dt) || busy; busy = damp(par, "y", parGoal.y, 0.5, dt) || busy; }
+    const k = 1 - foco.w;
+    camera.position.set(base.pos.x + par.x * CAMARA.paralaje[0] * k, base.pos.y - par.y * CAMARA.paralaje[1] * k, base.pos.z);
+    camera.lookAt(base.mira);
+    if (Math.abs(camera.fov - base.fov) > 1e-3) { camera.fov = base.fov; camera.updateProjectionMatrix(); }
     return busy;
   }
 
-  /* ---------- realce de los alimentos y luz interior ---------- */
+  /* ---------- realce de alimentos y papeles; luz interior ---------- */
   function setHover(id) { if (hover === id) return; hover = id; wake(); }
   function stepFoods(dt) {
     let busy = false;
@@ -1179,6 +1329,16 @@ async function createApp(tierName, imgs) {
       const e = f.lift * LUZ.interior.realce; for (const m of f.mats) m.emissiveIntensity = e;
     }
     if (busy) shadowsDirty = true;
+    return busy;
+  }
+  function stepPapers(dt) {
+    let busy = false;
+    for (const p of papelSpots) {
+      busy = damp(p, "lift", hoverPapel === p.id && !foco.cual ? 1 : 0, calm() ? 0 : 0.09, dt) || busy;
+      p.P.obj.position.z = p.z0 + (calm() ? 0 : p.lift * CAMARA.papel);
+      p.P.obj.rotation.x = calm() ? 0 : -p.lift * 0.05;
+      p.P.mat.emissiveIntensity = p.lift * 0.06;
+    }
     return busy;
   }
   function stepLights(dt) {
@@ -1193,24 +1353,38 @@ async function createApp(tierName, imgs) {
     return busy;
   }
 
-  /* ---------- enlaces reales encima de cada alimento ---------- */
+  /* ---------- enlaces y botones reales encima de lo que se pulsa ---------- */
   spotsBox.textContent = "";
+  const spots = [];
   for (const [i, f] of foods.entries()) {
     const li = document.createElement("li"), a = document.createElement("a"), tag = document.createElement("span");
     a.className = "nv-spot"; a.href = f.href; a.dataset.food = f.id; a.draggable = false; a.style.setProperty("--i", i);
     tag.className = "nv-tag"; tag.textContent = f.title;
     a.append(tag); li.append(a); spotsBox.append(li); f.el = a; f.tag = tag;
+    spots.push(f);
     on(a, "pointerenter", e => { if (e.pointerType === "mouse") setHover(f.id); });
     on(a, "pointerleave", e => { if (e.pointerType === "mouse" && hover === f.id) setHover(null); });
-    on(a, "focus", () => { if (!isOpen) command(true); setHover(f.id); });
+    on(a, "focus", () => { if (!isOpen) pedir(true); setHover(f.id); });
     on(a, "blur", () => { if (hover === f.id) setHover(null); });
     on(a, "dragstart", e => e.preventDefault());
     on(a, "click", () => { try { sessionStorage.setItem("nevera-abierta", "1"); } catch (e) {} });   /* al volver del recurso, la nevera sigue abierta */
   }
+  const papelSpots = [
+    { id: "calendario", el: calLink, P: papeles.calendario },
+    { id: "lista", el: listBtn, P: papeles.lista },
+  ].map(p => ({ ...p, tag: $(".nv-tag", p.el), tw: 0, lift: 0, z0: p.P.obj.position.z, box: p.P.caja, rect: [0, 0, 0, 0], papel: true }));
+  for (const p of papelSpots) {
+    spots.push(p);
+    on(p.el, "pointerenter", e => { if (e.pointerType === "mouse") { hoverPapel = p.id; wake(); } });
+    on(p.el, "pointerleave", e => { if (e.pointerType === "mouse" && hoverPapel === p.id) { hoverPapel = null; wake(); } });
+    on(p.el, "focus", () => { if (fase === "pasillo") saltar(); hoverPapel = p.id; wake(); });
+    on(p.el, "blur", () => { if (hoverPapel === p.id) { hoverPapel = null; wake(); } });
+  }
   const corners = Array.from({ length: 8 }, () => new THREE.Vector3()), m4 = new THREE.Matrix4();
   function placeSpots() {
-    for (const f of foods) {
-      const b = f.box; m4.copy(f.obj.matrixWorld);
+    for (const f of spots) {
+      if (!f.papel && !isOpen && !f.rect[2]) continue;
+      const b = f.box; m4.copy(f.papel ? f.P.obj.matrixWorld : f.obj.matrixWorld);
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, behind = false;
       for (let i = 0; i < 8; i++) {
         const v = corners[i].set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(m4).project(camera);
@@ -1223,15 +1397,15 @@ async function createApp(tierName, imgs) {
       const L = Math.round(cx - w / 2), T2 = Math.round(cy - h / 2), Wr = Math.round(w), Hr = Math.round(h), r = f.rect;
       if (L !== r[0] || T2 !== r[1]) f.el.style.transform = `translate3d(${L}px, ${T2}px, 0)`;
       if (Wr !== r[2] || Hr !== r[3]) { f.el.style.width = Wr + "px"; f.el.style.height = Hr + "px"; }
-      /* la etiqueta no se sale de la escena */
+      /* el rótulo no se sale de la escena */
       if (f.tw) { const left = cx - f.tw / 2, fixd = Math.round(clamp(left, 10, Wpx - 10 - f.tw) - left); if (fixd !== f.fix) { f.fix = fixd; f.tag.style.translate = `${fixd}px 0`; } }
       r[0] = L; r[1] = T2; r[2] = Wr; r[3] = Hr;
     }
   }
 
-  /* ---------- puntero: paralaje, giro y pulsar la puerta ---------- */
+  /* ---------- puntero: paralaje y pulsar la puerta ---------- */
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-  let drag = null, hitQ = null, hitBusy = false;
+  let down = null, hitQ = null, hitBusy = false;
   function pick(e, list) {
     const r = canvas.getBoundingClientRect();
     ndc.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
@@ -1242,53 +1416,32 @@ async function createApp(tierName, imgs) {
   on(stage, "pointermove", e => {
     if (e.pointerType !== "mouse" || calm()) return;
     const r = stage.getBoundingClientRect();
-    parGoal.th = clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1) * CAMARA.paralaje[0];
-    parGoal.ph = clamp((e.clientY - r.top) / r.height * 2 - 1, -1, 1) * CAMARA.paralaje[1];
+    parGoal.x = clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1);
+    parGoal.y = clamp((e.clientY - r.top) / r.height * 2 - 1, -1, 1);
     wake();
   });
-  on(stage, "pointerleave", () => { parGoal.th = parGoal.ph = 0; wake(); });
-  on(canvas, "pointerdown", e => {
-    if (e.button !== 0) return;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now(), lt: performance.now(), moved: false };
-    try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
-    user.vth = user.vph = 0;
-  });
+  on(stage, "pointerleave", () => { parGoal.x = parGoal.y = 0; wake(); });
+  on(canvas, "pointerdown", e => { if (e.button === 0) down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
   on(canvas, "pointermove", e => {
-    if (drag && e.pointerId === drag.id) {
-      const now = performance.now(), dx = e.clientX - drag.lx, dy = e.clientY - drag.ly, dtp = Math.max(8, now - drag.lt) / 1000;
-      drag.lx = e.clientX; drag.ly = e.clientY; drag.lt = now;
-      if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) { drag.moved = true; stage.classList.add("is-grabbing"); }
-      if (drag.moved) {
-        const k = 0.0042, [lt, lp] = CAMARA.giro;
-        user.th = clamp(user.th - dx * k, -lt * 1.25, lt * 1.25); user.ph = clamp(user.ph - dy * k * 0.6, -lp * 1.25, lp * 1.25);
-        user.vth = lerp(user.vth, -dx * k / dtp, 0.5); user.vph = lerp(user.vph, -dy * k * 0.6 / dtp, 0.5);
-        wake();
-      }
-      return;
-    }
-    if (e.pointerType !== "mouse") return;
+    if (e.pointerType !== "mouse" || fase === "pasillo" || foco.cual) { if (stage.dataset.hit) stage.dataset.hit = ""; return; }
     hitQ = e; if (hitBusy) return; hitBusy = true;
     requestAnimationFrame(() => { hitBusy = false; if (disposed || !hitQ) return; const hit = pick(hitQ, doorTargets()); hitQ = null; stage.dataset.hit = hit ? "door" : ""; });
   });
-  const endDrag = (e, cancel) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const click = !cancel && !drag.moved && performance.now() - drag.t < 700;
-    if (performance.now() - drag.lt > 90) { user.vth = user.vph = 0; }        /* si se quedó quieto antes de soltar, sin inercia */
-    drag = null; stage.classList.remove("is-grabbing");
-    if (click && pick(e, doorTargets())) command(!isOpen);
-    wake();
-  };
-  on(canvas, "pointerup", e => endDrag(e, false));
-  on(canvas, "pointercancel", e => endDrag(e, true));
-  on(canvas, "pointerleave", () => { if (!drag) stage.dataset.hit = ""; });
+  on(canvas, "pointerup", e => {
+    const d = down; down = null;
+    if (!d || fase === "pasillo" || foco.cual) return;
+    const click = Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8 && performance.now() - d.t < 600;
+    if (click && pick(e, doorTargets())) pedir(!isOpen);
+  });
+  on(canvas, "pointerleave", () => { stage.dataset.hit = ""; });
 
-  /* ---------- teclado y botón ---------- */
-  on(doorBtn, "click", () => command(!isOpen));
+  /* ---------- teclado y botones ---------- */
+  on(doorBtn, "click", () => pedir(!isOpen));
   on(document, "keydown", e => {
-    if (e.key === "Escape" && isOpen && stage.contains(document.activeElement)) { e.preventDefault(); command(false); doorBtn.focus({ preventScroll: true }); }
+    if (e.key === "Escape" && isOpen && !panel.open && stage.contains(document.activeElement)) { e.preventDefault(); pedir(false); doorBtn.focus({ preventScroll: true }); }
   });
 
-  /* ---------- bucle de dibujo: solo cuando algo se mueve ---------- */
+  /* ---------- bucle de dibujo: solo cuando algo se mueve (en el reloj de GSAP si está, para ir a la par del scroll) ---------- */
   const gov = { n: 0, sum: 0, cool: 90, steps: 0 };
   function govern(ms) {
     if (document.visibilityState !== "visible" || ms > 250) return;
@@ -1304,44 +1457,49 @@ async function createApp(tierName, imgs) {
     else { Q.px = Math.max(0.45e6, Q.px * 0.7); resize(); }
   }
   function wake() {
-    if (!ready || raf || disposed || !inView || document.hidden) return;
-    last = performance.now() - 16; raf = requestAnimationFrame(frame);
+    if (!ready || ticking || disposed || !inView || document.hidden) return;
+    ticking = true; last = performance.now() - 16;
+    if (window.gsap) gsap.ticker.add(frame); else rafId = requestAnimationFrame(frameRaf);
   }
-  function frame(now) {
-    raf = 0; if (disposed) return;
-    const ms = now - last, dt = Math.min(0.05, Math.max(0.001, ms / 1000)); last = now;
+  function stop() { ticking = false; if (window.gsap) gsap.ticker.remove(frame); cancelAnimationFrame(rafId); rafId = 0; }
+  function frameRaf() { rafId = 0; frame(); if (ticking) rafId = requestAnimationFrame(frameRaf); }
+  function frame() {
+    if (disposed) { stop(); return; }
+    const now = performance.now(), ms = now - last, dt = Math.min(0.05, Math.max(0.001, ms / 1000)); last = now;
     let busy = stepDoors(dt);
+    if (!journey) busy = damp(J, "abre", isOpen ? 1 : 0, calm() ? 0 : 0.55, dt) || busy;   /* sin recorrido, la cámara se acerca sola */
     if (stepCamera(dt)) busy = true;
     if (stepFoods(dt)) busy = true;
+    if (stepPapers(dt)) busy = true;
     if (stepLights(dt)) busy = true;
+    pasillo.actualizar(camera);
     const shown = isOpen && openness() > 0.7;
-    stage.classList.toggle("is-open", shown);
-    /* la primera vez que se abre, con ratón, las cuatro etiquetas se asoman un momento: así se sabe qué alimentos llevan
-       a un recurso (después aparecen al pasar el cursor). En pantallas táctiles ya están siempre a la vista. */
+    if (shown !== stage.classList.contains("is-open")) stage.classList.toggle("is-open", shown);
+    /* la primera vez que se abre, con ratón, las etiquetas de los alimentos se asoman en cascada (en táctil, siempre a la vista) */
     if (shown && !peeked && matchMedia("(hover: hover)").matches) {
       peeked = true; stage.classList.add("is-peek"); peekTimer = setTimeout(() => stage.classList.remove("is-peek"), 2600);
     }
     if (shadowsDirty) { renderer.shadowMap.needsUpdate = true; shadowsDirty = false; }
     render();
     placeSpots();
-    if (busy) { govern(ms); raf = requestAnimationFrame(frame); }
+    if (busy) govern(ms); else stop();
   }
 
   /* ---------- tamaño, visibilidad, tema ---------- */
   const ro = new ResizeObserver(() => resize()); ro.observe(stage);
-  const io = new IntersectionObserver(es => { inView = es[0].isIntersecting; if (inView) wake(); }); io.observe(stage);
-  on(document, "visibilitychange", () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else wake(); });
+  const io = new IntersectionObserver(es => { inView = es[0].isIntersecting; if (inView) wake(); else stop(); }); io.observe(stage);
+  on(document, "visibilitychange", () => { if (document.hidden) stop(); else wake(); });
   const mo = new MutationObserver(applyTheme); mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   on(matchMedia("(prefers-color-scheme: dark)"), "change", applyTheme);
-  on(matchMedia("(prefers-reduced-motion: reduce)"), "change", () => { if (calm()) command(isOpen); wake(); });
+  on(matchMedia("(prefers-reduced-motion: reduce)"), "change", () => { if (calm()) { doors.forEach(d => { if (d.mode !== "rest") { d.a = d.mode === "open" ? FISICA.abierta : 0; d.mode = "rest"; d.pivot.rotation.y = -d.s * d.a; } }); } wake(); });
   on(window, "storage", e => { if (e.key === "academia-tema") { if (e.newValue) document.documentElement.dataset.theme = e.newValue; else delete document.documentElement.dataset.theme; } });
-  on(canvas, "webglcontextlost", e => { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; stage.dataset.state = "fallback"; doorBtn.hidden = true; });
+  on(canvas, "webglcontextlost", e => { e.preventDefault(); stop(); fallback(); });
   on(canvas, "webglcontextrestored", () => { dispose(); app = null; main(); });
 
   /* ---------- primer fotograma: compilar sombreadores sin bloquear y mostrar ---------- */
   applyTheme();
   interior.visible = true; doors.forEach(d => { d.inside.visible = true; });
-  resize(); stepCamera(0.016);
+  resize(); stepCamera(0.016); pasillo.actualizar(camera);
   /* se compila contra el mismo destino en el que se dibuja (con el compositor, una textura sin tone mapping): si no, cada
      sombreador se compilaría dos veces y la primera apertura daría tirones */
   renderer.setRenderTarget(composer ? composer.renderTarget1 : null);
@@ -1353,22 +1511,79 @@ async function createApp(tierName, imgs) {
   renderer.shadowMap.needsUpdate = true; render();
   await nextFrame();
   if (disposed) return { dispose };
-  /* «reducir movimiento»: aparece abierta y quieta. Al volver de un recurso: abierta, como se dejó */
+  /* al volver de un recurso: abierta, como se dejó (con recorrido, lo decide el scroll) */
   let back = false;
   try { back = sessionStorage.getItem("nevera-abierta") === "1"; sessionStorage.removeItem("nevera-abierta"); } catch (e) {}
-  if (calm() || back) { isOpen = true; entering = false; peeked = back; doors.forEach(d => { d.a = FISICA.abierta; d.mode = "rest"; d.pivot.rotation.y = -d.s * d.a; }); led.level = 1; Object.assign(rig, poses.open); doorTxt.textContent = TXT.cerrar; }
-  stepLights(0.016); stepCamera(0.016);
+  ready = true;
+  /* diagnóstico para comprobar la escena (solo con ?debug en la dirección) */
+  if (/[?&]debug\b/.test(location.search)) window.nvDebug = { pasillo, camera, J, foco, renderer, scene, papeles, get journey() { return journey; }, get st() { return st; }, get fase() { return fase; }, frame() { last = performance.now() - 16; frame(); } };
+  montarRecorrido();
+  /* volver justo donde se estaba (al volver de un recurso o al recargar): lo guarda la página al salir */
+  let guardado = null;
+  try { guardado = JSON.parse(sessionStorage.getItem("nevera-scroll") || "null"); sessionStorage.removeItem("nevera-scroll"); } catch (e) {}
+  if (!journey) {
+    J.anda = 1;
+    if (back) abrirYa();
+    J.abre = isOpen ? 1 : 0;
+    setFase(isOpen ? "abierta" : "llegada");
+    if (guardado && guardado.y > 0) window.scrollTo({ top: guardado.y, behavior: "instant" });
+  } else if (guardado && typeof guardado.p === "number" && guardado.y <= st.end + 2) irA(guardado.p, true);
+  else if (guardado && guardado.y > st.end) { window.scrollTo({ top: guardado.y, behavior: "instant" }); ScrollTrigger.update(); journey.progress(1); porScroll(1, true); }
+  else if (back && !isOpen) irA("abierta", true);
+  stepDoors(0.016); stepLights(0.016); stepCamera(0.016); pasillo.actualizar(camera);
   renderer.shadowMap.needsUpdate = true; shadowsDirty = false; render(); placeSpots();
   await nextFrame();
   if (disposed) return { dispose };
   stage.dataset.state = "ready"; doorBtn.hidden = false; setStatus("");
-  ready = true;
   resize();
+  /* la lista de la compra escrita a mano en el papel, con lo que haya marcado */
+  listasListas.then(() => escribirLista()).catch(() => {});
+  /* los modelos de verdad, sin prisa: solo si hay recorrido (sin él, el pasillo no se ve) */
+  if (journey) setTimeout(() => { if (!disposed) pasillo.cargarEscaneos(camera); }, 600);
+  pasillo.cargarSuperficies();
+  cargarEntorno();
+  cargarPared();
+  cargarModelosNevera();
+
+  /* modelos de verdad de los alimentos-recurso y de los envases de las puertas (manifest), si los hay */
+  async function cargarModelosNevera() {
+    let cambio = false;
+    for (const f of foods) {
+      const e = ACT.entrada("interior", MODELO_INTERIOR[f.id]); if (!e) continue;
+      try { if (await ponerModelo(f.obj, e)) { medirAlimento(f); cambio = true; } } catch (err) { console.warn("Nevera: no se pudo cargar el modelo de", MODELO_INTERIOR[f.id], err); }
+    }
+    for (const [g, e] of conModelo) {
+      try { if (await ponerModelo(g, e)) cambio = true; } catch (err) { console.warn("Nevera: no se pudo cargar el modelo de", e.archivo, err); }
+    }
+    if (cambio && !disposed) { applyTheme(); wake(); }
+  }
+  /* la pared de verdad (manifest), si la hay: la misma escala en el fondo y en los laterales (3 × 2,33 m por unidad de uv) */
+  async function cargarPared() {
+    const e = ACT.entrada("superficies", "pared"); if (!e) return;
+    try {
+      const k = e.metros || 2, map = await ACT.cargarTextura(e.archivo, true);
+      if (disposed) { map.dispose(); return; }
+      map.repeat.set(3 / k, 2.33 / k); map.anisotropy = aniso; M.wall.map = map; T.paredReal = map;
+      if (e.normal) { const nm = await ACT.cargarTextura(e.normal, false); nm.repeat.copy(map.repeat); M.wall.normalMap = nm; T.paredRealN = nm; }
+      M.wall.needsUpdate = true; wake();
+    } catch (err) { console.warn("Nevera: no se pudo cargar la pared", err); }
+  }
+
+  /* el entorno de verdad (HDRI del manifest), si lo hay: sustituye a la sala dibujada en los reflejos */
+  async function cargarEntorno() {
+    const e = ACT.entrada("entorno", "hdri"); if (!e) return;
+    try { const rt = await ACT.cargarHDR(renderer, e); if (disposed) { rt.dispose(); return; } hdri = rt; hdriK = e.intensidad || 1; applyTheme(); }
+    catch (err) { console.warn("Nevera: no se pudo cargar el entorno", err); }
+  }
+  function escribirLista() { const s = semanaElegida(); if (s) papeles.lista.escribir(s.items, marcadas); wake(); }
 
   /* ---------- limpieza: libera la memoria de la tarjeta gráfica al salir ---------- */
   function dispose() {
     if (disposed) return; disposed = true;
-    cancelAnimationFrame(raf); clearTimeout(peekTimer); ac.abort(); ro.disconnect(); io.disconnect(); mo.disconnect();
+    stop(); clearTimeout(peekTimer); clearTimeout(peekPapelTimer); ac.abort(); ro.disconnect(); io.disconnect(); mo.disconnect();
+    if (focoTween) focoTween.kill();
+    if (mm) mm.revert();
+    pasillo.dispose(); papeles.dispose();
     const seen = new Set();
     scene.traverse(o => {
       if (o.geometry && !seen.has(o.geometry)) { seen.add(o.geometry); o.geometry.dispose(); }
@@ -1376,15 +1591,118 @@ async function createApp(tierName, imgs) {
       ms.forEach(m => { if (seen.has(m)) return; seen.add(m); m.dispose(); });
     });
     Object.values(T).forEach(t => t.dispose()); Object.values(G).forEach(g => g.dispose());
-    if (envRoom) envRoom.dispose(); if (envStudio) envStudio.dispose();
+    if (envRoom) envRoom.dispose(); if (envStudio) envStudio.dispose(); if (hdri) hdri.dispose();
     if (composer) { composer.renderTarget1.dispose(); composer.renderTarget2.dispose(); composer.passes.forEach(p => p.dispose && p.dispose()); }
     renderer.dispose(); renderer.forceContextLoss(); canvas.remove();
-    spotsBox.textContent = ""; stage.classList.remove("is-open", "is-grabbing", "is-peek"); doorBtn.hidden = true;
+    spotsBox.textContent = ""; stage.classList.remove("is-open", "is-peek", "is-peek-papel"); doorBtn.hidden = true;
+    for (const el of [calLink, listBtn]) el.style.transform = el.style.width = el.style.height = "";
+    quieto(false);
   }
-  return { dispose };
+  return { dispose, enfocar, volver, escribirLista, saltar, progreso: () => (st ? st.progress : null) };
 }
 
-/* al salir de la página se libera todo; si el navegador la recupera de su caché, se vuelve a montar */
-addEventListener("pagehide", () => { if (app) { app.dispose(); app = null; } });
-addEventListener("pageshow", e => { if (e.persisted && !app) { stage.dataset.state = "loading"; main(); } });
+/* ======================= fuera de la escena: velo, panel de la lista y arranque ======================= */
+/* velo del color del papel para los cortes (saltar el recorrido, ir a la planificación) */
+function velo(on, s = 0.2) {
+  if (!veil) return Promise.resolve();
+  if (calm() || !window.gsap) { veil.style.opacity = on ? "1" : "0"; veil.style.visibility = on ? "visible" : "hidden"; return Promise.resolve(); }
+  return new Promise(res => gsap.to(veil, { autoAlpha: on ? 1 : 0, duration: s, ease: on ? "power1.out" : "power2.out", onComplete: res, overwrite: true }));
+}
+/* mientras la cámara está en un acercamiento o el panel está abierto, la página no se desplaza */
+function quieto(on) { document.documentElement.classList.toggle("nv-quieto", on); }
+
+/* ---------- lista de la compra: datos (nevera-listas.js), semanas y casillas ---------- */
+let listas = [], semana = 0;
+const marcadas = leerMarcadas();
+const listasListas = obtenerListasCompra().then(l => { listas = Array.isArray(l) ? l : []; pintarSemanas(); return listas; }).catch(e => { console.warn("Nevera: no se pudieron leer las listas de la compra", e); listas = []; pintarSemanas(); });
+function semanaElegida() { return listas[semana] || null; }
+function pintarSemanas() {
+  semanaSel.textContent = "";
+  listas.forEach((s, i) => semanaSel.append(new Option(s.nombre, String(i))));
+  semanaSel.value = String(semana); semanaSel.disabled = listas.length < 2;
+  pintarItems();
+}
+function pintarItems() {
+  const s = semanaElegida(); itemsUl.textContent = "";
+  if (!s) return;
+  for (const it of s.items) {
+    const li = document.createElement("li"), lab = document.createElement("label"), inp = document.createElement("input"), box = document.createElement("span"), t = document.createElement("span");
+    inp.type = "checkbox"; inp.checked = marcadas.has(it.id); li.className = "nv-item-compra" + (inp.checked ? " on" : "");
+    box.className = "nv-check"; box.setAttribute("aria-hidden", "true");
+    box.innerHTML = '<svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg>';
+    t.className = "nv-item-compra-t"; t.textContent = it.texto;
+    inp.addEventListener("change", () => {
+      if (inp.checked) marcadas.add(it.id); else marcadas.delete(it.id);
+      li.classList.toggle("on", inp.checked); guardarMarcadas(marcadas);
+      if (app && app.escribirLista) app.escribirLista();
+    });
+    lab.append(inp, box, t); li.append(lab); itemsUl.append(li);
+  }
+}
+semanaSel.addEventListener("change", () => { semana = +semanaSel.value || 0; pintarItems(); if (app && app.escribirLista) app.escribirLista(); });
+
+let panelAbierto = false, panelOcupado = false;
+async function abrirPanel() {
+  if (panelAbierto || panelOcupado) return;
+  panelOcupado = true;
+  await listasListas;
+  if (app && app.enfocar) await app.enfocar("lista", 0.3); else quieto(true);
+  panelAbierto = true; panelOcupado = false;
+  panel.showModal();
+  requestAnimationFrame(() => panel.classList.add("is-in"));
+}
+function cerrarPanel() {
+  if (!panelAbierto) return;
+  panelAbierto = false;
+  panel.classList.remove("is-in");
+  const fin = () => { panel.close(); if (app && app.volver) app.volver(); else quieto(false); listBtn.focus({ preventScroll: true }); };
+  if (calm()) fin(); else setTimeout(fin, 150);
+}
+listBtn.addEventListener("click", abrirPanel);
+panelX.addEventListener("click", cerrarPanel);
+panel.addEventListener("cancel", e => { e.preventDefault(); cerrarPanel(); });
+panel.addEventListener("click", e => {   /* pulsar fuera del panel (en el fondo) lo cierra */
+  if (e.target !== panel) return;
+  const r = panel.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) cerrarPanel();
+});
+
+/* ---------- el calendario lleva a la planificación: acercamiento, fundido y la vista de la app ---------- */
+calLink.addEventListener("click", async e => {
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   /* abrir en otra pestaña: lo de siempre */
+  e.preventDefault();
+  const href = calLink.href;
+  if (app && app.enfocar) await app.enfocar("calendario");
+  await velo(true, 0.22);
+  location.href = href;
+});
+
+/* ---------- «Saltar el recorrido» ---------- */
+skipLink.addEventListener("click", async e => {
+  e.preventDefault();
+  if (app && app.saltar) await app.saltar();
+  else {   /* la escena aún carga: el scroll ya queda en la llegada */
+    const tot = RECORRIDO.pasillo + RECORRIDO.llegada + RECORRIDO.abrir + RECORRIDO.abierta, y = track.offsetTop + (track.offsetHeight - innerHeight) * RECORRIDO.pasillo / tot;
+    window.scrollTo({ top: Math.round(y), behavior: "instant" });
+  }
+  calLink.focus({ preventScroll: true });
+});
+
+/* con recorrido (movimiento permitido y GSAP), la página ya es alta desde el principio: así el scroll no salta al cargar */
+if (!calm() && hasGsap()) { const R = RECORRIDO; track.style.setProperty("--nv-recorrido", R.pasillo + R.llegada + R.abrir + R.abierta); track.classList.add("is-recorrido"); stage.dataset.fase = "pasillo"; }
+else stage.dataset.fase = "llegada";
+
+/* la posición la recuerda la propia página (sessionStorage): así la escena y el scroll vuelven siempre juntos */
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+/* al salir de la página se guarda dónde se estaba y se libera todo; si el navegador la recupera de su caché, se vuelve a montar */
+addEventListener("pagehide", () => {
+  try { sessionStorage.setItem("nevera-scroll", JSON.stringify({ y: Math.round(scrollY), p: app && app.progreso ? app.progreso() : null })); } catch (e) {}
+  if (app) { app.dispose(); app = null; }
+});
+addEventListener("pageshow", e => {
+  if (!e.persisted) return;
+  if (veil) { veil.style.opacity = "0"; veil.style.visibility = "hidden"; }
+  quieto(false);
+  if (!app) { stage.dataset.state = "loading"; main(); }
+});
 main();
