@@ -31,7 +31,7 @@
   .lbl-slide-end { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
 }
 .lbl-copy { min-width: 0; display: grid; gap: 14px; align-content: center; }
-/* títulos: Red Hat Display 500 con tamaño óptico; a este cuerpo se lee más fina y editorial que en 600 */
+/* títulos: Hanken Grotesk 500 con tamaño óptico; a este cuerpo se lee más fina y editorial que en 600 */
 .lbl-h { font-family: var(--font-display); font-size: calc(clamp(25px, 4.4cqi, 37px) * var(--ft-k, 1)); color: var(--ft-color, inherit); font-weight: 500; font-optical-sizing: auto; letter-spacing: -0.021em; line-height: 1.12; text-wrap: balance; overflow-wrap: break-word; margin: 0; }
 .lbl-h-xl { font-size: calc(clamp(30px, 6cqi, 50px) * var(--ft-k, 1)); line-height: 1.05; letter-spacing: -0.026em; }
 .lbl-text { margin: 0; font-size: calc(var(--fs-16) * var(--fx-k, 1)); line-height: 1.62; color: var(--fx-color, var(--ink)); max-width: 46ch; text-wrap: pretty; }
