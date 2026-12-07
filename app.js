@@ -159,7 +159,8 @@
   const area = () => (inPatients() ? { title: patientName(patientById(route.patientId)), tag: "Paciente", intro: (patientById(route.patientId) || {}).email || "" } : AREAS[route.area]);
   const intro = a => (S.settings["intro:" + a] ?? AREAS[a].intro);
   const copyRegLink = async () => {
-    const link = location.origin + location.pathname.replace(/index\.html$/, "") + "?registro";
+    /* el enlace para pacientes lleva a la portada (index.html), desde donde crean su cuenta */
+    const link = location.origin + location.pathname.replace(/(academia|index)\.html$/, "");
     let ok = true; try { await navigator.clipboard.writeText(link); } catch { ok = false; }
     toast(ok ? "Enlace de registro copiado. Envíaselo a quien quieras." : "Enlace de registro: " + link, ok ? 4000 : 12000);
   };

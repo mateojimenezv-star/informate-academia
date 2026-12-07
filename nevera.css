@@ -1,4 +1,4 @@
-/* Inicio con nevera (inicio-nevera.html). Usa los tokens de styles.css (papel, tinta, remolacha, verde hoja) y añade solo
+/* Inicio con nevera (portada: index.html). Usa los tokens de styles.css (papel, tinta, remolacha, verde hoja) y añade solo
    los de la «hornacina» donde está la nevera. La nevera es la foto de Mateo recortada (assets/nevera/nevera.png, 318 × 614):
    las puertas y el cajón son recortes de esa misma imagen. Movimiento: GSAP en nevera.js; aquí, el respaldo sin GSAP. */
 
@@ -51,7 +51,7 @@
 .nv-main { display: contents; }
 .nv-main > :not(.nv-fridge-col) { width: 100%; max-width: var(--nv-col); }
 @media (min-width: 1000px) {
-  .nv-page { grid-template-columns: minmax(0, 1fr) clamp(360px, 36vw, 560px); column-gap: clamp(32px, 5vw, 96px); }
+  .nv-page { grid-template-columns: minmax(0, 1fr) clamp(380px, 40vw, 640px); column-gap: clamp(32px, 5vw, 96px); }
   .nv-main > :not(.nv-fridge-col) { grid-column: 1; }
   .nv-fridge-col { grid-column: 2; grid-row: 1 / span 9; position: sticky; top: var(--nv-head); align-self: start; height: calc(100vh - var(--nv-head)); height: calc(100dvh - var(--nv-head)); min-height: 560px; padding: 0 0 20px; }
 }
@@ -163,7 +163,7 @@ html:has(.nv) { scroll-padding-top: calc(var(--nv-head, 80px) + 12px); }
 .fr-hint[hidden] { display: none; }
 .fr-scene { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 22px; }
 .fr-floor { position: absolute; z-index: -1; left: -40px; right: -40px; top: calc(100% - 34px); height: 400px; background: linear-gradient(180deg, color-mix(in srgb, var(--nv-floor) 70%, var(--nv-wall)), var(--nv-floor) 30%); border-top: 1px solid rgb(255 255 255 / .18); }
-.fr-body { --w: min(100%, calc((100dvh - var(--nv-head) - 196px) * 318 / 614), 410px); position: relative; z-index: 1; width: var(--w); aspect-ratio: var(--fr-ratio); perspective: 2600px; perspective-origin: 50% 30%; }
+.fr-body { --w: min(100%, calc((100dvh - var(--nv-head) - 168px) * 318 / 614), 500px); position: relative; z-index: 1; width: var(--w); aspect-ratio: var(--fr-ratio); perspective: 1300px; perspective-origin: 50% 30%; }
 /* sombra de contacto en el suelo */
 .fr-body::after { content: ""; position: absolute; z-index: -1; left: -4%; right: -4%; bottom: -3.2%; height: 6%; border-radius: 50%; background: radial-gradient(closest-side, rgb(var(--fr-cast) / .5), rgb(var(--fr-cast) / .18) 60%, transparent); pointer-events: none; }
 .fr-spill { position: absolute; z-index: 0; left: 50%; top: 4%; width: 150%; height: 70%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, var(--fr-spill), transparent 72%); opacity: 0; pointer-events: none; }
@@ -205,7 +205,7 @@ html:has(.nv) { scroll-padding-top: calc(var(--nv-head, 80px) + 12px); }
 .fr-crisper-front::before { content: ""; position: absolute; left: 36%; right: 36%; top: 12%; height: 9%; border-radius: 99px; background: rgb(120 150 160 / .35); box-shadow: 0 .3cqi 0 rgb(255 255 255 / .7); }
 .fr-deco svg, .fr-art svg, .nv-thumb svg { display: block; fill: initial; stroke: none; overflow: visible; }
 .fr-deco svg, .fr-art svg { width: 100%; height: auto; }
-.fr-lechuga { width: 26cqi; } .fr-tomates { width: 25cqi; } .fr-limones { width: 19cqi; }
+.fr-lechuga { width: 24cqi; } .fr-tomates { width: 18cqi; } .fr-limones { width: 15cqi; }
 
 /* alimentos = enlaces a los recursos */
 .fr-food { position: relative; z-index: 1; display: block; text-decoration: none; transform-origin: 50% 100%; transition: transform var(--dur-ui) var(--ease-out); -webkit-tap-highlight-color: transparent; }
@@ -216,9 +216,11 @@ html:has(.nv) { scroll-padding-top: calc(var(--nv-head, 80px) + 12px); }
 .fr-art::after { content: ""; position: absolute; z-index: -1; left: 8%; right: 8%; bottom: -1.2cqi; height: 3cqi; border-radius: 50%; background: radial-gradient(closest-side, rgb(30 40 45 / .38), transparent); transition: opacity var(--dur-ui) var(--ease-out), transform var(--dur-ui) var(--ease-out); }
 .fr-art .fr-photo { display: block; width: 100%; height: auto; }
 .fr-art.has-photo > svg:not(.fr-photo) { display: none; }
-.fr-cereales { width: 15.5cqi; } .fr-hummus { width: 40cqi; } .fr-yogur { width: 18cqi; } .fr-carne { width: 44cqi; }
-.fr-cereales .fr-art:not(.has-photo) { width: 180%; margin-left: -40%; }
-.fr-yogur .fr-art:not(.has-photo) { width: 150%; margin-left: -25%; }
+/* escala real: el interior mide unos 77 cm de ancho, así que 1 cm = 1,3cqi
+   caja de cereales 19 × 28 cm (con su lateral, 23 cm) · tarrina de hummus 11,5 cm · yogur de 500 g, 10,5 cm
+   bandeja de carne 24 × 16 cm · brik de leche 7 cm (+ lateral) · tarro de mermelada 7 cm */
+.fr-cereales { width: 30cqi; } .fr-hummus { width: 15cqi; } .fr-yogur { width: 13.7cqi; } .fr-carne { width: 31cqi; }
+.fr-leche { width: 11cqi; } .fr-mermelada { width: 9cqi; }
 .fr-food:active { transform: scale(.97); }
 @media (hover: hover) and (pointer: fine) {
   .fr-food:hover { transform: translateY(-1.6cqi) scale(1.04); }
@@ -226,15 +228,13 @@ html:has(.nv) { scroll-padding-top: calc(var(--nv-head, 80px) + 12px); }
 }
 .fr-food:focus-visible { outline: 3px solid var(--accent); outline-offset: 5px; border-radius: 8px; }
 
-.fr-tag { position: absolute; left: 50%; bottom: calc(100% + 8px); z-index: 5; display: grid; gap: 1px; width: max-content; max-width: 52cqi; padding: 7px 11px; border-radius: 10px; background: #1B2528; color: #F3F1EC; font-size: var(--fs-12); line-height: 1.25; text-align: center; pointer-events: none; opacity: 0; transform: translate(-50%, 4px); transition: opacity 160ms var(--ease-out), transform 160ms var(--ease-out); box-shadow: 0 8px 20px -8px rgb(0 0 0 / .45); }
-.fr-tag b { font-size: var(--fs-13); } .fr-tag i { font-style: normal; opacity: .82; }
-.fr-food:hover .fr-tag, .fr-food:focus-visible .fr-tag { opacity: 1; transform: translate(-50%, 0); }
-/* en pantallas táctiles no hay «pasar el cursor»: el nombre se queda a la vista, al pie del alimento */
-@media (hover: none) {
-  .fr-tag { bottom: -1cqi; max-width: 42cqi; padding: 3px 8px; border-radius: 6px; background: rgb(27 37 40 / .88); opacity: 0; transform: translate(-50%, 0); }
-  .fr[data-open="true"] .fr-tag { opacity: 1; }
-  .fr-tag i { display: none; } .fr-tag b { font-size: var(--fs-12); }
-}
+/* etiqueta de balda, como las de una tienda: va en el canto del cristal, debajo de cada alimento, siempre dentro de la nevera
+   (nunca la tapa una puerta ni se corta). Al pasar el cursor o con el foco muestra también la pregunta de la guía. */
+.fr-tag { position: absolute; left: 50%; top: calc(100% + .4cqi); z-index: 5; display: grid; gap: 2px; width: max-content; max-width: 34cqi; padding: 3px 7px 4px; border-left: 3px solid #8E1B4C; border-radius: 2px 4px 4px 2px; background: #FFFDF8; color: #1B2528; font-size: var(--fs-12); line-height: 1.2; text-align: left; text-wrap: balance; transform: translateX(-50%); box-shadow: 0 1px 2px rgb(0 0 0 / .22), 0 3px 8px -4px rgb(0 0 0 / .3); pointer-events: none; }
+.fr-tag b { font-size: var(--fs-12); font-weight: 700; }
+.fr-tag i { display: none; font-style: normal; color: #5A6366; }
+.fr-food:hover .fr-tag i, .fr-food:focus-visible .fr-tag i { display: block; }
+.fr-food:hover .fr-tag, .fr-food:focus-visible .fr-tag { z-index: 7; }
 
 /* puertas */
 .fr-door { position: absolute; top: 0; z-index: 3; width: 50%; height: var(--fr-top); transform-style: preserve-3d; will-change: transform; }
@@ -326,8 +326,8 @@ html:has(.nv) { scroll-padding-top: calc(var(--nv-head, 80px) + 12px); }
 
 /* ---------- respaldo sin GSAP: transiciones CSS (con GSAP, nevera.js añade .is-gsap y anima él) ---------- */
 .fr:not(.is-gsap) .fr-door { transition: transform 1s var(--ease-in-out); }
-.fr:not(.is-gsap)[data-open="true"] .fr-door-l { transform: rotateY(-100deg); }
-.fr:not(.is-gsap)[data-open="true"] .fr-door-r { transform: rotateY(100deg); }
+.fr:not(.is-gsap)[data-open="true"] .fr-door-l { transform: rotateY(-96deg); }
+.fr:not(.is-gsap)[data-open="true"] .fr-door-r { transform: rotateY(96deg); }
 .fr:not(.is-gsap) .fr-inside { transition: visibility 0s linear 1s; }
 .fr:not(.is-gsap)[data-open="true"] .fr-inside { visibility: visible; transition-delay: 0s; }
 .fr:not(.is-gsap) .fr-dark { transition: opacity .5s var(--ease-out) .2s; }
@@ -343,7 +343,7 @@ html:has(.nv) { scroll-padding-top: calc(var(--nv-head, 80px) + 12px); }
   .fr { height: auto; }
   .fr-stage { padding: 22px 14px 12px; border-radius: 24px; }
   .fr-scene { flex: none; padding: 14px 0 26px; }
-  .fr-body { --w: min(72vw, 340px); }
+  .fr-body { --w: min(78vw, 420px); }
   .nv-hero { padding-bottom: 40px; }
   .nv-hero-note { margin-top: 36px; }
   .nv-sec { padding: clamp(64px, 10vh, 96px) 0; }
