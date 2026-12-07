@@ -3,412 +3,110 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Infórmate Nutrición: planificación nutricional semana a semana y guías para entender lo que comes, con Mateo, nutricionista y dietista.">
-  <meta name="theme-color" content="#EFECE5" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#101416" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Infórmate Academia: tu planificación nutricional semana a semana y tus recursos, con evidencia y sin promesas milagro.">
+  <meta name="theme-color" content="#EFECE5">
   <link rel="icon" href="assets/mateo-avatar.jpg" type="image/jpeg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="preconnect" href="https://cdnjs.cloudflare.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&display=swap">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="nevera.css">
-  <title>Infórmate Nutrición</title>
-  <!-- Esta es la portada. La Academia (iniciar sesión, crear cuenta, planificación, recursos) está en academia.html.
-       Enlaces antiguos y correos de Supabase (?registro, confirmar el correo, nueva contraseña) siguen llevando a la Academia. -->
-  <script>(function(){var s=location.search,h=location.hash;if(/[?&](registro|code|error)\b/.test(s)||/access_token|type=recovery|type=signup|error_description/.test(h))location.replace("academia.html"+s+h)})()</script>
-  <script>try{var t=localStorage.getItem("academia-tema");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+  <link rel="stylesheet" href="etiquetado.css">
+  <link rel="stylesheet" href="nutriscore.css">
+  <link rel="stylesheet" href="decisiones.css">
+  <link rel="stylesheet" href="ultraprocesados.css">
+  <!-- Three.js (solo se descarga al abrir el plato de Harvard): versión fija -->
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+  <title>Infórmate Academia</title>
 </head>
-<body class="nv">
-  <!--
-    Referencias (marketplace de Framer): «Human Home» (108 Supply) para el ritmo editorial: un párrafo-declaración grande,
-    preguntas frecuentes a pantalla completa y un cierre con una sola acción; «Hearthside» para el tono de consulta pequeña:
-    retrato en arco, navegación en píldora y la parte práctica explicada sin rodeos. Sin rótulos encima de cada sección ni numeraciones.
-    Textos editables: cada texto visible vive en su propio elemento, sin <br> ni etiquetas dentro.
-  -->
-  <a class="skip" href="#contenido">Saltar al contenido</a>
+<body data-state="loading">
+  <a class="skip" href="#view">Saltar al contenido</a>
+  <script>try{var t=localStorage.getItem("academia-tema");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 
-  <header class="nv-head">
-    <a class="nv-brand" href="index.html">
-      <img src="assets/mateo-avatar.jpg" alt="" width="40" height="40">
-      <span class="nv-brand-name">informate.nutrición</span>
-    </a>
-    <nav class="nv-nav" aria-label="Principal">
-      <a href="#planificacion">Planificación</a>
-      <a href="#sobre-mi">Sobre mí</a>
-      <a href="#preguntas">Preguntas</a>
-    </nav>
-    <button class="nv-theme" id="nv-theme" type="button" aria-label="Cambiar a modo oscuro" title="Cambiar a modo oscuro">
-      <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>
-      <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></svg>
-    </button>
-    <a class="nv-enter" href="academia.html">Entrar</a>
-  </header>
+  <!-- Acceso -->
+  <div class="auth" id="auth"></div>
 
-  <div class="nv-page">
-    <main class="nv-main" id="contenido">
+  <!-- Aplicación -->
+  <div class="shell" id="shell">
+    <div class="rail" aria-hidden="false">
+      <a href="#/planificacion" class="rail-logo" aria-label="Infórmate Academia, inicio"><img src="assets/mateo-avatar.jpg" alt="" width="40" height="40"></a>
+    </div>
 
-      <!-- Portada -->
-      <section class="nv-hero" aria-labelledby="h-hero">
-        <h1 id="h-hero">Aprende a comer bien con un plan hecho para ti</h1>
-        <p class="nv-lede">Soy Mateo, nutricionista y dietista. Preparo tu planificación semana a semana y te explico el porqué de cada decisión con guías cortas que abres desde el móvil.</p>
-        <div class="nv-cta">
-          <button class="nv-btn nv-btn-main" type="button" data-open-fridge>Abrir la nevera</button>
-          <a class="nv-btn nv-btn-ghost" href="academia.html?registro">Crear mi cuenta</a>
-        </div>
-        <p class="nv-hero-note">Cada guía de la Academia está escondida en un alimento. Ábrela y elige por dónde empezar.</p>
-      </section>
+    <aside class="side" id="side">
+      <div class="brand">
+        <a href="#/planificacion" class="mini-logo" aria-hidden="true" tabindex="-1"><img src="assets/mateo-avatar.jpg" alt="" width="32" height="32"></a>
+        <span class="brand-name">Infórmate Academia</span>
+      </div>
 
-      <!-- Nevera: a la derecha y fija en escritorio; en móvil, justo después de la portada -->
-      <aside class="nv-fridge-col" aria-labelledby="h-nevera">
-        <h2 class="sr" id="h-nevera">La nevera de Infórmate</h2>
-        <div class="fr" id="fr" data-open="false">
-          <div class="fr-stage">
-            <p class="fr-hint fr-hint-closed">Pulsa el imán para abrir la nevera</p>
-            <p class="fr-hint fr-hint-open" hidden>Pulsa un alimento para abrir su guía</p>
-            <p class="fr-hint fr-hint-food" hidden data-no-editar></p>
+      <nav class="nav" aria-label="Principal">
+        <a href="#/planificacion" data-nav="planificacion" class="nav-item">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>
+          <span class="nav-l">Planificación nutricional</span><span class="nav-s" aria-hidden="true">Plan</span>
+        </a>
+        <a href="#/recursos" data-nav="recursos" class="nav-item">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13z"/></svg>
+          <span>Recursos</span>
+        </a>
+        <a href="#/pacientes" data-nav="pacientes" class="nav-item admin-nav" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M17.5 14.2a5.5 5.5 0 0 1 3 4.8"/></svg>
+          <span>Pacientes</span>
+        </a>
+        <span class="nav-ink" aria-hidden="true"></span>
+      </nav>
 
-            <div class="fr-scene">
-              <span class="fr-spill" aria-hidden="true"></span>
-              <div class="fr-body" id="fr-body">
-
-                <!-- Interior -->
-                <div class="fr-inside" id="fr-inside" inert>
-                  <div class="fr-cavity">
-                    <span class="fr-led" aria-hidden="true"></span>
-
-                    <!-- Alimentos dibujados a escala real: 1 cm = 1,3 % del ancho interior (unos 77 cm). Medidas en nevera.css. -->
-                    <div class="fr-shelf fr-s1">
-                      <a class="fr-food fr-cereales" href="academia.html#/recursos/etiquetado" data-food="cereales">
-                        <span class="fr-pop">
-                          <span class="fr-art" aria-hidden="true">
-                            <svg viewBox="0 0 230 300">
-                              <defs>
-                                <linearGradient id="cb-front" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4C65A"/><stop offset="1" stop-color="#DF962B"/></linearGradient>
-                                <linearGradient id="cb-bulge" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset=".06" stop-color="#000" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".12"/><stop offset=".94" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".24"/></linearGradient>
-                                <linearGradient id="cb-side" x1="0" x2="1"><stop offset="0" stop-color="#A9621C"/><stop offset="1" stop-color="#7A420F"/></linearGradient>
-                                <linearGradient id="cb-sideband" x1="0" x2="1"><stop offset="0" stop-color="#4E260D"/><stop offset="1" stop-color="#3A1C09"/></linearGradient>
-                                <linearGradient id="cb-top" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#F7D47F"/><stop offset="1" stop-color="#E6B250"/></linearGradient>
-                                <radialGradient id="cb-bowl" cx=".45" cy=".15" r=".95"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".65" stop-color="#E8ECEE"/><stop offset="1" stop-color="#AEB8BE"/></radialGradient>
-                                <radialGradient id="cb-flake" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#F8DA94"/><stop offset=".55" stop-color="#DA9C47"/><stop offset="1" stop-color="#A4611D"/></radialGradient>
-                                <linearGradient id="cb-spoon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F4F6F7"/><stop offset=".5" stop-color="#AEB6BB"/><stop offset="1" stop-color="#E1E5E7"/></linearGradient>
-                                <filter id="cb-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="11"/><feColorMatrix values="0 0 0 0 .35  0 0 0 0 .2  0 0 0 0 .05  0 0 0 .2 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
-                              </defs>
-                              <path d="M0 22 L38 2 H230 L192 22 Z" fill="url(#cb-top)"/>
-                              <path d="M30 6 H222" stroke="#B98431" stroke-opacity=".5"/>
-                              <path d="M192 22 L230 2 V280 L192 300 Z" fill="url(#cb-side)"/>
-                              <path d="M192 22 L230 2 V48 L192 70 Z" fill="url(#cb-sideband)"/>
-                              <path d="M192 22 L230 2" stroke="#FFE3A3" stroke-opacity=".8" stroke-width="1.5"/>
-                              <rect x="0" y="22" width="192" height="278" fill="url(#cb-front)"/>
-                              <path d="M0 22 H192 V90 C150 102 112 82 72 94 C42 103 18 97 0 91 Z" fill="#62300F"/>
-                              <path d="M0 91 C18 97 42 103 72 94 C112 82 150 102 192 90" fill="none" stroke="#F8E3B5" stroke-width="2.5" opacity=".9"/>
-                              <text x="96" y="57" text-anchor="middle" font-family="Hanken Grotesk, sans-serif" font-weight="800" font-size="29" fill="#FFF4DC" letter-spacing="1">CEREALES</text>
-                              <text x="96" y="77" text-anchor="middle" font-family="Hanken Grotesk, sans-serif" font-weight="600" font-size="11.5" fill="#F3CF8A" letter-spacing="2.4">COPOS INTEGRALES</text>
-                              <ellipse cx="96" cy="238" rx="72" ry="9" fill="#6E3F10" opacity=".28"/>
-                              <path d="M140 160 L184 118" stroke="url(#cb-spoon)" stroke-width="7" stroke-linecap="round"/>
-                              <path d="M30 176 H162 C160 214 130 238 96 238 C62 238 32 214 30 176 Z" fill="url(#cb-bowl)"/>
-                              <path d="M35 198 C62 210 130 210 157 198" stroke="#2D5E8A" stroke-width="3" fill="none" opacity=".75"/>
-                              <path d="M40 220 C64 232 128 232 152 220" stroke="#2D5E8A" stroke-width="1.6" fill="none" opacity=".5"/>
-                              <ellipse cx="96" cy="176" rx="66" ry="13" fill="#EEF1F2"/>
-                              <ellipse cx="96" cy="177" rx="61" ry="10.5" fill="#FBFAF6"/>
-                              <path d="M42 178 C56 150 136 146 152 178 C130 184 64 184 42 178 Z" fill="#C98A3B"/>
-                              <g fill="url(#cb-flake)" stroke="#9A5C1C" stroke-width=".6">
-                                <path d="M48 172 q5-8 14-5 q4 6-2 11 q-8 2-12-6z"/><path d="M60 162 q6-7 14-3 q3 7-4 10 q-8 1-10-7z"/>
-                                <path d="M74 170 q7-6 15-1 q1 7-6 9 q-8 0-9-8z"/><path d="M78 155 q6-6 13-2 q3 6-3 9 q-7 2-10-7z"/>
-                                <path d="M92 164 q8-5 15 0 q0 7-7 9 q-8 0-8-9z"/><path d="M96 150 q6-5 13-1 q2 6-4 9 q-7 1-9-8z"/>
-                                <path d="M108 172 q7-7 15-2 q2 7-5 10 q-8 1-10-8z"/><path d="M112 158 q6-6 14-2 q2 7-5 9 q-7 1-9-7z"/>
-                                <path d="M126 166 q6-6 13-1 q1 6-5 9 q-7 0-8-8z"/><path d="M134 175 q5-5 11-1 q1 5-4 7 q-6 0-7-6z"/>
-                                <path d="M66 176 q5-4 11-1 q1 5-4 6 q-6 0-7-5z"/><path d="M86 178 q4-4 10-1 q1 4-4 5 q-5 0-6-4z"/>
-                              </g>
-                              <ellipse cx="127" cy="161" rx="12" ry="5" fill="url(#cb-spoon)" transform="rotate(-38 127 161)"/>
-                              <path d="M38 186 C44 210 62 226 84 232" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>
-                              <text x="14" y="285" font-family="Hanken Grotesk, sans-serif" font-weight="800" font-size="15" fill="#5B2E10">500 g</text>
-                              <rect x="116" y="266" width="64" height="24" rx="12" fill="#FFF7E6" opacity=".95"/>
-                              <text x="148" y="282" text-anchor="middle" font-family="Hanken Grotesk, sans-serif" font-weight="700" font-size="10.5" fill="#5B2E10">Integral</text>
-                              <rect x="0" y="22" width="192" height="278" fill="url(#cb-bulge)"/>
-                              <rect x="0" y="22" width="192" height="278" fill="#fff" filter="url(#cb-grain)"/>
-                              <path d="M1.5 23 V299" stroke="#fff" stroke-opacity=".45" stroke-width="2"/>
-                              <path d="M192 22 V300" stroke="#4E2A0A" stroke-opacity=".55"/>
-                              <path d="M0 30 H192" stroke="#000" stroke-opacity=".08"/>
-                            </svg>
-                          </span>
-                          <span class="fr-tag"><b>Etiquetado</b><i>Aprende a leer una etiqueta</i></span>
-                        </span>
-                      </a>
-                      <a class="fr-food fr-hummus" href="academia.html#/recursos/ultraprocesados" data-food="hummus">
-                        <span class="fr-pop">
-                          <span class="fr-art" aria-hidden="true">
-                            <svg viewBox="0 0 120 86">
-                              <defs>
-                                <linearGradient id="hm-body" x1="0" x2="1"><stop offset="0" stop-color="#CBC3B2"/><stop offset=".28" stop-color="#F7F3EB"/><stop offset=".7" stop-color="#E6DFD1"/><stop offset="1" stop-color="#ADA390"/></linearGradient>
-                                <linearGradient id="hm-sleeve" x1="0" x2="1"><stop offset="0" stop-color="#3F5A24"/><stop offset=".42" stop-color="#7A9848"/><stop offset="1" stop-color="#344B1D"/></linearGradient>
-                                <radialGradient id="hm-paste" cx=".42" cy=".32" r=".8"><stop offset="0" stop-color="#F3E1B6"/><stop offset=".55" stop-color="#DEC08A"/><stop offset="1" stop-color="#BF975B"/></radialGradient>
-                                <radialGradient id="hm-oil" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#F6DA74" stop-opacity=".95"/><stop offset="1" stop-color="#C48A1C" stop-opacity=".85"/></radialGradient>
-                                <radialGradient id="hm-pea" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#F3DCA3"/><stop offset="1" stop-color="#C49853"/></radialGradient>
-                                <filter id="hm-grain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="2" seed="9"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .35  0 0 0 0 .15  0 0 0 .5 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
-                              </defs>
-                              <path d="M6 26 L12 74 C14 81 34 85 60 85 C86 85 106 81 108 74 L114 26 Z" fill="url(#hm-body)"/>
-                              <path d="M8.6 42 L11.2 64 C30 70 90 70 108.8 64 L111.4 42 C90 48 30 48 8.6 42 Z" fill="url(#hm-sleeve)"/>
-                              <path d="M8.6 42 C30 48 90 48 111.4 42" stroke="#E9F0D6" stroke-opacity=".6" fill="none"/>
-                              <text x="60" y="59" text-anchor="middle" font-family="Hanken Grotesk, sans-serif" font-weight="800" font-size="11.5" fill="#FBF6E6" letter-spacing="1.6">HUMMUS</text>
-                              <ellipse cx="60" cy="26" rx="54" ry="15" fill="#F7F5F0" stroke="#B7AE9E" stroke-width=".8"/>
-                              <ellipse cx="60" cy="27" rx="48" ry="11.5" fill="url(#hm-paste)"/>
-                              <ellipse cx="60" cy="27" rx="48" ry="11.5" fill="#fff" filter="url(#hm-grain)"/>
-                              <path d="M24 28 C36 36 84 37 96 28 M32 25 C46 31 76 31 88 25 M42 27 C52 31 70 31 78 27" fill="none" stroke="#F8EACB" stroke-width="1.3" stroke-linecap="round" opacity=".9"/>
-                              <path d="M26 30 C38 37 82 38 94 30" fill="none" stroke="#A9834A" stroke-width=".8" opacity=".45"/>
-                              <ellipse cx="60" cy="27" rx="15" ry="3.6" fill="url(#hm-oil)"/>
-                              <ellipse cx="55" cy="26" rx="5" ry="1" fill="#fff" opacity=".75"/>
-                              <g fill="#B4401B" opacity=".85"><circle cx="40" cy="27" r=".7"/><circle cx="44" cy="30" r=".6"/><circle cx="78" cy="25" r=".7"/><circle cx="82" cy="29" r=".6"/><circle cx="70" cy="31" r=".6"/><circle cx="50" cy="23" r=".5"/><circle cx="72" cy="23" r=".6"/></g>
-                              <ellipse cx="53" cy="25" rx="3.2" ry="2.6" fill="url(#hm-pea)" stroke="#A27838" stroke-width=".4"/>
-                              <ellipse cx="62" cy="28.5" rx="3.1" ry="2.5" fill="url(#hm-pea)" stroke="#A27838" stroke-width=".4"/>
-                              <ellipse cx="69" cy="25" rx="2.9" ry="2.4" fill="url(#hm-pea)" stroke="#A27838" stroke-width=".4"/>
-                              <path d="M57 22 c2-3 5-2 5 0 -2 1-4 1-5 0z" fill="#3C7A30"/>
-                              <ellipse cx="60" cy="24" rx="55" ry="15.6" fill="#fff" fill-opacity=".1" stroke="#fff" stroke-opacity=".75" stroke-width="1.1"/>
-                              <path d="M16 18 C32 10 70 8 98 14" stroke="#fff" stroke-opacity=".85" stroke-width="2" fill="none" stroke-linecap="round"/>
-                              <path d="M13 34 L18 74" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
-                              <path d="M105 36 L101 72" stroke="#000" stroke-opacity=".1" stroke-width="5" stroke-linecap="round"/>
-                            </svg>
-                          </span>
-                          <span class="fr-tag"><b>Ultraprocesados</b><i>¿Debo evitarlos?</i></span>
-                        </span>
-                      </a>
-                      <span class="fr-deco fr-mermelada" aria-hidden="true">
-                        <svg viewBox="0 0 70 88">
-                          <defs>
-                            <linearGradient id="jm-glass" x1="0" x2="1"><stop offset="0" stop-color="#5A0D17"/><stop offset=".3" stop-color="#A3202F"/><stop offset=".7" stop-color="#8A1826"/><stop offset="1" stop-color="#4A0A12"/></linearGradient>
-                            <pattern id="jm-gin" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#fff"/><rect width="4" height="8" fill="#D2333F" opacity=".75"/><rect width="8" height="4" fill="#D2333F" opacity=".75"/></pattern>
-                          </defs>
-                          <path d="M8 20 H62 C66 20 68 24 68 28 V78 C68 84 64 87 58 87 H12 C6 87 2 84 2 78 V28 C2 24 4 20 8 20 Z" fill="url(#jm-glass)"/>
-                          <rect x="10" y="44" width="50" height="22" rx="2" fill="#E8D7B5"/>
-                          <text x="35" y="58" text-anchor="middle" font-family="Hanken Grotesk, sans-serif" font-weight="700" font-size="7.5" fill="#5B2E10">Mermelada</text>
-                          <rect x="6" y="6" width="58" height="15" rx="3" fill="url(#jm-gin)"/>
-                          <rect x="6" y="6" width="58" height="15" rx="3" fill="none" stroke="#9E2530" stroke-opacity=".5"/>
-                          <path d="M8 28 V78" stroke="#fff" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/>
-                        </svg>
-                      </span>
-                    </div>
-
-                    <div class="fr-shelf fr-s2">
-                      <span class="fr-deco fr-leche" aria-hidden="true">
-                        <svg viewBox="0 0 84 262">
-                          <defs>
-                            <linearGradient id="mk-front" x1="0" x2="1"><stop offset="0" stop-color="#E6EAEC"/><stop offset=".4" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E3E8EA"/></linearGradient>
-                          </defs>
-                          <path d="M66 42 L84 32 V252 L66 262 Z" fill="#C9D1D5"/>
-                          <path d="M66 42 L33 16 L51 6 L84 32 Z" fill="#D9E0E3"/>
-                          <rect x="29" y="2" width="24" height="10" rx="1" fill="#EEF2F4" transform="skewY(-12) translate(0 8)"/>
-                          <path d="M0 42 L33 16 L66 42 Z" fill="#F4F6F7"/>
-                          <rect x="0" y="42" width="66" height="220" fill="url(#mk-front)" stroke="#A9B4BA" stroke-width="1.2"/>
-                          <path d="M0 42 L33 16 L66 42" fill="none" stroke="#A9B4BA" stroke-width="1.2"/>
-                          <rect x="0" y="120" width="66" height="54" fill="#2E6FA6"/>
-                          <path d="M0 120 C20 112 44 128 66 118" stroke="#fff" stroke-width="3" fill="none"/>
-                          <text x="33" y="150" text-anchor="middle" font-family="Hanken Grotesk, sans-serif" font-weight="800" font-size="14" fill="#fff" letter-spacing="1">LECHE</text>
-                          <text x="33" y="164" text-anchor="middle" font-family="Hanken Grotesk, sans-serif" font-weight="600" font-size="7.5" fill="#D6E7F5">semidesnatada</text>
-                          <ellipse cx="45" cy="33" rx="7" ry="3" fill="#1F5F8B"/>
-                          <rect x="38" y="27" width="14" height="6" fill="#2E6FA6"/>
-                          <ellipse cx="45" cy="27" rx="7" ry="3" fill="#4A8BC0"/>
-                          <path d="M2 46 V258" stroke="#fff" stroke-opacity=".9" stroke-width="2"/>
-                          <path d="M66 42 V262" stroke="#9AA6AC" stroke-opacity=".7"/>
-                        </svg>
-                      </span>
-                      <a class="fr-food fr-yogur" href="academia.html#/recursos/nutriscore" data-food="yogur">
-                        <span class="fr-pop">
-                          <span class="fr-art" aria-hidden="true">
-                            <svg viewBox="0 0 110 106">
-                              <defs>
-                                <linearGradient id="yo-body" x1="0" x2="1"><stop offset="0" stop-color="#D3D9DC"/><stop offset=".35" stop-color="#FFFFFF"/><stop offset=".72" stop-color="#EDF1F3"/><stop offset="1" stop-color="#B4BEC3"/></linearGradient>
-                                <linearGradient id="yo-band" x1="0" x2="1"><stop offset="0" stop-color="#174A6E"/><stop offset=".42" stop-color="#2F7DB3"/><stop offset="1" stop-color="#143F5E"/></linearGradient>
-                                <linearGradient id="yo-lip" x1="0" x2="1"><stop offset="0" stop-color="#1B5279"/><stop offset=".4" stop-color="#3A8BC2"/><stop offset="1" stop-color="#174669"/></linearGradient>
-                                <radialGradient id="yo-lid" cx=".42" cy=".35" r=".8"><stop offset="0" stop-color="#5BA3D6"/><stop offset="1" stop-color="#2A73A8"/></radialGradient>
-                              </defs>
-                              <path d="M6 22 L14 94 C15 100 32 105 55 105 C78 105 95 100 96 94 L104 22 Z" fill="url(#yo-body)"/>
-                              <path d="M8.6 44 L11.6 72 C30 78 80 78 98.4 72 L101.4 44 C82 50 28 50 8.6 44 Z" fill="url(#yo-band)"/>
-                              <text x="55" y="61" text-anchor="middle" font-family="Hanken Grotesk, sans-serif" font-weight="800" font-size="13" fill="#fff" letter-spacing="1">YOGUR</text>
-                              <text x="55" y="70.5" text-anchor="middle" font-family="Hanken Grotesk, sans-serif" font-weight="600" font-size="6.5" fill="#D6E7F5" letter-spacing=".8">NATURAL · 500 g</text>
-                              <path d="M4 16 V22 C4 29 27 34 55 34 C83 34 106 29 106 22 V16 Z" fill="url(#yo-lip)"/>
-                              <ellipse cx="55" cy="16" rx="51" ry="12" fill="url(#yo-lid)"/>
-                              <ellipse cx="55" cy="16" rx="43" ry="9" fill="none" stroke="#fff" stroke-opacity=".35"/>
-                              <path d="M16 11 C30 5 70 4 92 9" stroke="#fff" stroke-opacity=".7" stroke-width="2" fill="none" stroke-linecap="round"/>
-                              <path d="M13 38 L19 94" stroke="#fff" stroke-opacity=".85" stroke-width="3.5" stroke-linecap="round"/>
-                              <path d="M97 40 L92 92" stroke="#000" stroke-opacity=".08" stroke-width="5" stroke-linecap="round"/>
-                            </svg>
-                          </span>
-                          <span class="fr-tag"><b>Nutri-Score</b><i>¿Debería fijarme en él?</i></span>
-                        </span>
-                      </a>
-                      <a class="fr-food fr-carne" href="academia.html#/recursos/decisiones" data-food="carne">
-                        <span class="fr-pop">
-                          <span class="fr-art" aria-hidden="true">
-                            <svg viewBox="0 0 240 100">
-                              <defs>
-                                <linearGradient id="mt-meat" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C8414A"/><stop offset=".5" stop-color="#A22A31"/><stop offset="1" stop-color="#6E141B"/></linearGradient>
-                                <linearGradient id="mt-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3A3A40"/><stop offset="1" stop-color="#161619"/></linearGradient>
-                                <linearGradient id="mt-film" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".38" stop-color="#fff" stop-opacity="0"/><stop offset=".46" stop-color="#fff" stop-opacity=".5"/><stop offset=".54" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-                                <filter id="mt-fib" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".05 .45" numOctaves="3" seed="7"/><feColorMatrix values="0 0 0 0 .22  0 0 0 0 .02  0 0 0 0 .03  0 0 0 .55 0"/><feComposite in2="SourceGraphic" operator="in"/></filter>
-                              </defs>
-                              <path d="M4 62 H236 L230 86 C229 91 226 93 222 93 H18 C14 93 11 91 10 86 Z" fill="url(#mt-wall)"/>
-                              <path d="M26 12 H214 C220 12 224 15 226 20 L238 58 C239 62 237 65 233 65 H7 C3 65 1 62 2 58 L14 20 C16 15 20 12 26 12 Z" fill="#2B2B30"/>
-                              <path d="M32 19 H208 L226 58 H14 Z" fill="#101013"/>
-                              <path d="M24 49 C22 36 44 25 76 24 C104 23 120 29 122 39 C124 50 108 57 80 58 C52 59 26 59 24 49 Z" fill="url(#mt-meat)"/>
-                              <path d="M24 49 C22 36 44 25 76 24 C104 23 120 29 122 39 C124 50 108 57 80 58 C52 59 26 59 24 49 Z" fill="#fff" filter="url(#mt-fib)"/>
-                              <path d="M24 49 C22 36 44 25 76 24 C104 23 120 29 122 39" fill="none" stroke="#F4E3CF" stroke-width="3" stroke-linecap="round"/>
-                              <path d="M112 43 C112 30 138 22 170 22 C200 23 218 31 218 41 C218 52 198 57 168 57 C136 57 112 55 112 43 Z" fill="url(#mt-meat)"/>
-                              <path d="M112 43 C112 30 138 22 170 22 C200 23 218 31 218 41 C218 52 198 57 168 57 C136 57 112 55 112 43 Z" fill="#fff" filter="url(#mt-fib)"/>
-                              <path d="M118 34 C130 25 160 21 182 22" fill="none" stroke="#F4E3CF" stroke-width="3" stroke-linecap="round"/>
-                              <g fill="none" stroke="#F3D6C6" stroke-linecap="round" opacity=".75"><path d="M40 40 c8-3 16-1 24-5" stroke-width="1.3"/><path d="M62 47 c10-3 20 0 30-4" stroke-width="1.1"/><path d="M140 36 c8 1 14-1 20-4" stroke-width="1.2"/><path d="M150 46 c10-2 18 1 28-3" stroke-width="1.1"/><path d="M186 38 c6 0 10-2 14-5" stroke-width="1"/></g>
-                              <path d="M2 58 L14 20 C16 15 20 12 26 12 H214 C220 12 224 15 226 20 L238 58 C239 62 237 65 233 65 H7 C3 65 1 62 2 58 Z" fill="url(#mt-film)"/>
-                              <path d="M18 18 H220" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/>
-                              <g transform="rotate(-4 176 50)"><rect x="150" y="38" width="54" height="24" rx="2" fill="#FBFAF6"/><text x="155" y="48" font-family="Hanken Grotesk, sans-serif" font-weight="800" font-size="7" fill="#1B2528">TERNERA</text><text x="155" y="55" font-family="Hanken Grotesk, sans-serif" font-size="5" fill="#5A6366">Filetes · 2 uds.</text><g fill="#1B2528"><rect x="185" y="44" width=".8" height="12"/><rect x="187" y="44" width="1.6" height="12"/><rect x="190" y="44" width=".8" height="12"/><rect x="192" y="44" width="1.4" height="12"/><rect x="195" y="44" width="2" height="12"/><rect x="198" y="44" width=".8" height="12"/><rect x="200" y="44" width="1.2" height="12"/></g></g>
-                            </svg>
-                          </span>
-                          <span class="fr-tag"><b>Decisiones</b><i>¿Hasta qué punto me afecta?</i></span>
-                        </span>
-                      </a>
-                    </div>
-
-                    <div class="fr-shelf fr-s3" aria-hidden="true">
-                      <span class="fr-crisper" id="fr-crisper">
-                        <span class="fr-crisper-photo"></span>
-                        <span class="fr-crisper-draw">
-                          <span class="fr-deco fr-lechuga"><svg viewBox="0 0 100 80"><defs><radialGradient id="le-a" cx=".45" cy=".3" r=".9"><stop offset="0" stop-color="#B9DB7A"/><stop offset="1" stop-color="#4E8F2F"/></radialGradient></defs><ellipse cx="50" cy="74" rx="38" ry="4" fill="#000" opacity=".25"/><path d="M12 52C8 28 28 8 50 8s42 20 38 44c-4 18-20 24-38 24S16 70 12 52z" fill="url(#le-a)"/><path d="M50 74V24M50 60C38 54 30 44 26 30M50 56c10-6 18-16 22-30M50 66c-14-4-24-12-30-24M50 66c14-4 24-12 30-24" stroke="#E8F4C8" stroke-opacity=".7" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M20 26c10-12 34-16 52-6" stroke="#fff" stroke-opacity=".3" stroke-width="3" fill="none" stroke-linecap="round"/></svg></span>
-                          <span class="fr-deco fr-tomates"><svg viewBox="0 0 90 60"><defs><radialGradient id="to-a" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#F4695A"/><stop offset=".6" stop-color="#D2362B"/><stop offset="1" stop-color="#8F1A14"/></radialGradient></defs><ellipse cx="45" cy="56" rx="38" ry="3.5" fill="#000" opacity=".25"/><circle cx="26" cy="36" r="19" fill="url(#to-a)"/><circle cx="62" cy="38" r="17" fill="url(#to-a)"/><path d="M26 18l-5 4 5-1 3 4 1-5 5 1-4-3z" fill="#3E7B2C"/><path d="M62 22l-4 3 4-1 2 4 1-4 4 1-3-3z" fill="#3E7B2C"/><ellipse cx="19" cy="29" rx="5" ry="3" fill="#fff" opacity=".45" transform="rotate(-30 19 29)"/><ellipse cx="56" cy="32" rx="4" ry="2.6" fill="#fff" opacity=".4" transform="rotate(-30 56 32)"/></svg></span>
-                          <span class="fr-deco fr-limones"><svg viewBox="0 0 70 50"><defs><radialGradient id="li-a" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#FFF08A"/><stop offset=".7" stop-color="#F2CB2E"/><stop offset="1" stop-color="#C9961B"/></radialGradient></defs><ellipse cx="35" cy="46" rx="28" ry="3" fill="#000" opacity=".25"/><ellipse cx="25" cy="30" rx="19" ry="14" fill="url(#li-a)"/><ellipse cx="46" cy="32" rx="16" ry="12" fill="url(#li-a)"/><ellipse cx="17" cy="25" rx="5" ry="2.6" fill="#fff" opacity=".5" transform="rotate(-25 17 25)"/></svg></span>
-                        </span>
-                        <span class="fr-crisper-front"></span>
-                      </span>
-                    </div>
-                  </div>
-                  <span class="fr-dark" aria-hidden="true"></span>
-                </div>
-
-                <!-- Puerta izquierda: calendario -->
-                <div class="fr-door fr-door-l" id="fr-door-l">
-                  <div class="fr-face fr-front">
-                    <a class="fr-cal" href="academia.html#/planificacion">
-                      <span class="fr-clip" aria-hidden="true"></span>
-                      <span class="fr-coil" aria-hidden="true"></span>
-                      <span class="fr-cal-sheet">
-                        <span class="fr-cal-title">Planificación nutricional</span>
-                        <span class="fr-cal-grid" id="fr-cal-grid" aria-hidden="true"></span>
-                        <span class="fr-cal-foot">Abrir mi plan</span>
-                      </span>
-                      <span class="fr-cal-under" aria-hidden="true"></span>
-                    </a>
-                  </div>
-                  <div class="fr-face fr-back" aria-hidden="true"><i class="fr-bin b1"></i><i class="fr-bin b2"></i><i class="fr-bin b3"></i></div>
-                </div>
-
-                <!-- Puerta derecha: imán -->
-                <div class="fr-door fr-door-r" id="fr-door-r">
-                  <div class="fr-face fr-front">
-                    <button class="fr-magnet" id="fr-magnet" type="button" aria-expanded="false" aria-controls="fr-inside">
-                      <span class="fr-mg-face">
-                        <span class="fr-mg-txt">Cuidarte empieza aquí</span>
-                      </span>
-                      <span class="sr">Abrir o cerrar la nevera</span>
-                    </button>
-                  </div>
-                  <div class="fr-face fr-back" aria-hidden="true"><i class="fr-bin b1"></i><i class="fr-bin b2"></i><i class="fr-bin b3"></i></div>
-                </div>
-
-                <!-- Parte baja: cajón congelador (queda cerrado) -->
-                <div class="fr-lower" aria-hidden="true"></div>
-              </div>
-              <span class="fr-floor" aria-hidden="true"></span>
-            </div>
-
-            <div class="fr-actions">
-              <button class="nv-btn nv-btn-small fr-close" id="fr-close" type="button" hidden>Cerrar la nevera</button>
+      <div class="side-foot">
+        <div class="admin-only" hidden>
+          <button class="btn-quiet" id="btn-edit" type="button" aria-pressed="false" aria-label="Editar contenido" title="Editar contenido">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/></svg>
+            <span>Editar contenido</span>
+          </button>
+          <div class="edit-tools" id="edit-tools" hidden>
+            <button class="btn-quiet small more-toggle" id="btn-more" type="button" aria-expanded="false" aria-controls="more-menu">
+              <span>Más</span>
+              <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+            </button>
+            <div class="more-menu" id="more-menu" hidden>
+              <button class="btn-quiet small" id="btn-invite" type="button">Copiar enlace de registro</button>
+              <button class="btn-quiet small" id="btn-demo-reset" type="button" hidden>Restaurar ejemplo</button>
             </div>
           </div>
         </div>
-      </aside>
-
-      <!-- Declaración -->
-      <section class="nv-sec nv-statement" aria-labelledby="h-enfoque">
-        <h2 class="sr" id="h-enfoque">Cómo trabajo</h2>
-        <p class="nv-big">No trabajo con dietas milagro ni con listas de alimentos prohibidos. Te ayudo a entender lo que comes para que sepas decidir también cuando yo no esté.</p>
-        <p class="nv-big-sub">Cuando un dato tiene detrás buena evidencia, te enseño de dónde sale. Cuando no la tiene, también te lo digo.</p>
-      </section>
-
-      <!-- Planificación -->
-      <section class="nv-sec nv-plan" id="planificacion" aria-labelledby="h-plan">
-        <div class="nv-plan-text">
-          <h2 id="h-plan">Tu planificación, una semana cada vez</h2>
-          <p class="nv-sub">Preparo cada semana para ti y la publico en tu cuenta. Dentro tienes lo que vas a comer y los documentos que te ayudan a entenderlo.</p>
-          <p class="nv-sub">Marca cada documento cuando lo termines. Así ves por dónde vas, y yo también.</p>
-          <a class="nv-link" href="academia.html#/planificacion"><span>Ir a mi planificación</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg></a>
+        <button class="btn-quiet" id="btn-theme" type="button" aria-label="Cambiar a modo oscuro" title="Cambiar a modo oscuro">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>
+          <span>Modo oscuro</span>
+        </button>
+        <div class="account">
+          <p class="account-name" id="account-name"></p>
+          <button class="btn-quiet small" id="btn-logout" type="button">Cerrar sesión</button>
+          <button class="btn-quiet small danger" id="btn-delete-account" type="button" hidden>Eliminar mi cuenta</button>
         </div>
-        <div class="nv-week" role="img" aria-labelledby="nv-week-t nv-week-ex">
-          <div class="nv-week-head">
-            <span class="nv-week-t" id="nv-week-t">Semana del lunes 12</span>
-            <span class="nv-ex" id="nv-week-ex">Ejemplo</span>
-          </div>
-          <ul class="nv-week-list">
-            <li class="is-done"><span class="nv-check" aria-hidden="true"></span><span class="nv-doc">Menú de lunes a domingo</span><span class="nv-kind">PDF</span></li>
-            <li class="is-done"><span class="nv-check" aria-hidden="true"></span><span class="nv-doc">Desayunos para días con prisa</span><span class="nv-kind">Guía</span></li>
-            <li><span class="nv-check" aria-hidden="true"></span><span class="nv-doc">Cómo leer una etiqueta</span><span class="nv-kind">Recurso</span></li>
-            <li><span class="nv-check" aria-hidden="true"></span><span class="nv-doc">Notas de nuestra última consulta</span><span class="nv-kind">Nota</span></li>
-          </ul>
-          <div class="nv-week-foot">
-            <span class="nv-bar" aria-hidden="true"><i></i></span>
-            <span class="nv-week-count">2 de 4 completados</span>
-          </div>
-        </div>
-      </section>
+      </div>
+    </aside>
 
-      <!-- Sobre mí -->
-      <section class="nv-sec nv-about" id="sobre-mi" aria-labelledby="h-sobre">
-        <img class="nv-portrait" src="assets/mateo-retrato.jpg" alt="Retrato de Mateo, nutricionista y dietista" width="320" height="320" loading="lazy">
-        <div class="nv-about-text">
-          <h2 id="h-sobre">Hola, soy Mateo</h2>
-          <p>Soy nutricionista y dietista. Muchas personas llegan cansadas de dietas que no se sostienen y de consejos que se contradicen.</p>
-          <p>Por eso explico el porqué de cada recomendación. Si algo no tiene respaldo, te lo digo. Y si no lo sé, también.</p>
-        </div>
-      </section>
-
-      <!-- Preguntas -->
-      <section class="nv-sec nv-faq" id="preguntas" aria-labelledby="h-faq">
-        <h2 id="h-faq">Lo que suelen preguntarme antes de empezar</h2>
-        <div class="nv-faq-list">
-          <details>
-            <summary><span class="nv-q">¿Cómo consigo una cuenta?</span><span class="nv-plus" aria-hidden="true"></span></summary>
-            <p>Pulsa «Crear mi cuenta» y escribe tu correo y una contraseña. Lo que ves dentro es solo tuyo.</p>
-          </details>
-          <details>
-            <summary><span class="nv-q">¿Cuándo recibo mi planificación?</span><span class="nv-plus" aria-hidden="true"></span></summary>
-            <p>La preparo semana a semana y la publico en tu cuenta cuando está lista. La ves al entrar, desde el móvil o desde el ordenador.</p>
-          </details>
-          <details>
-            <summary><span class="nv-q">¿Las guías de la nevera son solo para mí?</span><span class="nv-plus" aria-hidden="true"></span></summary>
-            <p>No. Las guías son iguales para todas las personas que acompaño. Lo que es solo tuyo va en tu planificación.</p>
-          </details>
-          <details>
-            <summary><span class="nv-q">¿De dónde salen los datos que explicas?</span><span class="nv-plus" aria-hidden="true"></span></summary>
-            <p>De estudios y de organismos de salud que se pueden consultar. Si algo no tiene respaldo suficiente, te lo digo.</p>
-          </details>
-        </div>
-      </section>
-
-      <!-- Cierre -->
-      <section class="nv-sec nv-close" aria-labelledby="h-cierre">
-        <h2 id="h-cierre">No tienes que resolverlo todo esta semana</h2>
-        <p class="nv-sub">Empieza por una guía o por tu primera planificación. Lo demás lo vamos viendo juntos.</p>
-        <a class="nv-btn nv-btn-main" href="academia.html?registro">Crear mi cuenta</a>
-      </section>
-
-      <footer class="nv-foot">
-        <p class="nv-foot-brand">informate.nutrición</p>
-        <a href="legal.html">Aviso legal y privacidad</a>      </footer>
+    <main class="main">
+      <header class="topbar" id="topbar">
+        <button class="icon-btn" id="btn-back" type="button" aria-label="Volver" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        </button>
+        <span class="edit-pill" id="edit-pill" hidden>Modo edición</span>
+        <span class="save-state" id="save-state" role="status" aria-live="polite"></span>
+        <span class="spacer"></span>
+      </header>
+      <div id="view" tabindex="-1"></div>
     </main>
   </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
-  <script src="nevera.js" defer></script>
-  <!-- Editar textos (solo la administradora; ver GUIA.md) -->
-  <script src="config.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
-  <script src="data.js" defer></script>
-  <script src="editor-textos.js" defer></script>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="movimiento.js"></script>
+  <script src="data.js"></script>
+  <script src="etiquetado.js"></script>
+  <script src="nutriscore.js"></script>
+  <script src="decisiones.js"></script>
+  <script src="ultraprocesados.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>

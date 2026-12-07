@@ -159,8 +159,7 @@
   const area = () => (inPatients() ? { title: patientName(patientById(route.patientId)), tag: "Paciente", intro: (patientById(route.patientId) || {}).email || "" } : AREAS[route.area]);
   const intro = a => (S.settings["intro:" + a] ?? AREAS[a].intro);
   const copyRegLink = async () => {
-    /* el enlace para pacientes lleva a la portada (index.html), desde donde crean su cuenta */
-    const link = location.origin + location.pathname.replace(/(academia|index)\.html$/, "");
+    const link = location.origin + location.pathname.replace(/index\.html$/, "") + "?registro";
     let ok = true; try { await navigator.clipboard.writeText(link); } catch { ok = false; }
     toast(ok ? "Enlace de registro copiado. Envíaselo a quien quieras." : "Enlace de registro: " + link, ok ? 4000 : 12000);
   };
@@ -440,12 +439,11 @@
     if (route.itemId && (!f || (inPatients() && f.sec.patient_id !== route.patientId))) { location.hash = base(); return; }
     const patientList = inPatients() && !route.patientId;
     $("#view").innerHTML = patientList ? renderPatients() : f ? renderDoc(f) : renderList();
-    applyTexts();
     $$(".nav-item").forEach(n => n.dataset.nav === route.area ? n.setAttribute("aria-current", "page") : n.removeAttribute("aria-current"));
     $("#btn-back").hidden = !(route.itemId || (inPatients() && route.patientId));
-    $("#edit-pill").hidden = !(editing || txtMode); $("#edit-pill").textContent = txtMode ? "Editar textos" : "Modo edición";
+    $("#edit-pill").hidden = !editing;
     /* sin «Volver» ni «Modo edición», la barra superior se recoge (styles.css: .topbar.is-empty) */
-    $("#topbar").classList.toggle("is-empty", $("#btn-back").hidden && !editing && !txtMode);
+    $("#topbar").classList.toggle("is-empty", $("#btn-back").hidden && !editing);
     document.title = (patientList ? "Pacientes" : (f ? PL(f.item.title) + " · " : "") + area().title) + " · Infórmate Academia";
     moveInk();
     if (f && !editing) { mountPlates(); mountLabels(); mountNutris(); mountDecides(); mountUltras(); }
@@ -760,7 +758,7 @@
   /* ---------- barra de formato: color, tamaño, letra y negrita para la parte seleccionada de un texto ----------
      Inserta marcas en el propio texto ([c=#hex]…[/c], [t=150]…[/t], [f=serif]…[/f], [b]…[/b]); se guardan como el resto del texto
      y data.js (academiaRich) las convierte al mostrarlas. Sin selección, se aplica al campo entero (p. ej. todo el título). */
-  const RICH_F = new Set(["blk-text", "label-field", "nutri-field", "decide-field", "ultra-field", "item-title", "txt-field"]);
+  const RICH_F = new Set(["blk-text", "label-field", "nutri-field", "decide-field", "ultra-field", "item-title"]);
   const richField = el => el && el.matches && el.matches("input.ed-input, textarea.ed-text") && el.type !== "number" && RICH_F.has(el.dataset.f)
     && !(el.dataset.f === "blk-text" && (curItem() || {}).item && ((curItem().item.blocks[+el.dataset.bi] || {}).t === "file"));
   const rtBar = document.createElement("div");
@@ -770,12 +768,6 @@
     <label class="rt-col" title="Color de la selección"><span aria-hidden="true">A</span><i class="rt-sw"></i><input type="color" value="#8E1B4C" data-rt-color aria-label="Color de la selección"></label>
     <select data-rt-size aria-label="Tamaño de la selección"><option value="">Tamaño</option><option value="75">Pequeño</option><option value="125">Grande</option><option value="150">Más grande</option><option value="200">Enorme</option></select>
     <select data-rt-font aria-label="Letra de la selección"><option value="">Letra</option><option value="normal">Normal</option><option value="serif">Serif</option><option value="redonda">Redondeada</option></select>
-    <span class="rt-al" role="group" aria-label="Alineación de la línea">
-      <button type="button" data-rt-al="l" aria-label="Alinear a la izquierda" title="Alinear a la izquierda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg></button>
-      <button type="button" data-rt-al="c" aria-label="Centrar" title="Centrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg></button>
-      <button type="button" data-rt-al="r" aria-label="Alinear a la derecha" title="Alinear a la derecha"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg></button>
-      <button type="button" data-rt-al="j" aria-label="Justificar" title="Justificar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg></button>
-    </span>
     <button type="button" data-rt="x" title="Quitar formato">Quitar formato</button>
     <span class="rt-hint">Selecciona una parte del texto; sin selección se aplica a todo</span>`;
   document.body.appendChild(rtBar);
@@ -798,28 +790,14 @@
     el.focus(); el.setSelectionRange(a, a + out.length); rtKeep(); rtPlace();
     toast(open ? "Formato aplicado" : "Formato quitado");
   }
-  /* alineación: afecta a las líneas completas de la selección (o a todo el campo si no hay selección) */
-  function rtAlign(k) {
-    const el = rtEl; if (!el || !el.isConnected) return;
-    const v = el.value; let [a, z] = rtSel, s = 0, e = v.length;
-    if (a !== z) { s = v.lastIndexOf("\n", a - 1) + 1; e = v.indexOf("\n", z); if (e < 0) e = v.length; }
-    const AL = /\[a=[lcrj]\]|\[\/a\]/g;
-    const out = v.slice(s, e).split("\n").map(l => (l.trim() ? (k === "l" ? l.replace(AL, "") : `[a=${k}]${l.replace(AL, "")}[/a]`) : l)).join("\n");
-    el.value = v.slice(0, s) + out + v.slice(e);
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-    el.focus(); el.setSelectionRange(s, s + out.length); rtKeep(); rtPlace();
-    toast({ l: "Alineado a la izquierda", c: "Centrado", r: "Alineado a la derecha", j: "Texto justificado" }[k]);
-  }
-  /* la barra sirve tanto en el contenido (#view) como en el cuadro de «Editar textos» */
-  document.addEventListener("focusin", e => { if (!richField(e.target) || !e.target.closest("#view, #txt-pop")) return; rtEl = e.target; rtKeep(); rtBar.hidden = false; rtPlace(); });
-  ["select", "keyup", "mouseup"].forEach(ev => document.addEventListener(ev, e => { if (e.target === rtEl) rtKeep(); }));
+  $("#view").addEventListener("focusin", e => { if (!richField(e.target)) return; rtEl = e.target; rtKeep(); rtBar.hidden = false; rtPlace(); });
+  ["select", "keyup", "mouseup"].forEach(ev => $("#view").addEventListener(ev, e => { if (e.target === rtEl) rtKeep(); }));
   document.addEventListener("focusout", () => setTimeout(() => {
     const a = document.activeElement; if (!rtBar.contains(a) && a !== rtEl) rtBar.hidden = true;
   }, 120));
   addEventListener("scroll", rtPlace, { passive: true, capture: true }); addEventListener("resize", rtPlace);
   rtBar.addEventListener("mousedown", e => { if (e.target.closest("button")) e.preventDefault(); });
   rtBar.addEventListener("click", e => {
-    const al = e.target.closest("[data-rt-al]"); if (al) { rtAlign(al.dataset.rtAl); return; }
     const b = e.target.closest("[data-rt]"); if (!b) return;
     if (b.dataset.rt === "b") rtApply("[b]", "[/b]"); else rtApply(null);
   });
@@ -830,83 +808,6 @@
     if (t.matches("[data-rt-size]") && t.value) { rtApply(`[t=${t.value}]`, "[/t]"); t.value = ""; }
     if (t.matches("[data-rt-font]") && t.value) { rtApply(`[f=${t.value}]`, "[/f]"); t.value = ""; }
   });
-
-  /* ---------- editar los textos fijos de la web ----------
-     Cualquier texto de la interfaz (menú, títulos, rótulos, etiquetas de las visualizaciones…) se puede cambiar con «Editar textos».
-     El cambio se guarda en acad_settings con la clave «txt:<texto original>» y vale para todas las veces que aparece ese mismo texto.
-     Admite el mismo formato que el resto (color de palabras, negrita, tamaño, letra y alineación/justificado). */
-  let txtMode = false, txtEl = null;
-  const normT = s => String(s ?? "").replace(/\s+/g, " ").trim();
-  const TXT_SKIP = "input, textarea, select, script, style, svg, .rt-bar, .txt-pop, .toast, [aria-live], .account, .side-foot, .pat, .ed-item, .ed-bar, .ed-row, .ed-add, .mini, .edit-pill, .skip";
-  const txtCand = el => {
-    if (el.closest(TXT_SKIP)) return false;
-    const kids = [...el.children];
-    if (kids.length && !kids.every(k => k.classList.contains("w"))) return false;   /* solo hojas, o títulos partidos en palabras */
-    const t = normT(el.textContent);
-    return t.length > 1 && /\p{L}{2}/u.test(t);
-  };
-  /* lo que hay dentro de un texto ya cambiado (sus colores, negritas…) no es un texto aparte */
-  const txtInOv = el => { for (let p = el.parentElement; p; p = p.parentElement) if (p._v) return true; return false; };
-  /* las diapositivas y visualizaciones cambian sin pasar por render(): se vuelve a aplicar cuando cambia el contenido */
-  let txtRaf = 0;
-  new MutationObserver(() => { if (!txtRaf) txtRaf = requestAnimationFrame(() => { txtRaf = 0; applyTexts(); }); })
-    .observe($("#view"), { childList: true, subtree: true });
-  function applyTexts() {
-    [$("#side"), $("#topbar"), $("#view")].forEach(root => root && root.querySelectorAll("*").forEach(el => {
-      if (el._txt === undefined) { el._txt = !txtInOv(el) && txtCand(el); if (el._txt) el._wd = !!el.querySelector(".w"); }
-      if (!el._txt) return;
-      const cur = normT(el.textContent);
-      if (el._o === undefined || (cur !== el._o && cur !== el._s)) el._o = cur;     /* texto original (si otro código lo cambia, se toma el nuevo) */
-      const ov = S.settings["txt:" + el._o] || "";
-      if (ov) { if (el._v !== ov) { el.innerHTML = window.academiaRich.html(ov); el._v = ov; el._s = normT(el.textContent); } }
-      else if (el._v) { if (el._wd) el.innerHTML = words(el._o); else el.textContent = el._o; el._v = null; el._s = el._o; }
-      if (txtMode) el.setAttribute("data-txt", ""); else el.removeAttribute("data-txt");
-    }));
-  }
-  const txtPop = document.createElement("div");
-  txtPop.id = "txt-pop"; txtPop.className = "txt-pop"; txtPop.hidden = true;
-  txtPop.setAttribute("role", "dialog"); txtPop.setAttribute("aria-label", "Editar un texto de la web");
-  txtPop.innerHTML = `<p class="txt-pop-h">Texto de la web <span>Cambia este texto en todos los sitios donde aparece.</span></p>
-    <textarea class="ed-text" data-f="txt-field" rows="3" aria-label="Texto"></textarea>
-    <div class="txt-pop-b"><button type="button" class="mini" data-txt-act="reset">Volver al original</button><button type="button" class="mini on" data-txt-act="done">Listo</button></div>`;
-  document.body.appendChild(txtPop);
-  function txtOpen(el) {
-    txtEl = el; const ta = $("textarea", txtPop);
-    ta.value = S.settings["txt:" + el._o] || el._o;
-    const r = el.getBoundingClientRect(), w = Math.min(400, innerWidth - 16);
-    txtPop.style.width = w + "px"; txtPop.hidden = false;
-    txtPop.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";
-    const h = txtPop.offsetHeight, below = r.bottom + 8 + h <= innerHeight - 8;
-    txtPop.style.top = Math.max(8, below ? r.bottom + 8 : r.top - h - 8) + "px";
-    ta.focus();
-  }
-  function txtSave(v) {
-    if (!txtEl) return; const o = txtEl._o, val = normT(v) === o ? "" : v;
-    S.settings["txt:" + o] = val; touch("acad_settings", { key: "txt:" + o, value: val }); applyTexts();
-  }
-  txtPop.addEventListener("input", e => { if (e.target.matches("textarea")) txtSave(e.target.value); });
-  txtPop.addEventListener("click", e => {
-    const b = e.target.closest("[data-txt-act]"); if (!b) return;
-    if (b.dataset.txtAct === "reset") { txtSave(""); $("textarea", txtPop).value = txtEl ? txtEl._o : ""; }
-    else { txtPop.hidden = true; txtEl = null; flush(); }
-  });
-  function txtSet(v) {
-    txtMode = v; document.body.classList.toggle("txt-mode", v);
-    const b = $("#btn-texts"); b.setAttribute("aria-pressed", v); $("span", b).textContent = v ? "Terminar textos" : "Editar textos";
-    if (v && editing) { editing = false; const be = $("#btn-edit"); be.setAttribute("aria-pressed", "false"); $("span", be).textContent = "Editar contenido"; $("#edit-tools").hidden = true; }
-    if (!v) { txtPop.hidden = true; txtEl = null; flush(); }
-    render(false); toast(v ? "Pulsa cualquier texto para cambiarlo" : "Textos guardados");
-  }
-  $("#btn-texts").addEventListener("click", () => txtSet(!txtMode));
-  /* con «Editar textos» activo, pulsar un texto lo abre para editarlo y ninguna otra acción de la página se dispara */
-  document.addEventListener("click", e => {
-    if (!txtMode) return;
-    const t = e.target; if (t.closest("#txt-pop, .rt-bar, #btn-texts, #btn-edit, #btn-theme, #btn-logout, .toast")) return;
-    e.preventDefault(); e.stopPropagation();
-    const c = t.closest("[data-txt]") || t.querySelector("[data-txt]");
-    if (c) txtOpen(c); else { txtPop.hidden = true; txtEl = null; }
-  }, true);
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !txtPop.hidden) { txtPop.hidden = true; txtEl = null; flush(); } });
 
   /* ---------- barra superior y lateral ---------- */
   $("#btn-back").addEventListener("click", () => { location.hash = route.itemId ? base() : "#/pacientes"; });
@@ -924,7 +825,6 @@
   document.addEventListener("keydown", e => { if (e.key === "Escape" && !moreMenu.hidden) { setMore(false); moreBtn.focus(); } });
   document.addEventListener("click", e => { if (!moreMenu.hidden && !e.target.closest("#edit-tools")) setMore(false); });
   $("#btn-edit").addEventListener("click", async e => {
-    if (txtMode) txtSet(false);
     editing = !editing;
     e.currentTarget.setAttribute("aria-pressed", editing); e.currentTarget.querySelector("span").textContent = editing ? "Terminar edición" : "Editar contenido";
     $("#edit-tools").hidden = !editing; setMore(false);
@@ -972,14 +872,6 @@
     const [, a, x, y] = (location.hash || "").match(/^#\/(planificacion|recursos|pacientes)(?:\/([\w-]+))?(?:\/([\w-]+))?/) || [];
     route = a === "pacientes" ? { area: a, patientId: x || null, itemId: y || null } : { area: a || "planificacion", patientId: null, itemId: x || null };
     if (!a) history.replaceState(null, "", "#/planificacion");
-    /* enlaces fijos a cada recurso (los usa la portada: inicio-nevera.html), p. ej. #/recursos/ultraprocesados */
-    const ALIAS = { ultraprocesados: "ultra", nutriscore: "nutri", decisiones: "decide", etiquetado: "label" };
-    if (route.area === "recursos" && ALIAS[route.itemId]) {
-      const t = ALIAS[route.itemId], it = areaItems("recursos").find(i => (i.blocks || []).some(b => b.t === t));
-      route.itemId = it ? it.id : null;
-      history.replaceState(null, "", "#/recursos" + (it ? "/" + it.id : ""));
-      if (!it) toast("Este recurso aún no está publicado");
-    }
     S.viewPatient = inPatients() ? route.patientId : null;
     render(true); window.scrollTo(0, 0); $("#view").focus({ preventScroll: true });
   }

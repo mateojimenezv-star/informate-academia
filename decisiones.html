@@ -20,7 +20,7 @@
 <body>
   <!-- Vista suelta con los textos por defecto. Los textos que editas en la Academia se ven dentro de la Academia. -->
   <main class="solo">
-    <p class="solo-top"><a href="academia.html#/recursos">Volver a la Academia</a></p>
+    <p class="solo-top"><a href="index.html#/recursos">Volver a la Academia</a></p>
     <h1 class="blk-h" style="font-size:28px;margin:0 0 8px">¿Cuánto pesan nuestras decisiones?</h1>
     <p class="blk-p">Algunas decisiones parecen pequeñas, pero se repiten cada día. Veamos hasta qué punto importan.</p>
     <div id="guia"></div>
@@ -35,9 +35,5 @@
     box.innerHTML = academiaDecide.html(academiaSeed.decideSlides());
     academiaDecide.mount(box.firstElementChild);
   </script>
-  <!-- Editar textos (solo la administradora) -->
-  <script src="config.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-  <script src="editor-textos.js"></script>
 </body>
 </html>
