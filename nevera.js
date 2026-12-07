@@ -13,6 +13,7 @@
   /* ---------- abrir y cerrar ---------- */
   const doorL = $("#fr-door-l"), doorR = $("#fr-door-r");
   const g = window.gsap;
+  const openAngle = () => parseFloat(getComputedStyle(fr).getPropertyValue("--fr-open")) || 120;
   let tl = null;
   if (g) {
     fr.classList.add("is-gsap");
@@ -21,8 +22,9 @@
       onReverseComplete: () => g.set(inside, { visibility: "hidden" }) });
     tl.set(inside, { visibility: "visible" }, 0)
       // la puerta del imán se despega primero; la otra la sigue un instante después
-      .to(doorR, { rotationY: 96, duration: 1.1, ease: "power3.inOut" }, 0)
-      .to(doorL, { rotationY: -96, duration: 1.1, ease: "power3.inOut" }, 0.08)
+      // el ángulo sale de --fr-open (nevera.css): más abierto en ordenador que en el móvil
+      .to(doorR, { rotationY: () => openAngle(), duration: 1.1, ease: "power3.inOut" }, 0)
+      .to(doorL, { rotationY: () => -openAngle(), duration: 1.1, ease: "power3.inOut" }, 0.08)
       // la luz se enciende con un pequeño parpadeo, como un LED de verdad
       .to(q(".fr-led"), { keyframes: { opacity: [0, 1, .45, 1] }, duration: .28, ease: "none" }, 0.2)
       .to(q(".fr-dark"), { opacity: 0, duration: .5, ease: "power2.out" }, 0.2)
@@ -41,6 +43,7 @@
     if (v) inside.removeAttribute("inert"); else inside.setAttribute("inert", "");
     closeBtn.hidden = !v;
     hintClosed.hidden = v; hintOpen.hidden = !v;
+    const hf = $(".fr-hint-food"); if (hf && !v) hf.hidden = true;
     magnet.classList.remove("is-nudging");
     if (tl) {
       if (calm) tl.progress(v ? 1 : 0).pause();
@@ -60,6 +63,26 @@
     if (open) { $(".fr-food", inside)?.focus({ preventScroll: true }); return; }
     setTimeout(() => setOpen(true), stacked && !calm ? 480 : 0);
   }));
+
+  /* al pasar de ordenador a móvil (o girar la pantalla) cambia el ángulo de las puertas: se recalcula */
+  let rz = 0;
+  addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (!tl) return; const p = tl.progress(); tl.invalidate(); tl.progress(p); }, 150); });
+
+  /* el nombre de la guía va en la etiqueta de la balda; la pregunta completa, en la línea de arriba de la nevera
+     (así ningún texto se sale de su etiqueta ni queda tapado por una puerta) */
+  const hintFood = $(".fr-hint-food");
+  const showFood = a => {
+    if (!hintFood) return;
+    const b = $(".fr-tag b", a), i = $(".fr-tag i", a);
+    if (a && b) { hintFood.textContent = b.textContent + (i ? " · " + i.textContent : ""); hintFood.hidden = false; hintOpen.hidden = true; }
+    else { hintFood.hidden = true; hintOpen.hidden = !open; }
+  };
+  $$(".fr-food", inside).forEach(a => {
+    a.addEventListener("pointerenter", () => showFood(a));
+    a.addEventListener("pointerleave", () => showFood(null));
+    a.addEventListener("focus", () => showFood(a));
+    a.addEventListener("blur", () => showFood(null));
+  });
 
   /* movimiento reducido: se puede cambiar con la página abierta */
   if (g) {

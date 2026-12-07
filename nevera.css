@@ -156,14 +156,17 @@ html:has(.nv) { scroll-padding-top: calc(var(--nv-head, 80px) + 12px); }
 /* =====================================================================
    NEVERA
    ===================================================================== */
-.fr { height: 100%; }
+/* --fr-open: ángulo de las puertas abiertas (grados). Pasado de 90° se ve la cara interior de la puerta, como en una foto
+   de catálogo; a 124° cada puerta ocupa a lo ancho algo más de la mitad de su tamaño real, en proporción con la nevera.
+   --fr-room: cuánto más ancho que la nevera tiene que ser el hueco para que quepan las dos puertas abiertas. */
+.fr { height: 100%; --fr-open: 124; --fr-room: 1.7; }
 .fr-stage { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; gap: 8px; height: 100%; padding: 18px 16px 14px; border-radius: 28px; overflow: hidden;
   background: radial-gradient(110% 70% at 50% 28%, var(--nv-wall-hi), var(--nv-wall) 72%); box-shadow: var(--rim); }
 .fr-hint { position: relative; z-index: 2; margin: 0; min-height: 22px; font-size: var(--fs-14); font-weight: 600; color: var(--ink-soft); text-align: center; }
 .fr-hint[hidden] { display: none; }
 .fr-scene { position: relative; flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 22px; }
 .fr-floor { position: absolute; z-index: -1; left: -40px; right: -40px; top: calc(100% - 34px); height: 400px; background: linear-gradient(180deg, color-mix(in srgb, var(--nv-floor) 70%, var(--nv-wall)), var(--nv-floor) 30%); border-top: 1px solid rgb(255 255 255 / .18); }
-.fr-body { --w: min(100%, calc((100dvh - var(--nv-head) - 168px) * 318 / 614), 500px); position: relative; z-index: 1; width: var(--w); aspect-ratio: var(--fr-ratio); perspective: 1300px; perspective-origin: 50% 30%; }
+.fr-body { --w: min(calc(100% / var(--fr-room)), calc((100dvh - var(--nv-head) - 168px) * 318 / 614), 500px); position: relative; z-index: 1; width: var(--w); aspect-ratio: var(--fr-ratio); perspective: 1300px; perspective-origin: 50% 30%; }
 /* sombra de contacto en el suelo */
 .fr-body::after { content: ""; position: absolute; z-index: -1; left: -4%; right: -4%; bottom: -3.2%; height: 6%; border-radius: 50%; background: radial-gradient(closest-side, rgb(var(--fr-cast) / .5), rgb(var(--fr-cast) / .18) 60%, transparent); pointer-events: none; }
 .fr-spill { position: absolute; z-index: 0; left: 50%; top: 4%; width: 150%; height: 70%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(closest-side, var(--fr-spill), transparent 72%); opacity: 0; pointer-events: none; }
@@ -228,13 +231,14 @@ html:has(.nv) { scroll-padding-top: calc(var(--nv-head, 80px) + 12px); }
 }
 .fr-food:focus-visible { outline: 3px solid var(--accent); outline-offset: 5px; border-radius: 8px; }
 
-/* etiqueta de balda, como las de una tienda: va en el canto del cristal, debajo de cada alimento, siempre dentro de la nevera
-   (nunca la tapa una puerta ni se corta). Al pasar el cursor o con el foco muestra también la pregunta de la guía. */
-.fr-tag { position: absolute; left: 50%; top: calc(100% + .4cqi); z-index: 5; display: grid; gap: 2px; width: max-content; max-width: 34cqi; padding: 3px 7px 4px; border-left: 3px solid #8E1B4C; border-radius: 2px 4px 4px 2px; background: #FFFDF8; color: #1B2528; font-size: var(--fs-12); line-height: 1.2; text-align: left; text-wrap: balance; transform: translateX(-50%); box-shadow: 0 1px 2px rgb(0 0 0 / .22), 0 3px 8px -4px rgb(0 0 0 / .3); pointer-events: none; }
-.fr-tag b { font-size: var(--fs-12); font-weight: 700; }
-.fr-tag i { display: none; font-style: normal; color: #5A6366; }
-.fr-food:hover .fr-tag i, .fr-food:focus-visible .fr-tag i { display: block; }
-.fr-food:hover .fr-tag, .fr-food:focus-visible .fr-tag { z-index: 7; }
+/* etiqueta de balda, como las de una tienda: una sola palabra, en el canto del cristal y debajo de cada alimento, siempre dentro
+   de la nevera. Crece con la nevera (cqi) y se ajusta a su texto, así que nada se sale. La pregunta de la guía sale arriba
+   (.fr-hint-food) al pasar el cursor o con el teclado. Excepción a la escala de 12 px: es un rótulo dentro de una ilustración. */
+.fr-tag { position: absolute; left: 50%; top: calc(100% + .3cqi); z-index: 5; display: block; width: max-content; padding: .45em .7em .5em .6em; border-left: .3em solid #8E1B4C; border-radius: .2em .35em .35em .2em; background: #FFFDF8; color: #1B2528; font-size: clamp(10px, 2.7cqi, 13px); line-height: 1; white-space: nowrap; transform: translateX(-50%); box-shadow: 0 1px 2px rgb(0 0 0 / .22), 0 .8cqi 2cqi -1cqi rgb(0 0 0 / .3); pointer-events: none; }
+.fr-tag b { font-size: inherit; font-weight: 700; letter-spacing: .005em; }
+.fr-tag i { display: none; }
+.fr-food:hover .fr-tag, .fr-food:focus-visible .fr-tag { background: #8E1B4C; color: #fff; }
+.fr-hint-food { color: var(--ink); }
 
 /* puertas */
 .fr-door { position: absolute; top: 0; z-index: 3; width: 50%; height: var(--fr-top); transform-style: preserve-3d; will-change: transform; }
@@ -326,8 +330,8 @@ html:has(.nv) { scroll-padding-top: calc(var(--nv-head, 80px) + 12px); }
 
 /* ---------- respaldo sin GSAP: transiciones CSS (con GSAP, nevera.js añade .is-gsap y anima él) ---------- */
 .fr:not(.is-gsap) .fr-door { transition: transform 1s var(--ease-in-out); }
-.fr:not(.is-gsap)[data-open="true"] .fr-door-l { transform: rotateY(-96deg); }
-.fr:not(.is-gsap)[data-open="true"] .fr-door-r { transform: rotateY(96deg); }
+.fr:not(.is-gsap)[data-open="true"] .fr-door-l { transform: rotateY(calc(var(--fr-open) * -1deg)); }
+.fr:not(.is-gsap)[data-open="true"] .fr-door-r { transform: rotateY(calc(var(--fr-open) * 1deg)); }
 .fr:not(.is-gsap) .fr-inside { transition: visibility 0s linear 1s; }
 .fr:not(.is-gsap)[data-open="true"] .fr-inside { visibility: visible; transition-delay: 0s; }
 .fr:not(.is-gsap) .fr-dark { transition: opacity .5s var(--ease-out) .2s; }
@@ -341,9 +345,11 @@ html:has(.nv) { scroll-padding-top: calc(var(--nv-head, 80px) + 12px); }
   .nv-nav { display: none; }
   .nv-fridge-col { padding: 0 0 8px; }
   .fr { height: auto; }
-  .fr-stage { padding: 22px 14px 12px; border-radius: 24px; }
+  .fr { --fr-open: 114; --fr-room: 1.5; }
+  .fr-stage { padding: 22px 6px 12px; border-radius: 24px; }
   .fr-scene { flex: none; padding: 14px 0 26px; }
-  .fr-body { --w: min(78vw, 420px); }
+  .fr-body { --w: min(calc(100% / var(--fr-room)), 420px); }
+  .fr-mermelada { display: none; } /* en pantallas estrechas, menos adornos para que las etiquetas no se pisen */
   .nv-hero { padding-bottom: 40px; }
   .nv-hero-note { margin-top: 36px; }
   .nv-sec { padding: clamp(64px, 10vh, 96px) 0; }
