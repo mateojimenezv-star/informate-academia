@@ -352,6 +352,19 @@ h1.title .w { display: inline-block; }
 .rt-col { position: relative; display: inline-flex; align-items: center; gap: 6px; font-weight: 800; }
 .rt-sw { width: 14px; height: 14px; border-radius: 4px; background: var(--accent); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .15); }
 .rt-col input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.rt-al { display: inline-flex; gap: 2px; }
+.rt-al button { min-width: 34px; padding: 0 6px; display: inline-grid; place-items: center; }
+.rt-al svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+/* «Editar textos»: los textos fijos se señalan con un trazo discontinuo y se abren en un cuadro */
+.txt-mode [data-txt] { outline: 1.5px dashed var(--accent); outline-offset: 3px; border-radius: 3px; cursor: text; }
+.txt-mode a, .txt-mode button { cursor: text; }
+@media (hover: hover) { .txt-mode [data-txt]:hover { background: var(--accent-soft); } }
+.txt-pop { position: fixed; z-index: 50; display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line-ui); border-radius: var(--r); background: var(--panel); color: var(--ink); box-shadow: var(--shadow-lg); }
+.txt-pop[hidden] { display: none; }
+.txt-pop-h { margin: 0; display: grid; gap: 2px; font-size: var(--fs-14); font-weight: 700; }
+.txt-pop-h span { font-size: var(--fs-13); font-weight: 400; color: var(--ink-soft); }
+.txt-pop textarea { width: 100%; min-height: 84px; resize: vertical; }
+.txt-pop-b { display: flex; justify-content: space-between; gap: 8px; }
 .rt-hint { flex-basis: 100%; padding: 2px 4px 0; font-size: var(--fs-12); color: var(--ink-soft); }
 @media (hover: hover) and (pointer: fine) { .rt-bar button:hover, .rt-bar select:hover, .rt-col:hover { background: var(--hover); } }
 .ed-select { width: auto; padding-right: 6px; }

@@ -2,7 +2,7 @@
    Tipos de documento: plan, compra, nota (planificación) y recurso (recursos).
    Tipos de bloque: h (subtítulo), p (párrafo), li (viñeta), check (casilla). */
 /* Formato dentro del texto (lo inserta la barra del editor sobre la parte seleccionada):
-   [b]negrita[/b] · [c=#rrggbb]color[/c] · [t=150]tamaño en %[/t] · [f=serif|redonda|normal]letra[/f].
+   [b]negrita[/b] · [c=#rrggbb]color[/c] · [t=150]tamaño en %[/t] · [f=serif|redonda|normal]letra[/f] · [a=l|c|r|j]alineación de la línea[/a].
    academiaRich.html(texto) escapa el texto y convierte solo esas marcas (valores validados); plain(texto) las quita. */
 window.academiaRich = (() => {
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -11,9 +11,12 @@ window.academiaRich = (() => {
     [/\[b\]([\s\S]*?)\[\/b\]/g, (m, a) => `<strong>${a}</strong>`],
     [/\[c=(#[0-9a-fA-F]{6})\]([\s\S]*?)\[\/c\]/g, (m, c, a) => `<span style="color:${c}">${a}</span>`],
     [/\[t=(\d{2,3})\]([\s\S]*?)\[\/t\]/g, (m, k, a) => (+k >= 50 && +k <= 300 ? `<span style="font-size:${+k / 100}em;line-height:1.2">${a}</span>` : a)],
-    [/\[f=(serif|redonda|normal)\]([\s\S]*?)\[\/f\]/g, (m, f, a) => `<span style='font-family:${FONTS[f]}'>${a}</span>`]
+    [/\[f=(serif|redonda|normal)\]([\s\S]*?)\[\/f\]/g, (m, f, a) => `<span style='font-family:${FONTS[f]}'>${a}</span>`],
+    /* alineación de la línea: [a=l|c|r|j]…[/a] (izquierda, centro, derecha, justificado) */
+    [/\[a=([lcrj])\]([\s\S]*?)\[\/a\]/g, (m, k, a) => `<span class="al-${k}" style="display:block;text-align:${ALIGN[k]}${k === "j" ? ";text-align-last:left;hyphens:auto" : ""}">${a}</span>`]
   ];
-  const TAG = /\[(?:b|\/b|\/c|\/t|\/f|c=#[0-9a-fA-F]{6}|t=\d{2,3}|f=(?:serif|redonda|normal))\]/g;
+  const ALIGN = { l: "left", c: "center", r: "right", j: "justify" };
+  const TAG = /\[(?:b|\/b|\/c|\/t|\/f|\/a|c=#[0-9a-fA-F]{6}|t=\d{2,3}|f=(?:serif|redonda|normal)|a=[lcrj])\]/g;
   function html(t) {
     let s = esc(t);
     for (let n = 0; n < 8; n++) { const p = s; RX.forEach(([r, f]) => { s = s.replace(r, f); }); if (s === p) break; }
