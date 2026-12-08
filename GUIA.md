@@ -61,8 +61,8 @@ Quien abre el enlace ve una foto de cocina con nevera a toda pantalla y, encima,
 - **Escribir encima:** pulsa cualquier texto de la página y escríbelo (Intro para terminar).
 - **Panel lateral:** marca, botón superior, textos de la primera pantalla, datos de la franja (añadir, subir, bajar, quitar), formulario de acceso, pie, y colores y letra del modo oscuro y del claro.
 - **Barra de formato (abajo):** selecciona palabras para negrita, color, tamaño o letra; los botones de alineación (incluido justificar) actúan sobre todo ese texto. En los documentos de la Academia, la barra de formato tiene además **Alinear**.
-- **Tu foto:** en *Primera pantalla → Tu foto* (círculo junto al botón); se cambia con **Subir imagen**. Debajo, *Texto junto a tu foto*.
-- **Flecha:** *Primera pantalla → Texto de la flecha* (por defecto «Mejorar tu salud empieza aquí»). Va encima de la nevera, apuntando hacia abajo, para no pisar ningún texto.
+- **Tu foto:** en *Primera pantalla → Tu foto* (círculo en el margen derecho); se cambia con **Subir imagen**. Debajo, *Texto junto a tu foto*.
+- **Flecha:** *Primera pantalla → Texto de la flecha* (por defecto «Mejorar tu salud empieza aquí»). Va en el margen derecho, apuntando a la nevera, encima de tu foto.
 - **Iconos de la franja de datos:** escribe una palabra de la lista (libro, check, hoja, persona, calendario, etiqueta, grafico, plato, gota) o pega cualquier emoji.
 Nada se ve hasta pulsar **Publicar**.
 
