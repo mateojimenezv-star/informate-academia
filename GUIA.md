@@ -6,6 +6,7 @@ Una sola web (esta carpeta) + tu proyecto de Supabase. Cada persona crea su cuen
 1. Supabase → **SQL Editor → New query**.
 2. Si es un proyecto nuevo, pega y ejecuta primero `supabase/schema.sql` (crea perfiles y permisos).
 3. Pega y ejecuta `supabase/academia.sql` (crea el contenido por semanas y abre el registro por enlace). Se puede ejecutar más de una vez.
+3a. Pega y ejecuta `supabase/invitaciones.sql` (el registro pasa a ser solo con invitación; si ya usabas la web, **ejecútalo ahora**).
 3b. Pega y ejecuta `supabase/academia-archivos.sql` (crea el depósito privado para PDF y Word, de hasta 20 MB).
 4. En **Authentication → URL Configuration** pon como *Site URL* la dirección de la web y añade `https://TU-USUARIO.github.io/informate-academia/**` en *Redirect URLs*.
 5. Hazte administradora, con tu correo (después de crear tu cuenta en la web):
@@ -15,7 +16,7 @@ Una sola web (esta carpeta) + tu proyecto de Supabase. Cada persona crea su cuen
 GitHub Pages: repositorio → **Settings → Pages → Deploy from a branch → main / (root)**. La dirección será `https://TU-USUARIO.github.io/informate-academia/`.
 
 ## 3. Uso
-- **Enlace para pacientes:** entra como administradora → *Editar contenido* → **Más** (pie del panel lateral) → **Copiar enlace de registro**. Quien lo abra ve «Crear cuenta»; con su correo y contraseña ya puede entrar. Debe confirmar el correo si lo tienes activado en Supabase.
+- **Invitar a un paciente:** entra como administradora → *Editar contenido* → **Más** (pie del panel lateral) → **Crear enlace de invitación**. Se copia un enlace con un código que sirve para **una sola persona**; envíaselo. Quien lo abra ve «Crear cuenta» con el código ya puesto. Sin código válido nadie puede crear cuenta (lo comprueba la base de datos). Cada vez que pulses el botón se crea un código nuevo. Debe confirmar el correo si lo tienes activado en Supabase.
 - **Primera vez:** en cada página, *Editar contenido* → **Crear contenido inicial**.
 - **Preparar la planificación de un paciente:** menú **Pacientes** (solo lo ves tú) → pulsa su nombre (hay buscador por nombre o correo) → **Añadir semana** (queda en *Borrador*) → *Editar contenido* y rellénala → pulsa **Borrador** para pasarla a **Publicada**. El paciente la ve al volver a entrar con su cuenta. En su ficha ves también cuántos documentos ha completado.
 - **Contenido para todos:** la bienvenida (en *Planificación nutricional*) y los *Recursos* son iguales para todos los pacientes. Lo de cada persona va solo en su ficha de *Pacientes*.
@@ -50,11 +51,11 @@ GitHub Pages: repositorio → **Settings → Pages → Deploy from a branch → 
 `legal.html` es una plantilla: completa tus datos entre corchetes y revísala antes de recibir pacientes (incluye datos de salud).
 
 ## Portada (una sola página)
-Quien abre el enlace ve una foto de cocina con nevera a toda pantalla y, encima, el titular, el botón y la franja de datos. **Entrar a la Academia** (o **Entrar**) abre el formulario para entrar o crear la cuenta (con `?registro` se abre sola en «Crear cuenta»). Pie con el aviso sanitario. La foto se cambia en el panel (**Primera pantalla → Foto de fondo**), con la opción de voltearla. Archivos: `portada.js`, `portada.css`; el aspecto está en `DESIGN.md`.
+Quien abre el enlace ve una foto de cocina con nevera a toda pantalla y, encima, el titular, el botón y la franja de datos. **Entrar a la Academia** (o **Entrar**) abre el formulario para entrar o crear la cuenta (con un enlace de invitación, `?registro=CÓDIGO`, se abre sola en «Crear cuenta» con el código puesto). Pie con el aviso sanitario. La foto se cambia en el panel (**Primera pantalla → Foto de fondo**), con la opción de voltearla. Archivos: `portada.js`, `portada.css`; el aspecto está en `DESIGN.md`.
 
 **Una vez:** Supabase → SQL Editor → ejecuta `supabase/portada.sql`. Sin eso los visitantes ven los textos por defecto y no se pueden subir imágenes.
 
-**Enlaces:** invitados `https://mateojimenezv-star.github.io/informate-academia/` (para crear cuenta directamente, añade `?registro`); administración `https://mateojimenezv-star.github.io/informate-academia/?admin` (abre el acceso; lo que ves depende del rol de tu cuenta).
+**Enlaces:** invitados `https://mateojimenezv-star.github.io/informate-academia/` (solo puede crear cuenta quien tenga un enlace de invitación); administración `https://mateojimenezv-star.github.io/informate-academia/?admin` (abre el acceso; lo que ves depende del rol de tu cuenta).
 
 **Editar (todo):** entra como administradora → **Portada web** (menú lateral). Hay dos formas a la vez:
 - **Escribir encima:** pulsa cualquier texto de la página y escríbelo (Intro para terminar).

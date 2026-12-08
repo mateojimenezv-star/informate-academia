@@ -270,7 +270,7 @@ window.Portada = (() => {
   function show(opts = {}) {
     mount(); editing = false; panel?.remove(); panel = null; bar?.remove(); bar = null; root.classList.remove("is-editing");
     render(); scrollTo(0, 0);
-    if (opts.open) requestAnimationFrame(openAuth);
+    if (opts.open) setTimeout(openAuth, 60);
   }
   const open = () => { if (root) openAuth(); };
 

@@ -158,10 +158,17 @@
   };
   const area = () => (inPatients() ? { title: patientName(patientById(route.patientId)), tag: "Paciente", intro: (patientById(route.patientId) || {}).email || "" } : AREAS[route.area]);
   const intro = a => (S.settings["intro:" + a] ?? AREAS[a].intro);
+  /* cada enlace de invitación lleva un código nuevo que sirve para una sola persona */
+  const newInviteCode = () => { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", b = crypto.getRandomValues(new Uint8Array(8)); return Array.from(b, x => A[x % A.length]).join(""); };
   const copyRegLink = async () => {
-    const link = location.origin + location.pathname.replace(/index\.html$/, "") + "?registro";
+    const code = newInviteCode(), base = location.origin + location.pathname.replace(/index.html$/, "");
+    if (sb) {
+      const { error } = await sb.from("invite_codes").insert({ code, uses_left: 1, active: true });
+      if (error) { console.error(error); return toast("No se pudo crear la invitación: " + (error.message || "error"), 8000); }
+    }
+    const link = base + "?registro=" + code;
     let ok = true; try { await navigator.clipboard.writeText(link); } catch { ok = false; }
-    toast(ok ? "Enlace de registro copiado. Envíaselo a quien quieras." : "Enlace de registro: " + link, ok ? 4000 : 12000);
+    toast(ok ? "Enlace de invitación copiado. Sirve para una sola persona." : "Enlace de invitación (una persona): " + link, ok ? 4500 : 14000);
   };
 
   /* ---------- iconos y piezas ---------- */
@@ -370,7 +377,7 @@
         <p class="progress-label"><span class="pat-count">${S.patients.length}</span> ${S.patients.length === 1 ? "paciente" : "pacientes"}</p>
         <div class="pat-list" role="list">${rows}</div>
         <p class="empty pat-none" hidden>Ningún paciente coincide con la búsqueda.</p>`
-        : `<p class="empty">Todavía no hay pacientes. Cuando alguien cree su cuenta con tu enlace de registro, aparecerá aquí.</p><button class="ed-add" data-act="copy-link">${ico("plus")} Copiar enlace de registro</button>`}
+        : `<p class="empty">Todavía no hay pacientes. Cuando alguien cree su cuenta con tu enlace de invitación, aparecerá aquí.</p><button class="ed-add" data-act="copy-link">${ico("plus")} Crear enlace de invitación</button>`}
       </div>
       <aside class="aside">${cover()}<div class="about"><h3>Acerca de</h3><span class="tag">Solo para ti</span><p>Aquí entregas la planificación nutricional de cada persona. Entra en un paciente, añade su semana y publícala cuando esté lista.</p></div></aside>
     </div>`;
@@ -887,6 +894,8 @@
   const fail = m => { state("auth"); $("#auth").innerHTML = `<div class="auth-card"><h1>Infórmate Academia</h1><p class="auth-msg err">${esc(m)}</p></div>`; };
   const nice = m => /invalid login/i.test(m) ? "Correo o contraseña incorrectos." : /not confirmed/i.test(m) ? "Confirma primero tu correo: te hemos enviado un enlace." : /database error/i.test(m) ? "Código de invitación no válido o agotado." : /already registered/i.test(m) ? "Ese correo ya tiene cuenta. Entra con tu contraseña." : /rate limit|too many|seconds/i.test(m) ? "Has pedido demasiados correos seguidos. Espera unos minutos y vuelve a probar." : /session missing|expired|invalid.*(token|link)/i.test(m) ? "El enlace ha caducado. Pide uno nuevo." : /different from the old|same password/i.test(m) ? "La contraseña nueva debe ser distinta de la anterior." : /password/i.test(m) ? "La contraseña debe tener al menos 8 caracteres." : m;
 
+  /* el enlace de invitación trae el código: ?registro=ABCD1234 */
+  const inviteCode = () => (new URLSearchParams(location.search).get("registro") || "").replace(/[^A-Za-z0-9-]/g, "").toUpperCase().slice(0, 24);
   let authMode = null;
   function showAuth(mode = "login", msg = "", kind = "err") {
     state("auth");
@@ -903,7 +912,7 @@
         ${reset ? "" : `<label class="field">Correo<input name="email" type="email" autocomplete="email" required></label>`}
         ${forgot ? "" : `<label class="field">${reset ? "Contraseña nueva" : "Contraseña"}<input name="password" type="password" autocomplete="${login ? "current-password" : "new-password"}" minlength="8" required></label>`}
         ${reset ? `<label class="field">Repite la contraseña<input name="password2" type="password" autocomplete="new-password" minlength="8" required></label>` : ""}
-        ${signup ? `<label class="field">Código de invitación (opcional)<input name="code" autocomplete="off" style="text-transform:uppercase"></label>
+        ${signup ? `<label class="field">Código de invitación<input name="code" autocomplete="off" required value="${esc(inviteCode())}" style="text-transform:uppercase"></label>
         <label class="consent"><input type="checkbox" name="consent" required><span>He leído y acepto la <a href="legal.html" target="_blank" rel="noopener">política de privacidad</a>.</span></label>` : ""}
         <p class="auth-msg ${kind}" id="auth-msg" role="alert">${esc(msg)}</p>
         <button class="btn-solid" type="submit">${label}</button>
@@ -948,6 +957,7 @@
         } else {
           if (password.length < 8) throw new Error("La contraseña debe tener al menos 8 caracteres.");
           if (!f.get("consent")) throw new Error("Debes aceptar la política de privacidad.");
+          if (!String(f.get("code") || "").trim()) throw new Error("Necesitas un código de invitación. Pídeselo a tu nutricionista.");
           const { data, error } = await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname, data: { full_name: String(f.get("name") || "").trim(), invite_code: String(f.get("code") || "").trim().toUpperCase(), consent: "true" } } });
           if (error) throw error;
           if (data.session) await enter(data.user); else say("Cuenta creada. Te hemos enviado un correo: confírmalo y vuelve a entrar.", "ok");

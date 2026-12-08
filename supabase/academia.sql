@@ -94,30 +94,7 @@ create policy "acad admin ajustes" on public.acad_settings for all
   using (public.is_admin()) with check (public.is_admin());
 
 -- ---------------------------------------------------------------------
--- REGISTRO ABIERTO POR ENLACE
--- Cualquiera con el enlace puede crear su cuenta con correo y contraseña.
--- El código de invitación pasa a ser opcional (si es válido, asigna grupo).
--- Solo ve contenido publicado para todos o para esa persona, nunca el de otros.
+-- REGISTRO: solo con invitación. Se define en supabase/invitaciones.sql
+-- (no se redefine aquí para que volver a ejecutar este archivo no lo abra).
+-- Quien tiene un código válido solo ve contenido publicado para todos o para esa persona, nunca el de otros.
 -- ---------------------------------------------------------------------
-create or replace function public.handle_new_user()
-returns trigger language plpgsql security definer set search_path = public as $$
-declare
-  v_code text := upper(trim(coalesce(new.raw_user_meta_data->>'invite_code', '')));
-  v_group uuid;
-begin
-  if new.raw_user_meta_data->>'consent' is distinct from 'true' then
-    raise exception 'Debes aceptar la política de privacidad';
-  end if;
-
-  if v_code <> '' then
-    update invite_codes
-       set uses_left = uses_left - 1
-     where code = v_code and active and uses_left > 0
-     returning group_id into v_group;
-  end if;
-
-  insert into profiles (id, email, full_name, group_id, consent_at)
-  values (new.id, new.email, new.raw_user_meta_data->>'full_name', v_group, now());
-
-  return new;
-end $$;
