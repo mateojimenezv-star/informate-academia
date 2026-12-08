@@ -768,6 +768,7 @@
     <label class="rt-col" title="Color de la selección"><span aria-hidden="true">A</span><i class="rt-sw"></i><input type="color" value="#8E1B4C" data-rt-color aria-label="Color de la selección"></label>
     <select data-rt-size aria-label="Tamaño de la selección"><option value="">Tamaño</option><option value="75">Pequeño</option><option value="125">Grande</option><option value="150">Más grande</option><option value="200">Enorme</option></select>
     <select data-rt-font aria-label="Letra de la selección"><option value="">Letra</option><option value="normal">Normal</option><option value="serif">Serif</option><option value="redonda">Redondeada</option></select>
+    <select data-rt-align aria-label="Alineación del texto"><option value="">Alinear</option><option value="left">Izquierda</option><option value="center">Centrado</option><option value="right">Derecha</option><option value="justify">Justificado</option></select>
     <button type="button" data-rt="x" title="Quitar formato">Quitar formato</button>
     <span class="rt-hint">Selecciona una parte del texto; sin selección se aplica a todo</span>`;
   document.body.appendChild(rtBar);
@@ -806,6 +807,9 @@
     const t = e.target;
     if (t.matches("[data-rt-color]") && /^#[0-9a-f]{6}$/i.test(t.value)) rtApply(`[c=${t.value}]`, "[/c]");
     if (t.matches("[data-rt-size]") && t.value) { rtApply(`[t=${t.value}]`, "[/t]"); t.value = ""; }
+    if (t.matches("[data-rt-align]") && t.value && rtEl) {   /* la alineación es de todo el texto */
+      rtEl.value = rtEl.value.replace(/\[a=\w+\]|\[\/a\]/g, ""); rtSel = [0, 0]; rtApply(`[a=${t.value}]`, "[/a]"); t.value = "";
+    }
     if (t.matches("[data-rt-font]") && t.value) { rtApply(`[f=${t.value}]`, "[/f]"); t.value = ""; }
   });
 
@@ -955,9 +959,11 @@
 
   /* portada pública: lo primero que ve quien llega sin sesión (también con el enlace de registro) */
   const wantsSignup = () => new URLSearchParams(location.search).has("registro");
+  /* ?admin: enlace de administración, abre directamente el acceso (el rol lo decide la cuenta) */
+  const wantsAdmin = () => new URLSearchParams(location.search).has("admin");
   function showPortada() {
     authMode = null;
-    window.Portada.show({ open: wantsSignup() });
+    window.Portada.show({ open: wantsSignup() || wantsAdmin() });
     showAuth(wantsSignup() ? "signup" : "login");
   }
   $("#btn-portada").addEventListener("click", () => { flush(); window.Portada.edit({ sb, onExit: () => { state("app"); render(false); } }); });

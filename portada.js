@@ -22,6 +22,7 @@ window.Portada = (() => {
       ]
     },
     acceso: { titulo: "Infórmate Academia", texto: "Tu planificación nutricional, semana a semana, siempre en el mismo enlace." },
+    estilos: {},
     pie: { aviso: "La información de esta web es divulgativa y no sustituye una consulta individual.", texto: "© informate.nutrición", legal: "Aviso legal y privacidad" },
     colores: {
       oscuro: { fondo: "#0A1A12", superficie: "#12261B", letra: "#F3F7F1", acento: "#9BD94A", botonTexto: "#0A1A12" },
@@ -55,6 +56,7 @@ window.Portada = (() => {
   const isObj = v => v && typeof v === "object" && !Array.isArray(v);
   /* lo guardado se mezcla con lo de serie: un campo nuevo nunca sale vacío; lo que ya no existe se ignora */
   function merge(def, saved) {
+    if (isObj(def) && !Object.keys(def).length) return isObj(saved) ? clone(saved) : {};   /* mapa libre: alineaciones */
     if (!isObj(def)) return saved === undefined || saved === null || Array.isArray(def) !== Array.isArray(saved) ? clone(def) : saved;
     const out = {};
     for (const k of Object.keys(def)) out[k] = isObj(def[k]) ? merge(def[k], isObj(saved) ? saved[k] : undefined) : (saved && saved[k] !== undefined && typeof saved[k] === typeof def[k] ? saved[k] : clone(def[k]));
@@ -89,6 +91,7 @@ window.Portada = (() => {
   }
 
   const e = p => `data-e="${p}"`;
+  const R = v => window.academiaRich.html(v);   /* texto con formato: [b], [c=#hex], [t=150], [f=serif] */
 
   function render() {
     theme();
@@ -97,8 +100,8 @@ window.Portada = (() => {
     pg.innerHTML = `
     <a class="pt-skip" href="#pt-main">Saltar al contenido</a>
     <header class="pt-top" data-g="marca"><div class="pt-wrap pt-top-in">
-      <a class="pt-brand" href="#inicio">${imgUrl(m.logo) ? `<img src="${imgUrl(m.logo)}" alt="" width="40" height="40">` : ""}<b translate="no" ${e("marca.nombre")}>${esc(m.nombre)}</b></a>
-      <button type="button" class="pt-btn pt-sm" data-act="open"><span ${e("menu.boton")}>${esc(d.menu.boton)}</span>${arrow}</button>
+      <a class="pt-brand" href="#inicio">${imgUrl(m.logo) ? `<img src="${imgUrl(m.logo)}" alt="" width="40" height="40">` : ""}<b translate="no" ${e("marca.nombre")}>${R(m.nombre)}</b></a>
+      <button type="button" class="pt-btn pt-sm" data-act="open"><span ${e("menu.boton")}>${R(d.menu.boton)}</span>${arrow}</button>
       <button type="button" class="pt-mode" data-mode aria-label="Cambiar entre modo claro y oscuro"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
     </div></header>
     <main id="pt-main" tabindex="-1">
@@ -106,23 +109,120 @@ window.Portada = (() => {
       <div class="pt-hero-bg">${imgUrl(h.foto) ? `<img class="${h.voltear ? "is-flip" : ""}" src="${imgUrl(h.foto)}" alt="${esc(h.alt)}" fetchpriority="high">` : ""}</div>
       <div class="pt-wrap">
         <div class="pt-hero-in">
-          <h1 class="pt-in" style="--d:0"><span ${e("hero.titulo1")}>${esc(h.titulo1)}</span><br><em ${e("hero.titulo2")}>${esc(h.titulo2)}</em></h1>
-          <p class="pt-lead pt-in" style="--d:1" ${e("hero.texto")}>${esc(h.texto)}</p>
-          <div class="pt-cta pt-in" style="--d:2"><button type="button" class="pt-btn" data-act="open"><span ${e("hero.boton1")}>${esc(h.boton1)}</span>${arrow}</button></div>
-          <ul class="pt-stats pt-in" style="--d:3">${h.stats.map((x, i) => `<li>${icon(x.icono)}<span><b ${e(`hero.stats.${i}.v`)}>${esc(x.v)}</b><small ${e(`hero.stats.${i}.t`)}>${esc(x.t)}</small></span></li>`).join("")}</ul>
+          <h1 class="pt-in" style="--d:0"><span ${e("hero.titulo1")}>${R(h.titulo1)}</span><br><em ${e("hero.titulo2")}>${R(h.titulo2)}</em></h1>
+          <p class="pt-lead pt-in" style="--d:1" ${e("hero.texto")}>${R(h.texto)}</p>
+          <div class="pt-cta pt-in" style="--d:2"><button type="button" class="pt-btn" data-act="open"><span ${e("hero.boton1")}>${R(h.boton1)}</span>${arrow}</button></div>
+          <ul class="pt-stats pt-in" style="--d:3">${h.stats.map((x, i) => `<li>${icon(x.icono)}<span><b ${e(`hero.stats.${i}.v`)}>${R(x.v)}</b><small ${e(`hero.stats.${i}.t`)}>${R(x.t)}</small></span></li>`).join("")}</ul>
         </div>
       </div>
     </section>
     </main>
-    <footer class="pt-foot" data-g="pie"><div class="pt-wrap">${d.pie.aviso ? `<span class="pt-warn" ${e("pie.aviso")}>${esc(d.pie.aviso)}</span>` : ""}<span ${e("pie.texto")}>${esc(d.pie.texto)}</span><a href="legal.html" ${e("pie.legal")}>${esc(d.pie.legal)}</a></div></footer>`;
+    <footer class="pt-foot" data-g="pie"><div class="pt-wrap">${d.pie.aviso ? `<span class="pt-warn" ${e("pie.aviso")}>${R(d.pie.aviso)}</span>` : ""}<span ${e("pie.texto")}>${R(d.pie.texto)}</span><a href="legal.html" ${e("pie.legal")}>${R(d.pie.legal)}</a></div></footer>`;
+    alignAll();
     if (editing) markEditable();
   }
 
   /* edición en la propia página */
   function markEditable() {
-    root.querySelectorAll("[data-e]").forEach(n => { n.contentEditable = "plaintext-only"; n.spellcheck = true; n.setAttribute("role", "textbox"); });
+    root.querySelectorAll("[data-e]").forEach(n => { n.contentEditable = "true"; n.spellcheck = true; n.setAttribute("role", "textbox"); });
   }
   const unmark = () => root.querySelectorAll("[data-e]").forEach(n => { n.removeAttribute("contenteditable"); n.removeAttribute("role"); });
+  const field_ = p => root.querySelector(`[data-e="${p}"]`);
+
+  /* alineación de cada texto (izquierda, centro, derecha, justificado) */
+  const ALIGN = ["left", "center", "right", "justify"];
+  function alignAll() {
+    root.querySelectorAll("[data-e]").forEach(n => {
+      const a = data.estilos[n.dataset.e], on = ALIGN.includes(a), box = n.closest(".pt-hero-in > *");
+      n.style.display = on ? "block" : ""; n.style.textAlign = on ? a : ""; n.style.width = on ? "100%" : "";
+      if (on && box) box.style.justifySelf = "stretch";
+    });
+  }
+
+  /* el texto con formato se guarda como marcas: se lee del DOM tramo a tramo (sin etiquetas anidadas) */
+  const hexOf = c => { const m = /^rgb\((\d+), (\d+), (\d+)/.exec(c); return m ? "#" + m.slice(1).map(x => (+x).toString(16).padStart(2, "0")).join("") : /^#[0-9a-f]{6}$/i.test(c) ? c : ""; };
+  function runsOf(el) {
+    const out = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let t; (t = w.nextNode());) {
+      const s = { text: t.nodeValue, b: "", c: "", t: "", f: "" };
+      for (let n = t.parentElement; n && n !== el; n = n.parentElement) {
+        if (/^(B|STRONG)$/.test(n.tagName) || /^(bold|[6-9]00)$/.test(n.style.fontWeight)) s.b = "1";
+        if (!s.c) s.c = hexOf(n.style.color || n.getAttribute("color") || "");
+        if (!s.t && n.style.fontSize.endsWith("em")) s.t = String(Math.round(parseFloat(n.style.fontSize) * 100));
+        const ff = n.style.fontFamily;
+        if (!s.f && ff) s.f = /rounded/i.test(ff) ? "redonda" : /display|Georgia/i.test(ff) ? "serif" : "normal";
+      }
+      if (s.text) out.push(s);
+    }
+    return out;
+  }
+  function marks(runs) {
+    const m = [];
+    for (const r of runs) { const l = m[m.length - 1]; if (l && ["b", "c", "t", "f"].every(k => l[k] === r[k])) l.text += r.text; else m.push({ ...r }); }
+    return m.map(r => { let s = r.text.replace(/\n/g, " "); if (r.b) s = `[b]${s}[/b]`; if (r.c) s = `[c=${r.c}]${s}[/c]`; if (r.t) s = `[t=${r.t}]${s}[/t]`; if (r.f) s = `[f=${r.f}]${s}[/f]`; return s; }).join("");
+  }
+
+  /* barra de formato: actúa sobre las palabras seleccionadas; sin selección, sobre todo el texto */
+  let bar = null, cur = null;
+  function keepSel() {
+    const sel = getSelection(); if (!editing || !sel.rangeCount) return;
+    const r = sel.getRangeAt(0), n = (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement)?.closest("[data-e]");
+    if (!n || !root.contains(n) || !n.contains(r.endContainer)) return;
+    const pre = document.createRange(); pre.selectNodeContents(n); pre.setEnd(r.startContainer, r.startOffset);
+    const a = pre.toString().length; cur = { p: n.dataset.e, a, z: a + r.toString().length };
+    bar.querySelector(".p-bar-what").textContent = r.toString() ? "«" + r.toString().slice(0, 24) + "»" : "Todo el texto";
+  }
+  function selectRange(el, a, z) {
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), r = document.createRange(); let n, pos = 0, started = false;
+    while ((n = w.nextNode())) {
+      const end = pos + n.length;
+      if (!started && a < end) { r.setStart(n, a - pos); started = true; }
+      if (started && z <= end) { r.setEnd(n, z - pos); getSelection().removeAllRanges(); getSelection().addRange(r); return; }
+      pos = end;
+    }
+  }
+  function format(key, value) {
+    const el = cur && field_(cur.p); if (!el) return say("Pulsa antes sobre un texto de la página.");
+    if (key === "align") { if (value) data.estilos[cur.p] = value; else delete data.estilos[cur.p]; touch(true, false); return render(); }
+    const runs = runsOf(el), len = runs.reduce((s, r) => s + r.text.length, 0);
+    let { a, z } = cur; if (a === z) { a = 0; z = len; }
+    const split = []; let pos = 0;
+    for (const r of runs) {
+      const cuts = [0, a - pos, z - pos, r.text.length].filter(x => x >= 0 && x <= r.text.length).sort((x, y) => x - y);
+      for (let i = 0; i < cuts.length - 1; i++) if (cuts[i + 1] > cuts[i]) split.push({ ...r, text: r.text.slice(cuts[i], cuts[i + 1]), in: pos + cuts[i] >= a && pos + cuts[i] < z });
+      pos += r.text.length;
+    }
+    const bold = split.filter(r => r.in).every(r => r.b) ? "" : "1";
+    split.forEach(r => { if (!r.in) return; if (key === "x") r.b = r.c = r.t = r.f = ""; else r[key] = key === "b" ? bold : value; });
+    set(data, cur.p, marks(split));
+    el.innerHTML = R(get(data, cur.p)); el.focus({ preventScroll: true });
+    if (cur.a !== cur.z) selectRange(el, cur.a, cur.z);
+    touch(true, false);
+  }
+  function makeBar() {
+    bar = document.createElement("div"); bar.className = "p-bar"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "Formato del texto");
+    const al = (v, t, d) => `<button type="button" data-al="${v}" title="${t}" aria-label="${t}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></button>`;
+    bar.innerHTML = `<span class="p-bar-what">Selecciona un texto</span>
+      <button type="button" data-fm="b" title="Negrita" aria-label="Negrita"><b>B</b></button>
+      <label class="p-bar-col">Color <input type="color" value="#9bd94a" data-fm-color></label>
+      <select data-fm="t" aria-label="Tamaño"><option value="-">Tamaño</option><option value="75">Pequeño</option><option value="">Normal</option><option value="125">Grande</option><option value="150">Más grande</option><option value="200">Enorme</option></select>
+      <select data-fm="f" aria-label="Tipo de letra"><option value="-">Letra</option><option value="">La de la página</option><option value="serif">Serif</option><option value="redonda">Redondeada</option></select>
+      ${al("left", "Alinear a la izquierda", "M4 6h16M4 10h10M4 14h16M4 18h10")}${al("center", "Centrar", "M4 6h16M7 10h10M4 14h16M7 18h10")}${al("right", "Alinear a la derecha", "M4 6h16M10 10h10M4 14h16M10 18h10")}${al("justify", "Justificar", "M4 6h16M4 10h16M4 14h16M4 18h16")}
+      <button type="button" data-fm="x">Quitar formato</button>`;
+    bar.addEventListener("mousedown", ev => { if (ev.target.closest("button")) ev.preventDefault(); });
+    bar.addEventListener("click", ev => {
+      const b = ev.target.closest("button"); if (!b) return;
+      if (b.dataset.al) return format("align", b.dataset.al);
+      if (b.dataset.fm === "x") { format("x"); return format("align", ""); }
+      format(b.dataset.fm);
+    });
+    bar.addEventListener("change", ev => {
+      const t = ev.target;
+      if (t.matches("[data-fm-color]")) return format("c", t.value);
+      if (t.matches("select") && t.value !== "-") { format(t.dataset.fm, t.value); t.value = "-"; }
+    });
+    root.append(bar);
+  }
 
   /* ---------- acceso (el formulario es de app.js; vive en un diálogo) ---------- */
   const auth = () => document.getElementById("auth");
@@ -141,7 +241,7 @@ window.Portada = (() => {
     const dlg = root.querySelector(".pt-modal");
     dlg.addEventListener("click", ev => { if (ev.target === dlg || ev.target.closest("[data-close]")) dlg.close(); });
     root.addEventListener("click", ev => {
-      if (ev.target.closest(".p-panel")) return;
+      if (ev.target.closest(".p-panel, .p-bar")) return;
       if (editing) {
         if (ev.target.closest("a, button")) ev.preventDefault();
         const g = ev.target.closest("[data-g]")?.dataset.g; if (g && panel) openGroup(g);
@@ -158,15 +258,17 @@ window.Portada = (() => {
     /* edición en línea: se escribe encima, sin redibujar mientras tecleas */
     root.addEventListener("input", ev => {
       const n = ev.target.closest?.("[data-e]"); if (!n || !editing) return;
-      set(data, n.dataset.e, n.textContent); touch(false, false);
+      set(data, n.dataset.e, marks(runsOf(n))); touch(false, false);
     });
     root.addEventListener("keydown", ev => { if (editing && ev.key === "Enter" && ev.target.closest?.("[data-e]")) { ev.preventDefault(); ev.target.blur(); } });
     root.addEventListener("focusout", ev => { if (editing && ev.target.closest?.("[data-e]")) drawPanel(); });
+    root.addEventListener("paste", ev => { if (editing && ev.target.closest?.("[data-e]")) { ev.preventDefault(); document.execCommand("insertText", false, ev.clipboardData.getData("text/plain").replace(/\s+/g, " ")); } });
+    document.addEventListener("selectionchange", () => { if (editing && bar) keepSel(); });
     addEventListener("beforeunload", ev => { if (dirty) ev.preventDefault(); });
   }
 
   function show(opts = {}) {
-    mount(); editing = false; panel?.remove(); panel = null; root.classList.remove("is-editing");
+    mount(); editing = false; panel?.remove(); panel = null; bar?.remove(); bar = null; root.classList.remove("is-editing");
     render(); scrollTo(0, 0);
     if (opts.open) requestAnimationFrame(openAuth);
   }
@@ -203,7 +305,7 @@ window.Portada = (() => {
   function drawPanel() {
     if (!panel) return;
     const body = panel.querySelector(".p-panel-body"), top = body.scrollTop, f = document.activeElement?.id;
-    body.innerHTML = GROUPS.map(([g, t]) => `<details data-g="${g}"${opened.has(g) ? " open" : ""}><summary>${t}</summary>${fields(data[g], g)}</details>`).join("");
+    body.innerHTML = `<p class="p-help">Para dar color, tamaño o justificar: selecciona palabras en la página y usa la barra de abajo.</p>` + GROUPS.map(([g, t]) => `<details data-g="${g}"${opened.has(g) ? " open" : ""}><summary>${t}</summary>${fields(data[g], g)}</details>`).join("");
     body.scrollTop = top; if (f) document.getElementById(f)?.focus({ preventScroll: true });
   }
   function openGroup(g) { opened.add(g); panel.classList.remove("is-min"); drawPanel(); panel.querySelector(`details[data-g="${g}"]`)?.scrollIntoView({ block: "start" }); }
@@ -255,7 +357,7 @@ window.Portada = (() => {
       <p class="p-status" role="status">${dirty ? "Tienes un borrador sin publicar" : "Escribe sobre cualquier texto de la página o usa este panel"}</p>
       <div class="p-panel-body"></div>
       <div class="p-panel-foot"><button type="button" class="p-pub">Publicar</button><button type="button" data-discard>Descartar cambios</button><button type="button" data-reset>Textos originales</button></div>`;
-    root.append(panel); drawPanel(); render(); scrollTo(0, 0);
+    root.append(panel); bar?.remove(); makeBar(); cur = null; drawPanel(); render(); scrollTo(0, 0);
 
     panel.addEventListener("toggle", ev => { const g = ev.target.dataset?.g; if (g) ev.target.open ? opened.add(g) : opened.delete(g); }, true);
     panel.addEventListener("input", ev => {
@@ -271,7 +373,7 @@ window.Portada = (() => {
       const sure = () => { if (armed === b) { armed = null; return true; } armed = b; const old = b.textContent; b.textContent = "¿Seguro? Pulsa otra vez"; setTimeout(() => { if (armed === b) armed = null; b.textContent = old; }, 3000); return false; };
       if (b.classList.contains("p-pub")) return publish();
       if (d.min !== undefined) { panel.classList.toggle("is-min"); b.textContent = panel.classList.contains("is-min") ? "Editar" : "Ver"; return; }
-      if (d.exit !== undefined) { editing = false; unmark(); panel.remove(); panel = null; root.classList.remove("is-editing"); return opts.onExit(); }
+      if (d.exit !== undefined) { editing = false; unmark(); panel.remove(); panel = null; bar?.remove(); bar = null; root.classList.remove("is-editing"); return opts.onExit(); }
       if (d.add) { const a = get(data, d.add), last = a[a.length - 1]; a.push(isObj(last) ? Object.fromEntries(Object.entries(clone(last)).map(([k, v]) => [k, typeof v === "string" && k !== "icono" ? "" : v])) : ""); return touch(true); }
       if (d.del) { const [p, n] = d.del.split("|"), a = get(data, p); if (a.length <= 1) return say("Deja al menos un elemento."); if (!sure()) return; a.splice(+n, 1); return touch(true); }
       if (d.mv) { const [p, n, dir] = d.mv.split("|"), a = get(data, p), i = +n, j = i + +dir; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; return touch(true); }

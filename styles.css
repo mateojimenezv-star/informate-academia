@@ -644,3 +644,5 @@ h1.title .ed-input { font-size: inherit; font-weight: 600; line-height: 1.2; fon
 }
 /* cambio de modo claro/oscuro: fundido corto de toda la página (en navegadores con View Transitions; app.js) */
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 320ms; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+
+button.nav-item { width: 100%; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }

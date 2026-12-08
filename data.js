@@ -8,12 +8,13 @@ window.academiaRich = (() => {
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const FONTS = { serif: 'var(--font-display, Georgia), Georgia, serif', redonda: 'ui-rounded, "Arial Rounded MT Bold", "Segoe UI Variable Display", system-ui, sans-serif', normal: "var(--font)" };
   const RX = [
+    [/\[a=(left|center|right|justify)\]([\s\S]*?)\[\/a\]/g, (m, v, a) => `<span style="display:block;text-align:${v}">${a}</span>`],
     [/\[b\]([\s\S]*?)\[\/b\]/g, (m, a) => `<strong>${a}</strong>`],
     [/\[c=(#[0-9a-fA-F]{6})\]([\s\S]*?)\[\/c\]/g, (m, c, a) => `<span style="color:${c}">${a}</span>`],
     [/\[t=(\d{2,3})\]([\s\S]*?)\[\/t\]/g, (m, k, a) => (+k >= 50 && +k <= 300 ? `<span style="font-size:${+k / 100}em;line-height:1.2">${a}</span>` : a)],
     [/\[f=(serif|redonda|normal)\]([\s\S]*?)\[\/f\]/g, (m, f, a) => `<span style='font-family:${FONTS[f]}'>${a}</span>`]
   ];
-  const TAG = /\[(?:b|\/b|\/c|\/t|\/f|c=#[0-9a-fA-F]{6}|t=\d{2,3}|f=(?:serif|redonda|normal))\]/g;
+  const TAG = /\[(?:a=(?:left|center|right|justify)|\/a|b|\/b|\/c|\/t|\/f|c=#[0-9a-fA-F]{6}|t=\d{2,3}|f=(?:serif|redonda|normal))\]/g;
   function html(t) {
     let s = esc(t);
     for (let n = 0; n < 8; n++) { const p = s; RX.forEach(([r, f]) => { s = s.replace(r, f); }); if (s === p) break; }

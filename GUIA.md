@@ -54,9 +54,12 @@ Quien abre el enlace ve una foto de cocina con nevera a toda pantalla y, encima,
 
 **Una vez:** Supabase → SQL Editor → ejecuta `supabase/portada.sql`. Sin eso los visitantes ven los textos por defecto y no se pueden subir imágenes.
 
-**Editar (todo):** entra como administradora → **Editar portada**. Hay dos formas a la vez:
+**Enlaces:** invitados `https://mateojimenezv-star.github.io/informate-academia/` (para crear cuenta directamente, añade `?registro`); administración `https://mateojimenezv-star.github.io/informate-academia/?admin` (abre el acceso; lo que ves depende del rol de tu cuenta).
+
+**Editar (todo):** entra como administradora → **Portada web** (menú lateral). Hay dos formas a la vez:
 - **Escribir encima:** pulsa cualquier texto de la página y escríbelo (Intro para terminar).
 - **Panel lateral:** marca, botón superior, textos de la primera pantalla, datos de la franja (añadir, subir, bajar, quitar), formulario de acceso, pie, y colores y letra del modo oscuro y del claro.
+- **Barra de formato (abajo):** selecciona palabras para negrita, color, tamaño o letra; los botones de alineación (incluido justificar) actúan sobre todo ese texto. En los documentos de la Academia, la barra de formato tiene además **Alinear**.
 Nada se ve hasta pulsar **Publicar**.
 
 Para probar sin base de datos: `index.html?demo&portada` (lo que ve el visitante) e `index.html?demo` → **Editar portada**.

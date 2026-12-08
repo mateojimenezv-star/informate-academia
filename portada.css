@@ -161,3 +161,14 @@ body:not([data-state="portada"]):not([data-state="auth"]) #portada, #portada:emp
   .pt-hero-bg img { object-position: 84% 50%; }
   .pt-hero-bg::after { background: linear-gradient(0deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 40%, transparent) 14%, transparent 28%), linear-gradient(180deg, color-mix(in srgb, var(--bg) 70%, transparent), transparent 16%); }
 }
+
+/* barra de formato del editor */
+.p-bar { position: fixed; z-index: 69; left: calc((100vw - 400px) / 2); bottom: 12px; translate: -50% 0; width: max-content; max-width: calc(100vw - 424px); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 8px; border-radius: 14px; background: #fff; color: #10211F; box-shadow: 0 12px 40px rgb(0 0 0 / .45); font: 13px/1.2 "Hanken Grotesk", system-ui, sans-serif; color-scheme: light; }
+#portada .p-bar button, #portada .p-bar select { min-height: 36px; min-width: 36px; padding: 0 9px; border: 1px solid #8A9296; border-radius: 9px; background: #fff; color: #10211F; font: inherit; display: inline-flex; align-items: center; justify-content: center; }
+.p-bar svg { width: 18px; height: 18px; }
+.p-bar-what { flex: 1 0 100%; text-align: center; color: #5A6366; font-size: 12px; }
+.p-bar-col { display: inline-flex; align-items: center; gap: 6px; }
+.p-bar-col input { width: 36px; height: 36px; padding: 2px; border: 1px solid #8A9296; border-radius: 9px; background: #fff; }
+.p-help { margin: 8px 0; font-size: 13px; color: #5A6366; }
+#portada.is-editing .pt-page { padding-bottom: 130px; }
+@media (max-width: 960px) { .p-bar { left: 50%; max-width: calc(100vw - 16px); bottom: calc(60vh + 8px); } }
