@@ -16,6 +16,7 @@ window.Portada = (() => {
       voltear: false,
       retrato: "assets/mateo-retrato.jpg", retratoAlt: "Mateo, dietista-nutricionista", firma: "Mateo · Dietista-nutricionista",
       nota: "Mejorar tu salud empieza aquí",
+      fotoTam: "150",
       stats: [
         { icono: "📚", v: "5", t: "Recursos interactivos" },
         { icono: "🔗", v: "1", t: "Enlace para todo" },
@@ -25,6 +26,7 @@ window.Portada = (() => {
     },
     acceso: { titulo: "Infórmate Academia", texto: "Tu planificación nutricional, semana a semana, siempre en el mismo enlace." },
     estilos: {},
+    mover: {},
     pie: { aviso: "La información de esta web es divulgativa y no sustituye una consulta individual.", texto: "© informate.nutrición", legal: "Aviso legal y privacidad" },
     colores: {
       oscuro: { fondo: "#0A1A12", superficie: "#12261B", letra: "#F3F7F1", acento: "#9BD94A", botonTexto: "#0A1A12" },
@@ -37,7 +39,7 @@ window.Portada = (() => {
   const LABELS = {
     nombre: "Nombre de la marca", logo: "Logotipo o foto pequeña", boton: "Texto del botón", titulo1: "Título · línea 1", titulo2: "Título · línea 2 (en color)",
     texto: "Texto", boton1: "Botón principal", stats: "Datos de la franja", icono: "Icono", v: "Valor", t: "Rótulo",
-    retrato: "Tu foto (círculo en el margen derecho)", retratoAlt: "Descripción de tu foto", firma: "Texto junto a tu foto", nota: "Texto de la flecha (a la derecha de la nevera)", icono: "Icono (palabra o emoji, p. ej. 🥗)",
+    fotoTam: "Tamaño de tu foto", retrato: "Tu foto (círculo en el margen derecho)", retratoAlt: "Descripción de tu foto", firma: "Texto junto a tu foto", nota: "Texto de la flecha (a la derecha de la nevera)", icono: "Icono (palabra o emoji, p. ej. 🥗)",
     titulo: "Título", foto: "Foto de fondo (cocina)", alt: "Descripción de la foto", voltear: "Voltear la foto en espejo", aviso: "Aviso sanitario", legal: "Enlace legal",
     oscuro: "Modo oscuro", claro: "Modo claro", fondo: "Fondo", superficie: "Tarjetas", letra: "Letra", acento: "Acento (titular, datos, botón)", botonTexto: "Letra del botón", tipografia: "Letra de los títulos"
   };
@@ -128,12 +130,60 @@ window.Portada = (() => {
           <ul class="pt-stats pt-in" style="--d:3">${h.stats.map((x, i) => `<li>${icon(x.icono)}<span><b ${e(`hero.stats.${i}.v`)}>${R(x.v)}</b><small ${e(`hero.stats.${i}.t`)}>${R(x.t)}</small></span></li>`).join("")}</ul>
         </div>
       </div>
-      <div class="pt-side"><div class="pt-arrow"><p class="pt-nota" ${e("hero.nota")}>${esc(h.nota)}</p><svg viewBox="0 0 60 32" aria-hidden="true"><path d="M50 3 C46 18 30 25 7 20"/><path d="M15 13 L7 20 L16 27"/></svg></div><div class="pt-who">${imgUrl(h.retrato) ? `<img src="${imgUrl(h.retrato)}" alt="${esc(h.retratoAlt)}" width="52" height="52">` : ""}<span ${e("hero.firma")}>${esc(h.firma)}</span></div></div>
+      <div class="pt-side"><div class="pt-arrow"><p class="pt-nota" ${e("hero.nota")}>${esc(h.nota)}</p><svg viewBox="0 0 80 32" aria-hidden="true"><path d="M74 16 L7 16"/><path d="M18 7 L7 16 L18 25"/></svg></div><div class="pt-who">${imgUrl(h.retrato) ? `<img src="${imgUrl(h.retrato)}" alt="${esc(h.retratoAlt)}" width="52" height="52">` : ""}<span ${e("hero.firma")}>${esc(h.firma)}</span></div></div>
     </section>
     </main>
     <footer class="pt-foot" data-g="pie"><div class="pt-wrap">${d.pie.aviso ? `<span class="pt-warn" ${e("pie.aviso")}>${R(d.pie.aviso)}</span>` : ""}<span ${e("pie.texto")}>${R(d.pie.texto)}</span><a href="legal.html" ${e("pie.legal")}>${R(d.pie.legal)}</a></div></footer>`;
     alignAll();
-    if (editing) markEditable();
+    if (editing && !moving) markEditable();
+    place();
+  }
+
+  /* ---------- colocación: tamaño de la foto, posiciones movidas a mano y flecha hacia la nevera ---------- */
+  const MOVE = { titulo: ".pt-hero h1", texto: ".pt-lead", boton: ".pt-cta", datos: ".pt-stats", flecha: ".pt-arrow", foto: ".pt-who" };
+  let moving = false, ro = null;
+  const screenKind = () => matchMedia("(max-width: 700px)").matches ? "m" : "d";   /* móvil y ordenador se colocan por separado */
+  function place() {
+    const hero = root?.querySelector(".pt-hero"); if (!hero) return;
+    const W = hero.clientWidth, H = hero.clientHeight, size = Math.min(320, Math.max(60, +data.hero.fotoTam || 150));
+    const img = root.querySelector(".pt-who img");
+    if (img) img.style.width = img.style.height = (screenKind() === "m" ? Math.min(120, Math.max(48, Math.round(size * .45))) : size) + "px";
+    for (const [k, sel] of Object.entries(MOVE)) {
+      const n = root.querySelector(sel); if (!n) continue;
+      const m = data.mover[screenKind() + "." + k];
+      n.style.translate = m ? `${Math.round(m.x * W)}px ${Math.round(m.y * H)}px` : "";
+    }
+    aim();
+    /* si la portada aún estaba oculta o cambia de tamaño, se vuelve a colocar */
+    if (window.ResizeObserver) { ro ||= new ResizeObserver(() => requestAnimationFrame(place)); if (ro.el !== hero) { ro.disconnect(); ro.observe(hero); ro.el = hero; } }
+  }
+  /* la flecha gira para señalar siempre el punto más cercano de la nevera, esté donde esté */
+  function aim() {
+    const svg = root.querySelector(".pt-arrow svg"), bg = root.querySelector(".pt-hero-bg"); if (!svg || !bg || !svg.clientWidth) return;
+    const a = svg.getBoundingClientRect(), b = bg.getBoundingClientRect(), x = a.left + a.width / 2, y = a.top + a.height / 2;
+    const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+    const tx = clamp(x, b.left + b.width * .60, b.left + b.width * .76), ty = clamp(y, b.top + b.height * .27, b.top + b.height * .82);
+    svg.style.rotate = (Math.atan2(ty - y, tx - x) * 180 / Math.PI - 180).toFixed(1) + "deg";
+  }
+  function setMoving(on) {
+    moving = on; root.classList.toggle("is-moving", on);
+    panel?.classList.toggle("is-min", on);
+    const m = panel?.querySelector("[data-min]"); if (m) m.textContent = on ? "Editar" : "Ver";
+    if (on) { unmark(); document.activeElement?.blur(); scrollTo(0, 0); } else markEditable();
+    bar.querySelector("[data-move]").textContent = on ? "Terminar de mover" : "Mover";
+    bar.querySelector(".p-bar-what").textContent = on ? "Arrastra con el ratón el título, el texto, el botón, los datos, la flecha o la foto" : "Selecciona un texto";
+    bar.querySelector("[data-size]").value = data.hero.fotoTam;
+    requestAnimationFrame(place); setTimeout(place, 60);
+  }
+  function drag(ev) {
+    if (!moving || ev.button || ev.target.closest(".p-bar, .p-panel")) return;
+    const hit = Object.entries(MOVE).find(([, sel]) => ev.target.closest(sel)); if (!hit) return;
+    const [k, sel] = hit, n = root.querySelector(sel), hero = root.querySelector(".pt-hero"), key = screenKind() + "." + k;
+    const start = data.mover[key] || { x: 0, y: 0 }, sx = ev.clientX, sy = ev.clientY;
+    ev.preventDefault(); n.setPointerCapture(ev.pointerId);
+    const go = e2 => { data.mover[key] = { x: +(start.x + (e2.clientX - sx) / hero.clientWidth).toFixed(4), y: +(start.y + (e2.clientY - sy) / hero.clientHeight).toFixed(4) }; place(); };
+    const stop = () => { n.removeEventListener("pointermove", go); n.removeEventListener("pointerup", stop); n.removeEventListener("pointercancel", stop); touch(false, false); };
+    n.addEventListener("pointermove", go); n.addEventListener("pointerup", stop); n.addEventListener("pointercancel", stop);
   }
 
   /* edición en la propia página */
@@ -217,6 +267,9 @@ window.Portada = (() => {
     bar = document.createElement("div"); bar.className = "p-bar"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "Formato del texto");
     const al = (v, t, d) => `<button type="button" data-al="${v}" title="${t}" aria-label="${t}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg></button>`;
     bar.innerHTML = `<span class="p-bar-what">Selecciona un texto</span>
+      <button type="button" data-move>Mover</button>
+      <label class="p-bar-size">Foto <input type="range" min="60" max="320" step="5" data-size aria-label="Tamaño de tu foto"></label>
+      <button type="button" data-unmove>Posiciones originales</button>
       <button type="button" data-fm="b" title="Negrita" aria-label="Negrita"><b>B</b></button>
       <label class="p-bar-col">Color <input type="color" value="#9bd94a" data-fm-color></label>
       <select data-fm="t" aria-label="Tamaño"><option value="-">Tamaño</option><option value="75">Pequeño</option><option value="">Normal</option><option value="125">Grande</option><option value="150">Más grande</option><option value="200">Enorme</option></select>
@@ -226,6 +279,8 @@ window.Portada = (() => {
     bar.addEventListener("mousedown", ev => { if (ev.target.closest("button")) ev.preventDefault(); });
     bar.addEventListener("click", ev => {
       const b = ev.target.closest("button"); if (!b) return;
+      if (b.dataset.move !== undefined) return setMoving(!moving);
+      if (b.dataset.unmove !== undefined) { data.mover = {}; touch(false, false); return place(); }
       if (b.dataset.al) return format("align", b.dataset.al);
       if (b.dataset.fm === "x") { format("x"); return format("align", ""); }
       format(b.dataset.fm);
@@ -235,6 +290,8 @@ window.Portada = (() => {
       if (t.matches("[data-fm-color]")) return format("c", t.value);
       if (t.matches("select") && t.value !== "-") { format(t.dataset.fm, t.value); t.value = "-"; }
     });
+    bar.querySelector("[data-size]").value = data.hero.fotoTam;
+    bar.addEventListener("input", ev => { if (ev.target.matches("[data-size]")) { data.hero.fotoTam = ev.target.value; place(); touch(false, false); } });
     root.append(bar);
   }
 
@@ -256,6 +313,7 @@ window.Portada = (() => {
     dlg.addEventListener("click", ev => { if (ev.target === dlg || ev.target.closest("[data-close]")) dlg.close(); });
     root.addEventListener("click", ev => {
       if (ev.target.closest(".p-panel, .p-bar")) return;
+      if (moving) return ev.preventDefault();
       if (editing) {
         if (ev.target.closest("a, button")) ev.preventDefault();
         const g = ev.target.closest("[data-g]")?.dataset.g; if (g && panel) openGroup(g);
@@ -278,11 +336,14 @@ window.Portada = (() => {
     root.addEventListener("focusout", ev => { if (editing && ev.target.closest?.("[data-e]")) drawPanel(); });
     root.addEventListener("paste", ev => { if (editing && ev.target.closest?.("[data-e]")) { ev.preventDefault(); document.execCommand("insertText", false, ev.clipboardData.getData("text/plain").replace(/\s+/g, " ")); } });
     document.addEventListener("selectionchange", () => { if (editing && bar) keepSel(); });
+    root.addEventListener("pointerdown", drag);
+    root.addEventListener("dragstart", ev => { if (moving) ev.preventDefault(); });
+    addEventListener("resize", place);
     addEventListener("beforeunload", ev => { if (dirty) ev.preventDefault(); });
   }
 
   function show(opts = {}) {
-    mount(); editing = false; panel?.remove(); panel = null; bar?.remove(); bar = null; root.classList.remove("is-editing");
+    mount(); editing = false; moving = false; root.classList.remove("is-moving"); panel?.remove(); panel = null; bar?.remove(); bar = null; root.classList.remove("is-editing");
     render(); scrollTo(0, 0);
     if (opts.open) setTimeout(openAuth, 60);
   }
@@ -295,6 +356,7 @@ window.Portada = (() => {
     if (IMAGES.includes(k)) return `<div class="p-f"><label for="${id}">${label(k)}</label><input type="text" ${a} value="${esc(String(v).startsWith("data:") ? "(imagen subida)" : v)}" autocomplete="off"><label class="p-up">Subir imagen<input type="file" accept="image/png,image/jpeg,image/webp" data-up="${path}"></label></div>`;
     if (typeof v === "boolean") return `<div class="p-f p-chk"><input type="checkbox" ${a}${v ? " checked" : ""}><label for="${id}">${label(k)}</label></div>`;
     let input;
+    if (k === "fotoTam") return `<div class="p-f"><label for="${id}">${label(k)}</label><input type="range" min="60" max="320" step="5" ${a} value="${esc(v)}"></div>`;
     if (k === "tipografia") input = `<select ${a}>${FONTS.map(f => `<option${f === v ? " selected" : ""}>${f}</option>`).join("")}</select>`;
     else if (k === "icono") input = `<input type="text" list="pt-icons" ${a} value="${esc(v)}" autocomplete="off">`;
     else if (path.includes("colores.") && hex(v)) input = `<input type="color" ${a} value="${esc(v)}">`;
@@ -361,7 +423,7 @@ window.Portada = (() => {
   async function edit(opts) {
     mount(); await load(opts.sb);
     root.querySelector(".pt-modal")?.close();
-    editing = true; dirty = false;
+    editing = true; dirty = false; moving = false; root.classList.remove("is-moving");
     let draft = null; try { draft = valid(JSON.parse(localStorage.getItem(DRAFT))); } catch {}
     if (draft && JSON.stringify(draft) !== JSON.stringify(data)) { data = draft; dirty = true; }
     root.classList.add("is-editing"); document.body.dataset.state = "portada";
@@ -387,8 +449,9 @@ window.Portada = (() => {
       const d = b.dataset;
       const sure = () => { if (armed === b) { armed = null; return true; } armed = b; const old = b.textContent; b.textContent = "¿Seguro? Pulsa otra vez"; setTimeout(() => { if (armed === b) armed = null; b.textContent = old; }, 3000); return false; };
       if (b.classList.contains("p-pub")) return publish();
+      if (d.min !== undefined && moving) return setMoving(false);
       if (d.min !== undefined) { panel.classList.toggle("is-min"); b.textContent = panel.classList.contains("is-min") ? "Editar" : "Ver"; return; }
-      if (d.exit !== undefined) { editing = false; unmark(); panel.remove(); panel = null; bar?.remove(); bar = null; root.classList.remove("is-editing"); return opts.onExit(); }
+      if (d.exit !== undefined) { editing = false; moving = false; root.classList.remove("is-moving"); unmark(); panel.remove(); panel = null; bar?.remove(); bar = null; root.classList.remove("is-editing"); return opts.onExit(); }
       if (d.add) { const a = get(data, d.add), last = a[a.length - 1]; a.push(isObj(last) ? Object.fromEntries(Object.entries(clone(last)).map(([k, v]) => [k, typeof v === "string" && k !== "icono" ? "" : v])) : ""); return touch(true); }
       if (d.del) { const [p, n] = d.del.split("|"), a = get(data, p); if (a.length <= 1) return say("Deja al menos un elemento."); if (!sure()) return; a.splice(+n, 1); return touch(true); }
       if (d.mv) { const [p, n, dir] = d.mv.split("|"), a = get(data, p), i = +n, j = i + +dir; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; return touch(true); }

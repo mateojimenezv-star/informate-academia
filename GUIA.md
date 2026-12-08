@@ -64,6 +64,7 @@ Quien abre el enlace ve una foto de cocina con nevera a toda pantalla y, encima,
 - **Tu foto:** en *Primera pantalla → Tu foto* (círculo en el margen derecho); se cambia con **Subir imagen**. Debajo, *Texto junto a tu foto*.
 - **Flecha:** *Primera pantalla → Texto de la flecha* (por defecto «Mejorar tu salud empieza aquí»). Va en el margen derecho, apuntando a la nevera, encima de tu foto.
 - **Iconos de la franja de datos:** escribe una palabra de la lista (libro, check, hoja, persona, calendario, etiqueta, grafico, plato, gota) o pega cualquier emoji.
+- **Mover cosas:** en la barra de abajo pulsa **Mover** y arrastra título, texto, botón, datos, flecha o foto. La flecha gira sola hacia la nevera. **Foto** cambia su tamaño y **Posiciones originales** lo deshace. Ordenador y móvil se colocan por separado.
 Nada se ve hasta pulsar **Publicar**.
 
 Para probar sin base de datos: `index.html?demo&portada` (lo que ve el visitante) e `index.html?demo` → **Editar portada**.
