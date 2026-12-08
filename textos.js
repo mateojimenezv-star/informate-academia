@@ -17,9 +17,11 @@ window.Textos = (() => {
 
   function apply(el) {
     if (!eligible(el)) return;
-    if (el.childElementCount === 0) el.__k = keyOf(el);   /* texto de origen; si la aplicación lo cambia, se vuelve a leer */
+    /* texto de origen. Solo se vuelve a leer si lo que se ve no es un cambio nuestro (o la aplicación lo ha sustituido):
+       si no, el texto ya editado pasaría a ser el «original» y el siguiente cambio se perdería al recargar */
+    if (el.childElementCount === 0 && (el.dataset.txv === undefined || keyOf(el) !== el.__shown)) { el.__k = keyOf(el); delete el.dataset.txv; }
     const k = el.__k, v = map.t[k], a = map.a[k];
-    if (v !== undefined && el.dataset.txv !== v) { el.innerHTML = R.html(v); el.dataset.txv = v; }
+    if (v !== undefined && el.dataset.txv !== v) { el.innerHTML = R.html(v); el.dataset.txv = v; el.__shown = keyOf(el); }
     else if (v === undefined && el.dataset.txv !== undefined) { el.textContent = k; delete el.dataset.txv; }
     if (ALIGN.includes(a)) { el.style.display = "block"; el.style.textAlign = a; el.dataset.txa = "1"; }
     else if (el.dataset.txa) { el.style.display = ""; el.style.textAlign = ""; delete el.dataset.txa; }
@@ -63,8 +65,10 @@ window.Textos = (() => {
   }
   function store(el, value) {
     const k = el.__k; if (k === undefined) return;
-    if (value === k || value === "") delete map.t[k]; else map.t[k] = value;
+    if (!keyOf(el)) value = "";   /* borrado: se guarda vacío; «Texto original» o «Restaurar todos» lo recuperan */
+    if (value === k) delete map.t[k]; else map.t[k] = value;
     el.dataset.txv = map.t[k] ?? ""; if (map.t[k] === undefined) delete el.dataset.txv;
+    el.__shown = keyOf(el);
     persist();
   }
   const persist = () => { for (const k of Object.keys(map.a)) if (!map.a[k]) delete map.a[k]; save(JSON.stringify(map)); };

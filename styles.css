@@ -650,6 +650,8 @@ button.nav-item { width: 100%; border: 0; background: none; font-family: inherit
 /* editar los textos de toda la web (textos.js) */
 body.tx-editing [data-tx="e"] { outline: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; cursor: text; border-radius: 3px; }
 body.tx-editing [data-tx="e"]:hover { outline-color: var(--accent); }
+body.tx-editing [data-tx="e"]:empty { display: inline-block; min-width: 3em; min-height: 1em; }   /* un texto borrado se puede volver a pulsar */
+body:not(.tx-editing) :is(.dc-same, .dc-verdict):has(> span:empty) { display: none; }   /* sin frase, no queda la caja con el icono */
 body.tx-editing [data-tx="e"]:focus { outline: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .tx-bar { left: 50% !important; top: auto !important; bottom: 14px; translate: -50% 0; max-width: min(760px, calc(100vw - 16px)); justify-content: center; z-index: 90; }
 .tx-what { flex: 1 0 100%; text-align: center; font-size: var(--fs-13); color: var(--ink-soft); }
