@@ -260,12 +260,12 @@
           <p class="plate-hint" hidden>Gira el plato y pulsa un alimento</p>
           <aside class="plate-panel" tabindex="-1" aria-label="Detalle de la zona del plato" aria-live="polite"></aside>
         </div>
-        <ul class="plate-zones" aria-label="Zonas del plato">${zs.map(z => `<li><button type="button" class="plate-chip" data-zone="${esc(z.id)}" aria-expanded="false" disabled><span class="plate-chip-n">${esc(z.name)}</span><span class="plate-chip-s">${esc(z.share)}</span></button></li>`).join("")}</ul>
+        <ul class="plate-zones" aria-label="Zonas del plato">${zs.map(z => `<li><button type="button" class="plate-chip" data-zone="${esc(z.id)}" aria-expanded="false" disabled><span class="plate-chip-n">${RT(z.name)}</span><span class="plate-chip-s">${esc(z.share)}</span></button></li>`).join("")}</ul>
       </section>`;
   };
   const plateFallback = zs => `<p class="file-meta">No se ha podido cargar el visor 3D (hace falta conexión a internet y un navegador con WebGL). Aquí tienes el contenido en texto:</p>
-    ${zs.map(z => `<h2 class="blk-h">${esc(z.title || z.name)} <span class="file-meta">${esc(z.share)}</span></h2><p class="blk-p">${esc(z.text)}</p>${z.examples ? `<p class="blk-p"><strong>Ejemplos:</strong> ${esc(z.examples)}</p>` : ""}${z.tip ? `<p class="blk-p"><strong>Consejo:</strong> ${esc(z.tip)}</p>` : ""}`).join("")}`;
-  const plateEditor = (b, i) => `<div class="plate-ed">${zonesOf(b).map((z, zi) => `<details class="plate-ed-z"><summary>${esc(z.name || z.id)}</summary>
+    ${zs.map(z => `<h2 class="blk-h">${RT(z.title || z.name)} <span class="file-meta">${RT(z.share)}</span></h2><p class="blk-p">${RT(z.text)}</p>${z.examples ? `<p class="blk-p"><strong>Ejemplos:</strong> ${RT(z.examples)}</p>` : ""}${z.tip ? `<p class="blk-p"><strong>Consejo:</strong> ${RT(z.tip)}</p>` : ""}`).join("")}`;
+  const plateEditor = (b, i) => `<div class="plate-ed">${zonesOf(b).map((z, zi) => `<details class="plate-ed-z"><summary>${esc(PL(z.name || z.id))}</summary>
       ${PLATE_FIELDS.map(([k, label, long]) => `<label class="pf"><span>${label}</span>${long ? `<textarea class="ed-text" data-f="plate-field" data-bi="${i}" data-zid="${z.id}" data-k="${k}">${esc(z[k] || "")}</textarea>` : `<input class="ed-input" data-f="plate-field" data-bi="${i}" data-zid="${z.id}" data-k="${k}" value="${esc(z[k] || "")}">`}</label>`).join("")}</details>`).join("")}
     <button class="mini danger" data-act="plate-reset" data-bi="${i}">Restaurar textos de ejemplo<span class="arm-t"> · ¿Seguro?</span></button></div>`;
   let plates = [];
@@ -305,7 +305,7 @@
             <button class="mini" data-act="sec-up" data-sid="${sec.id}" aria-label="Subir sección" ${ix === 0 ? "disabled" : ""}>${ico("up")}</button>
             <button class="mini" data-act="sec-down" data-sid="${sec.id}" aria-label="Bajar sección" ${ix === allSecs.length - 1 ? "disabled" : ""}>${ico("down")}</button>
             ${delBtn("sec-del", `data-sid="${sec.id}"`, "Eliminar sección")}</div>`
-        : `<h2 class="sec-head"><button class="sec-toggle" type="button" data-act="sec-toggle" data-sid="${sec.id}" aria-expanded="${!closed.has(sec.id)}" aria-controls="body-${sec.id}"><span class="sec-title">${esc(sec.title)}</span><span class="sec-count">${done}/${items.length}</span>${!sec.published && isAdmin() ? `<span class="pill draft">Borrador</span>` : ""}${ico("down", "chev")}</button></h2>`;
+        : `<h2 class="sec-head"><button class="sec-toggle" type="button" data-act="sec-toggle" data-sid="${sec.id}" aria-expanded="${!closed.has(sec.id)}" aria-controls="body-${sec.id}"><span class="sec-title">${RT(sec.title)}</span><span class="sec-count">${done}/${items.length}</span>${!sec.published && isAdmin() ? `<span class="pill draft">Borrador</span>` : ""}${ico("down", "chev")}</button></h2>`;
       const rows = items.map((it, ii) => editing
         ? `<div class="ed-item"><div class="ed-bar">
             ${dArea() === "planificacion" ? `<select class="ed-select" data-f="item-type" data-iid="${it.id}" aria-label="Tipo">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${it.type === k ? "selected" : ""}>${v}</option>`).join("")}</select>` : ""}
@@ -316,7 +316,7 @@
             ${delBtn("item-del", `data-iid="${it.id}"`, "Eliminar documento")}</div></div>`
         : `<div class="item ${P(it.id).done ? "done" : ""}">
             <button class="check" data-act="toggle-item" data-iid="${it.id}" aria-pressed="${!!P(it.id).done}" ${ro ? "disabled" : ""} aria-label="${ro ? "Estado de" : "Marcar"} «${esc(PL(it.title))}»${ro ? ": " + (P(it.id).done ? "completado por el paciente" : "pendiente") : " como completado"}"><span class="circle">${ico("check")}</span></button>
-            <a class="item-link" href="${base()}/${it.id}"><span class="item-ico">${ico(itemIcon(it))}</span><span class="item-title">${esc(PL(it.title))}</span></a></div>`).join("");
+            <a class="item-link" href="${base()}/${it.id}"><span class="item-ico">${ico(itemIcon(it))}</span><span class="item-title">${RT(it.title)}</span></a></div>`).join("");
       const add = editing ? `<div class="ed-bar"><button class="ed-add" data-act="item-add" data-sid="${sec.id}">${ico("plus")} Añadir documento</button>${dArea() === "recursos" ? `<button class="ed-add" data-act="plate-add" data-sid="${sec.id}">${ico("plato")} Añadir plato de Harvard 3D</button><button class="ed-add" data-act="label-add" data-sid="${sec.id}">${ico("etiqueta")} Añadir guía del etiquetado</button><button class="ed-add" data-act="nutri-add" data-sid="${sec.id}">${ico("nutri")} Añadir Nutri-Score</button><button class="ed-add" data-act="decide-add" data-sid="${sec.id}">${ico("decide")} Añadir toma de decisiones</button><button class="ed-add" data-act="ultra-add" data-sid="${sec.id}">${ico("ultra")} Añadir ultraprocesados</button>` : ""}</div>` : "";
       const isClosed = closed.has(sec.id) && !editing && !flat;
       return `<section class="sec${isClosed ? " closed" : ""}">${flat ? "" : head}<div class="sec-body" id="body-${sec.id}" ${isClosed ? "hidden" : ""}>${rows}${add}</div></section>`;
@@ -344,7 +344,7 @@
     const title = words(a.title);
     const about = ro
       ? `<p>${esc(a.intro)}</p><p>${s.done} de ${s.total} documentos publicados completados por esta persona.</p>${secs.some(x => !x.published) ? `<p>Las semanas en borrador no las ve todavía.</p>` : ""}`
-      : editing && isAdmin() ? `<textarea class="ed-text" data-f="area-intro" aria-label="Descripción de la página">${esc(intro(route.area))}</textarea>` : `<p>${esc(intro(route.area))}</p>`;
+      : editing && isAdmin() ? `<textarea class="ed-text" data-f="area-intro" aria-label="Descripción de la página">${esc(intro(route.area))}</textarea>` : `<p>${RT(intro(route.area))}</p>`;
     return `<div class="page">
       <div class="col-main">
         ${editing || ro ? `<h1 class="title">${title}</h1>` : `<div class="title-row"><h1 class="title">${title}</h1>${contBtn()}</div>`}
@@ -415,7 +415,7 @@
             if (!b.path) return "";
             return `<button class="file-card" data-act="open-file" data-bi="${i}" ${DEMO ? "disabled" : ""}>
               <span class="file-tag">${fileKind(b.mime, b.name)}</span>
-              <span class="file-body"><span class="file-title">${esc(b.text || b.name)}</span><span class="file-meta">${fmtSize(b.size || 0)} · ${DEMO ? "Disponible con la base de datos conectada" : "Abrir o descargar"}</span></span>
+              <span class="file-body"><span class="file-title">${RT(b.text || b.name)}</span><span class="file-meta">${fmtSize(b.size || 0)} · ${DEMO ? "Disponible con la base de datos conectada" : "Abrir o descargar"}</span></span>
               ${ico("down", "file-dl")}</button>`;
           }
           if (b.t === "check") { const on = !!chk[bk(b, i)]; return `<div class="blk-check ${on ? "on" : ""}"><button class="check" data-act="toggle-block" data-bi="${i}" aria-pressed="${on}" ${ro ? "disabled" : ""} aria-label="Marcar «${esc(PL(b.text))}»"><span class="circle">${ico("check")}</span></button><span class="txt">${RT(b.text)}</span></div>`; }
@@ -424,7 +424,7 @@
     const title = editing ? `<input class="ed-input" data-f="item-title" data-iid="${item.id}" value="${esc(item.title)}" aria-label="Título">` : richTitle(item.title);
     const checks = item.blocks.map((b, i) => [b, i]).filter(([b]) => b.t === "check"), cd = checks.filter(([b, i]) => chk[bk(b, i)]).length;
     return `<article class="doc${item.blocks.some(b => b.t === "plate" || b.t === "label" || b.t === "nutri" || b.t === "decide" || b.t === "ultra") ? " doc-wide" : ""}">
-      <p class="crumb">${esc(area().title)}${(sec.title || "").trim() === area().title.trim() ? "" : ` · ${esc(sec.title)}`}${checks.length ? ` · <span class="cc">${cd}/${checks.length}</span> en la cesta` : ""}${!sec.published && isAdmin() ? ` · <span class="pill draft">Borrador</span>` : ""}</p>
+      <p class="crumb">${esc(area().title)}${(sec.title || "").trim() === area().title.trim() ? "" : ` · ${esc(PL(sec.title))}`}${checks.length ? ` · <span class="cc">${cd}/${checks.length}</span> en la cesta` : ""}${!sec.published && isAdmin() ? ` · <span class="pill draft">Borrador</span>` : ""}</p>
       <h1 class="title">${title}</h1>
       <div class="body">${blocks}</div>
       <div class="doc-actions">
@@ -567,7 +567,7 @@
     const plateItem = S.items.find(i => (i.blocks || []).some(b => b.t === "plate"));
     if (!plateItem) return false;
     /* vale cualquier sección general de Planificación cuyo título mencione «Harvard» (p. ej. «Plato de Harvard» o «Plato Harvard») */
-    const isPlateSec = s => s.area === "planificacion" && s.patient_id === null && /harvard/i.test(s.title || "");
+    const isPlateSec = s => s.area === "planificacion" && s.patient_id === null && /harvard/i.test(PL(s.title || ""));
     const cur = S.sections.find(s => s.id === plateItem.section_id) || {};
     if (isPlateSec(cur)) return false;
     let dest = S.sections.filter(isPlateSec).sort(byPos)[0];
@@ -632,7 +632,7 @@
     "week-add"() { run(async () => {
       if (!S.viewPatient) return;
       const mine = S.sections.filter(s => s.area === "planificacion" && s.patient_id === S.viewPatient);
-      const n = Math.max(0, ...mine.map(s => +((/^Semana (\d+)/.exec(s.title) || [])[1] || 0))) + 1;
+      const n = Math.max(0, ...mine.map(s => +((/^Semana (\d+)/.exec(PL(s.title)) || [])[1] || 0))) + 1;
       const w = window.academiaSeed.week(n, S.viewPatient); w.sections[0].pos = mine.length;
       S.sections.push(...w.sections); S.items.push(...w.items);
       w.sections.forEach(x => touch("acad_sections", x)); w.items.forEach(x => touch("acad_items", x)); await flush(); render(false);
@@ -765,9 +765,8 @@
   /* ---------- barra de formato: color, tamaño, letra y negrita para la parte seleccionada de un texto ----------
      Inserta marcas en el propio texto ([c=#hex]…[/c], [t=150]…[/t], [f=serif]…[/f], [b]…[/b]); se guardan como el resto del texto
      y data.js (academiaRich) las convierte al mostrarlas. Sin selección, se aplica al campo entero (p. ej. todo el título). */
-  const RICH_F = new Set(["blk-text", "label-field", "nutri-field", "decide-field", "ultra-field", "item-title"]);
-  const richField = el => el && el.matches && el.matches("input.ed-input, textarea.ed-text") && el.type !== "number" && RICH_F.has(el.dataset.f)
-    && !(el.dataset.f === "blk-text" && (curItem() || {}).item && ((curItem().item.blocks[+el.dataset.bi] || {}).t === "file"));
+  const RICH_F = new Set(["blk-text", "label-field", "nutri-field", "decide-field", "ultra-field", "item-title", "sec-title", "area-intro", "plate-field"]);
+  const richField = el => el && el.matches && el.matches("input.ed-input, textarea.ed-text") && el.type !== "number" && RICH_F.has(el.dataset.f);
   const rtBar = document.createElement("div");
   rtBar.className = "rt-bar"; rtBar.hidden = true;
   rtBar.setAttribute("role", "toolbar"); rtBar.setAttribute("aria-label", "Formato de la parte seleccionada");
@@ -904,8 +903,8 @@
     const label = login ? "Entrar" : signup ? "Crear mi cuenta" : forgot ? "Enviarme el enlace" : "Guardar contraseña nueva";
     $("#auth").innerHTML = `<div class="auth-card">
       <img class="auth-photo" src="assets/mateo-avatar.jpg" alt="Mateo, nutricionista y dietista" width="72" height="72">
-      <h2>${esc(window.Portada.data.acceso.titulo)}</h2>
-      <p class="lede">${reset || forgot ? lede : esc(window.Portada.data.acceso.texto)}</p>
+      <h2>${RT(window.Portada.data.acceso.titulo)}</h2>
+      <p class="lede">${reset || forgot ? lede : RT(window.Portada.data.acceso.texto)}</p>
       ${login || signup ? `<div class="tabs" role="tablist"><button role="tab" type="button" data-mode="login" aria-selected="${login}">Entrar</button><button role="tab" type="button" data-mode="signup" aria-selected="${signup}">Crear cuenta</button></div>` : ""}
       <form class="auth-form" id="auth-form" novalidate>
         ${signup ? `<label class="field">Nombre<input name="name" autocomplete="name" required></label>` : ""}

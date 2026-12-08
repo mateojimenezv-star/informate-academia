@@ -8,6 +8,8 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { buildScene } from "./plato-escena.js";
 
 const esc = (s = "") => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+/* texto con formato (data.js): color, negrita, tamaño, letra y alineación */
+const rich = s => window.academiaRich ? window.academiaRich.html(s) : esc(s);
 const fine = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const phone = () => matchMedia("(max-width: 760px)").matches;
@@ -210,11 +212,11 @@ export function mountPlate(root, zoneData) {
     const z = data.get(id) || {};
     panel.innerHTML = `<button type="button" class="plate-close" aria-label="Cerrar">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      ${z.share ? `<span class="plate-share">${esc(z.share)}</span>` : ""}
-      <h3 class="plate-title">${esc(z.title || z.name || "")}</h3>
-      ${z.text ? `<p class="plate-text">${esc(z.text)}</p>` : ""}
-      ${z.examples ? `<p class="plate-ex"><strong>Ejemplos</strong>${esc(z.examples)}</p>` : ""}
-      ${z.tip ? `<p class="plate-tip"><strong>Consejo</strong>${esc(z.tip)}</p>` : ""}`;
+      ${z.share ? `<span class="plate-share">${rich(z.share)}</span>` : ""}
+      <h3 class="plate-title">${rich(z.title || z.name || "")}</h3>
+      ${z.text ? `<p class="plate-text">${rich(z.text)}</p>` : ""}
+      ${z.examples ? `<p class="plate-ex"><strong>Ejemplos</strong>${rich(z.examples)}</p>` : ""}
+      ${z.tip ? `<p class="plate-tip"><strong>Consejo</strong>${rich(z.tip)}</p>` : ""}`;
     panel.querySelector(".plate-close").addEventListener("click", () => closeZone());
   }
 

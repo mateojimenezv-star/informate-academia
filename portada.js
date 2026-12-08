@@ -130,7 +130,7 @@ window.Portada = (() => {
           <ul class="pt-stats pt-in" style="--d:3">${h.stats.map((x, i) => `<li>${icon(x.icono)}<span><b ${e(`hero.stats.${i}.v`)}>${R(x.v)}</b><small ${e(`hero.stats.${i}.t`)}>${R(x.t)}</small></span></li>`).join("")}</ul>
         </div>
       </div>
-      <div class="pt-side"><div class="pt-arrow"><p class="pt-nota" ${e("hero.nota")}>${esc(h.nota)}</p><svg viewBox="0 0 80 32" aria-hidden="true"><path d="M74 16 L7 16"/><path d="M18 7 L7 16 L18 25"/></svg></div><div class="pt-who">${imgUrl(h.retrato) ? `<img src="${imgUrl(h.retrato)}" alt="${esc(h.retratoAlt)}" width="52" height="52">` : ""}<span ${e("hero.firma")}>${esc(h.firma)}</span></div></div>
+      <div class="pt-side"><div class="pt-arrow"><p class="pt-nota" ${e("hero.nota")}>${R(h.nota)}</p><svg viewBox="0 0 80 32" aria-hidden="true"><path d="M74 16 L7 16"/><path d="M18 7 L7 16 L18 25"/></svg></div><div class="pt-who">${imgUrl(h.retrato) ? `<img src="${imgUrl(h.retrato)}" alt="${esc(h.retratoAlt)}" width="52" height="52">` : ""}<span ${e("hero.firma")}>${R(h.firma)}</span></div></div>
     </section>
     </main>
     <footer class="pt-foot" data-g="pie"><div class="pt-wrap">${d.pie.aviso ? `<span class="pt-warn" ${e("pie.aviso")}>${R(d.pie.aviso)}</span>` : ""}<span ${e("pie.texto")}>${R(d.pie.texto)}</span><a href="legal.html" ${e("pie.legal")}>${R(d.pie.legal)}</a></div></footer>`;
