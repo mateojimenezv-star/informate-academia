@@ -44,7 +44,9 @@
 .dc-lane { display: grid; gap: 6px; padding: 12px 14px 10px; border-radius: var(--r); background: var(--bg); box-shadow: inset 0 0 0 1px var(--line-soft); }
 .dc-lane-l { font-size: var(--fs-13); font-weight: 700; color: var(--ink-soft); }
 .dc-tokens { display: flex; gap: 4px; min-height: 58px; align-items: end; }
-.dc-tok { flex: 0 1 calc((100% - 20px) / 6); min-width: 0; }
+.dc-tok { min-width: 0; }
+.dc-lane-meat .dc-tokens { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 2px; }
+.dc-lane-leg .dc-tok { width: calc((100% - 20px) / 11); }
 .dc-lane-meat { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dc-meat) 38%, var(--line-soft)); }
 .dc-lane-leg { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dc-veg) 38%, var(--line-soft)); }
 /* la cifra 12 : 1 es la pieza fuerte de la diapositiva: una ficha de tinta con numerales de la serif */
@@ -108,7 +110,7 @@
 .dc-x { padding: 3px 9px; border-radius: 99px; font-size: var(--fs-12); font-weight: 800; color: #fff; background: var(--dc-meat-ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18); }
 .dc-x[hidden] { display: none; }
 .dc-row-leg .dc-x { background: var(--dc-leg-ink); }
-.dc-icons { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
+.dc-icons { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 3px; }
 .dc-row-leg .dc-icons { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .dc-ic { position: relative; display: block; aspect-ratio: 1; }
 .dc-ic > span { position: absolute; inset: 0; }
@@ -128,3 +130,19 @@
 /* tablet con el menú lateral: las cifras del estudio caben en su tarjeta */
 @container lbl (min-width: 660px) and (max-width: 760px) { .dc-m-v { font-size: var(--fs-18); } .dc-m-n { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; } }
 @media (prefers-reduced-motion: reduce) { .dc-face, .dc-m, .dc-tok, .dc-ic-c, .dc-donut-fg, .dc-badge { transition: none !important; } .dc-heart { animation: none; } }
+
+/* 3 · un día de carne frente a un mes de legumbres */
+.dc-month { gap: 10px; }
+.dc-cal { display: grid; gap: 6px; padding: 10px 12px 12px; border-radius: var(--r); background: var(--bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dc-meat) 38%, var(--line-soft)); }
+.dc-cal-leg { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dc-veg) 38%, var(--line-soft)); }
+.dc-cal-h { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: var(--fs-14); font-weight: 700; }
+.dc-cal-h b { font-size: var(--fs-16); font-variant-numeric: tabular-nums; }
+.dc-cal-h small { font-size: var(--fs-12); font-weight: 600; color: var(--ink-soft); }
+.dc-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.dc-wd { text-align: center; font-size: var(--fs-12); font-weight: 600; color: var(--ink-soft); }
+.dc-day { position: relative; height: 34px; display: grid; place-items: center; border-radius: 7px; background: var(--raised); box-shadow: inset 0 0 0 1px var(--line-soft); }
+.dc-day i { position: absolute; top: 1px; left: 4px; font-style: normal; font-size: 9px; color: var(--ink-soft); }
+.dc-day .dc-art { width: 28px; }
+.dc-day.on { box-shadow: inset 0 0 0 2px var(--dc-meat); }
+.dc-cal-leg .dc-day.on { box-shadow: inset 0 0 0 2px var(--dc-veg); }
+.dc-eq { margin: 0; text-align: center; font: 600 var(--fs-22)/1.25 var(--font-display); text-wrap: balance; }

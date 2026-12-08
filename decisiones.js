@@ -1,4 +1,4 @@
-/* Recurso «Toma de decisiones en salud»: 4 diapositivas interactivas (bloque «decide»).
+/* Recurso «Toma de decisiones en salud»: 5 diapositivas interactivas (bloque «decide»).
    Se usa dentro de la Academia (textos editables) y en decisiones.html (textos por defecto).
    Reutiliza la navegación de etiquetado.js (window.academiaLabel) y los estilos de etiquetado.css y nutriscore.css.
    window.academiaDecide.html(slides) devuelve el marcado; mount(root) le da vida y devuelve { dispose }.
@@ -39,11 +39,11 @@
   /* diapositiva final: raciones a la semana, lo recomendado frente a la media española (Cerrillo et al., 2023).
      f = cuánto se rellena cada icono (0 a 1); n = rótulo; x = multiplicador frente a lo recomendado */
   const ROWS = [
-    /* «rec» = recomendación (0–3 de carne, al menos 4 de legumbres); «esp» = consumo real por persona: kilos al año ÷ 52 semanas,
-       en raciones (125 g de carne; 70 g de legumbres). Solo consumo en los hogares, 2025 (MAPA, año móvil a diciembre).
-       Carne: 43,11 kg ÷ 52 ≈ 829 g ≈ 6,6 raciones. Legumbres: 3,47 kg ÷ 52 ≈ 67 g ≈ 0,95 raciones. */
-    { k: "meat", art: "steak", t: "Carne", icons: 8, rec: { f: [1, 1, 1, 0, 0, 0, 0, 0], n: "0–3" }, esp: { f: [1, 1, 1, 1, 1, 1, .6, 0], n: "6,6", x: "×2,2 del máximo" } },
-    { k: "leg", art: "lentils", t: "Legumbres", icons: 4, rec: { f: [1, 1, 1, 1], n: "≥ 4" }, esp: { f: [.95, 0, 0, 0], n: "0,95", x: "×0,2 del mínimo" } }
+    /* «rec» = recomendación (0–3 de carne, al menos 4 de legumbres); «esp» = consumo por persona: kilos al año ÷ 52 semanas,
+       en raciones (125 g de carne; 70 g de legumbres).
+       Carne: 110 kg ÷ 52 ≈ 2.115 g ≈ 16,9 raciones. Legumbres: 3,36 kg ÷ 52 ≈ 65 g ≈ 0,9 raciones (MAPA, hogares, 2024). */
+    { k: "meat", art: "steak", t: "Carne", icons: 17, rec: { f: [1, 1, 1], n: "0–3" }, esp: { f: [...Array(16).fill(1), .9], n: "17", x: "×5,6 del máximo" } },
+    { k: "leg", art: "lentils", t: "Legumbres", icons: 4, rec: { f: [1, 1, 1, 1], n: "≥ 4" }, esp: { f: [.9, 0, 0, 0], n: "0,9", x: "×0,2 del mínimo" } }
   ];
 
   function html(slides) {
@@ -53,8 +53,9 @@
     const S = (id, inner) => `<div class="lbl-slide ns-slide dc-slide dc-slide-${id}" data-slide="${id}" role="group" aria-roledescription="diapositiva" aria-label="${n(id)} de ${slides.length}"${fmt(s[id])}>${inner}</div>`;
     const eyebrow = id => `<p class="ns-eyebrow"><span>${String(n(id)).padStart(2, "0")}</span>${esc(String(s[id].name || "").split(" · ").pop())}</p>`;
     const copy = (id, extra = "") => `<div class="lbl-copy">${eyebrow(id)}<h2 class="lbl-h">${R(s[id].title)}</h2>${para(s[id].text)}${extra}</div>`;
-    /* relación carne:legumbres de la diapositiva 2 (editable; entero de 1 a 12) */
-    const ratio = Math.max(1, Math.min(12, Math.round(parseFloat(String((s.espana || {}).ratio || "12").replace(",", "."))) || 12));
+    /* relación carne:legumbres de la diapositiva 2 (editable; entero de 1 a 40) */
+    const ratio = Math.max(1, Math.min(40, Math.round(parseFloat(String((s.espana || {}).ratio || "33").replace(",", "."))) || 33));
+    const week = ["L", "M", "X", "J", "V", "S", "D"].map(d => `<b class="dc-wd">${d}</b>`).join("");
     const note = id => (s[id].note ? `<p class="ns-fine dc-note">${R(s[id].note)}</p>` : "");
 
     return `<section class="lbl ns dc" aria-roledescription="presentación" aria-label="Toma de decisiones en salud" tabindex="-1">
@@ -83,8 +84,21 @@
             <div class="dc-lane dc-lane-leg"><span class="dc-lane-l">Legumbres</span><div class="dc-tokens" data-dc-leg><span class="dc-tok" style="--i:6">${art("lentils")}</span></div></div>
             <button type="button" class="dc-badge" data-dc-replay aria-label="Repetir la animación: relación de ${ratio} a 1" data-ratio="${ratio}"><b data-dc-n>${ratio}</b><i>:</i><b>1</b></button>
             ${note("espana")}
-            <div class="dc-next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg><span>A continuación: qué pasa si cambiamos la fuente de la proteína<em>The OMNIVEG study: health outcomes of shifting from a traditional to a vegan Mediterranean diet in healthy men</em></span></div>
           </div></figure>`)}
+        ${s.mes ? S("mes", `${copy("mes")}
+          <figure class="lbl-fig"><div class="ns-panel dc-panel dc-month" style="--tint:#D08236">
+            <div class="dc-cal dc-cal-meat" role="img" aria-label="Calendario de un mes: unos 280 gramos de carne cada día">
+              <p class="dc-cal-h"><span>Carne</span><b>≈ 280 g <small>cada día</small></b></p>
+              <div class="dc-days" aria-hidden="true">${week}${Array.from({ length: 30 }, (_, i) => `<span class="dc-day${i ? "" : " on"}"><i>${i + 1}</i>${art("steak")}</span>`).join("")}</div>
+            </div>
+            <div class="dc-cal dc-cal-leg" role="img" aria-label="Calendario de un mes: unos 280 gramos de legumbres en total">
+              <p class="dc-cal-h"><span>Legumbres</span><b>≈ 280 g <small>en todo el mes</small></b></p>
+              <div class="dc-days" aria-hidden="true">${week}${Array.from({ length: 30 }, (_, i) => `<span class="dc-day${i ? "" : " on"}"><i>${i + 1}</i>${i ? "" : art("lentils")}</span>`).join("")}</div>
+            </div>
+            <p class="dc-eq">1&nbsp;día de carne ≈ 1&nbsp;mes de&nbsp;legumbres</p>
+            ${note("mes")}
+            <div class="dc-next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg><span>A continuación: qué pasa si cambiamos la fuente de la proteína<em>The OMNIVEG study: health outcomes of shifting from a traditional to a vegan Mediterranean diet in healthy men</em></span></div>
+          </div></figure>`) : ""}
         ${S("estudio", `${copy("estudio")}
           <figure class="lbl-fig"><div class="ns-panel dc-panel dc-study" style="--tint:#2F8F5B" data-dc-study data-on="trad">
             <p class="dc-cite"><b>Estudio OMNIVEG</b> · 14 hombres sanos · 4 semanas</p>
@@ -151,15 +165,23 @@
     /* ---------- 2 · relación carne : legumbres ---------- */
     const nEl = $("[data-dc-n]");
     function enterRatio() {
-      const N = +$("[data-dc-replay]").dataset.ratio || 12, toks = $$(".dc-tok"), c = { v: calm() ? N : 1 };
+      const N = +$("[data-dc-replay]").dataset.ratio || 33, toks = $$(".dc-tok"), c = { v: calm() ? N : 1 };
       nEl.textContent = Math.round(c.v);
       if (calm()) return;
-      G.from(toks, { y: -18, autoAlpha: 0, scale: .85, duration: .5, stagger: .08, delay: .2, ease: EZ.settle, clearProps: "transform,opacity,visibility" });
+      G.from(toks, { y: -18, autoAlpha: 0, scale: .85, duration: .5, stagger: { amount: .9 }, delay: .2, ease: EZ.settle, clearProps: "transform,opacity,visibility" });
       G.to(c, { v: N, duration: 1, delay: .25, ease: EZ.out, onUpdate: () => { nEl.textContent = Math.round(c.v); } });
       G.from($(".dc-badge"), { scale: .9, autoAlpha: 0, duration: .55, delay: .15, ease: EZ.out, clearProps: "transform,opacity,visibility" });
     }
 
-    /* ---------- 3 · el estudio: se cambia la fuente de la proteína y se ven los efectos ---------- */
+    /* ---------- 3 · un mes: los días de carne van cayendo; las legumbres, una sola vez ---------- */
+    function enterMonth() {
+      if (calm()) return;
+      G.from($$(".dc-cal-meat .dc-art"), { scale: .4, autoAlpha: 0, duration: .35, stagger: { amount: 1.2 }, delay: .2, ease: EZ.out, clearProps: "transform,opacity,visibility" });
+      G.from($$(".dc-cal-leg .dc-art"), { scale: .4, autoAlpha: 0, duration: .5, delay: 1.6, ease: EZ.settle, clearProps: "transform,opacity,visibility" });
+      G.from($$(".dc-eq"), { y: 8, autoAlpha: 0, duration: .5, delay: 2, ease: EZ.out, clearProps: "transform,opacity,visibility" });
+    }
+
+    /* ---------- 4 · el estudio: se cambia la fuente de la proteína y se ven los efectos ---------- */
     const study = $("[data-dc-study]"), an = $("[data-dc-an]"), cnt = {};
     const paTxt = v => Math.round(v) + " %";
     function paint(v) {
@@ -187,7 +209,7 @@
     const seg = $(".dc-seg");
     const enterStudy = () => { Object.values(cnt).forEach(t => t.kill()); setMode("trad", true); };
 
-    /* ---------- 4 · en definitiva: lo recomendado frente a la media española ---------- */
+    /* ---------- 5 · en definitiva: lo recomendado frente a la media española ---------- */
     const end = $("[data-dc-end]");
     function setEnd(m) {
       if (!end) return;
@@ -214,7 +236,7 @@
     }
 
     /* ---------- eventos ---------- */
-    const enters = { relevancia: enterMyth, espana: enterRatio, estudio: enterStudy, conclusion: enterEnd };
+    const enters = { relevancia: enterMyth, espana: enterRatio, mes: enterMonth, estudio: enterStudy, conclusion: enterEnd };
     const mo = new MutationObserver(ms => ms.forEach(m => { if (m.oldValue !== null && !m.target.hidden) { clearTimers(); (enters[m.target.dataset.slide] || (() => {}))(); } }));
     $$(".lbl-slide").forEach(sl => mo.observe(sl, { attributes: true, attributeFilter: ["hidden"], attributeOldValue: true }));
 
