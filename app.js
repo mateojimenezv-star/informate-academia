@@ -847,7 +847,7 @@
     delete b.dataset.armed; b.textContent = "Restaurar ejemplo";
     localStorage.removeItem(DEMO_KEY); demo.load(); render(false); toast("Ejemplo restaurado");
   });
-  $("#btn-logout").addEventListener("click", async () => { await flush(); await sb.auth.signOut(); resetApp(); showAuth("login"); });
+  $("#btn-logout").addEventListener("click", async () => { await flush(); await sb.auth.signOut(); resetApp(); showPortada(); });
 
   const themeBtn = $("#btn-theme");
   const isDark = () => (document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")) === "dark";
@@ -891,8 +891,8 @@
     const label = login ? "Entrar" : signup ? "Crear mi cuenta" : forgot ? "Enviarme el enlace" : "Guardar contraseña nueva";
     $("#auth").innerHTML = `<div class="auth-card">
       <img class="auth-photo" src="assets/mateo-avatar.jpg" alt="Mateo, nutricionista y dietista" width="72" height="72">
-      <h1>Infórmate Academia</h1>
-      <p class="lede">${lede}</p>
+      <h2>${esc(window.Portada.data.acceso.titulo)}</h2>
+      <p class="lede">${reset || forgot ? lede : esc(window.Portada.data.acceso.texto)}</p>
       ${login || signup ? `<div class="tabs" role="tablist"><button role="tab" type="button" data-mode="login" aria-selected="${login}">Entrar</button><button role="tab" type="button" data-mode="signup" aria-selected="${signup}">Crear cuenta</button></div>` : ""}
       <form class="auth-form" id="auth-form" novalidate>
         ${signup ? `<label class="field">Nombre<input name="name" autocomplete="name" required></label>` : ""}
@@ -916,6 +916,7 @@
       play($("#auth-form"), [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: EC.out });
       play($("#auth .lede"), [{ opacity: .4 }, { opacity: 1 }], { duration: 300, easing: EC.out });
     }
+    if (msg) window.Portada.open();   /* un aviso (cuenta borrada, enlace caducado…) se ve con la nevera abierta */
     $("#auth-form").addEventListener("submit", async e => {
       e.preventDefault();
       const f = new FormData(e.target), btn = $(".btn-solid"), say = (m, k = "err") => { const el = $("#auth-msg"); el.textContent = m; el.className = "auth-msg " + k; };
@@ -951,6 +952,15 @@
       btn.disabled = false;
     });
   }
+
+  /* portada pública: lo primero que ve quien llega sin sesión (también con el enlace de registro) */
+  const wantsSignup = () => new URLSearchParams(location.search).has("registro");
+  function showPortada() {
+    authMode = null;
+    window.Portada.show({ open: wantsSignup() });
+    showAuth(wantsSignup() ? "signup" : "login");
+  }
+  $("#btn-portada").addEventListener("click", () => { flush(); window.Portada.edit({ sb, onExit: () => { state("app"); render(false); } }); });
 
   function resetApp() { Object.assign(S, { me: null, sections: [], items: [], progress: {}, settings: {}, patients: [], viewPatient: null }); editing = false; dirty.clear(); authMode = null; }
 
@@ -989,6 +999,8 @@
 
   /* ---------- arranque ---------- */
   (async function boot() {
+    await window.Portada.load(sb);
+    if (DEMO && new URLSearchParams(location.search).has("portada")) { S.me = { id: "demo", email: "", name: "Mateo", role: "admin" }; demo.load(); start(); window.Portada.show(); return showAuth("login"); }
     if (DEMO) { S.me = { id: "demo", email: "", name: "Mateo", role: "admin" }; demo.load(); return start(); }
     if (!sb) return fail("No se pudo cargar la conexión con Supabase. Comprueba tu conexión a internet y recarga.");
     sb.auth.onAuthStateChange(ev => {
@@ -998,6 +1010,6 @@
     const { data: { session } } = await sb.auth.getSession();
     if (RECOVERY && session) return showAuth("reset");   /* el enlace del correo: primero elige contraseña, no entres sin más */
     if (LINK_ERR && !session) { history.replaceState(null, "", location.pathname); return showAuth("forgot", "El enlace ha caducado o ya se usó. Pide uno nuevo."); }
-    if (session) await enter(session.user); else showAuth(new URLSearchParams(location.search).has("registro") ? "signup" : "login");
+    if (session) await enter(session.user); else showPortada();
   })();
 })();

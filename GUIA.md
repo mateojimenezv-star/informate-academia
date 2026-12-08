@@ -48,3 +48,15 @@ GitHub Pages: repositorio → **Settings → Pages → Deploy from a branch → 
 
 ## Pendiente de rellenar
 `legal.html` es una plantilla: completa tus datos entre corchetes y revísala antes de recibir pacientes (incluye datos de salud).
+
+## Portada (una sola página)
+Quien abre el enlace ve una foto de cocina con nevera a toda pantalla y, encima, el titular, el botón y la franja de datos. **Entrar a la Academia** (o **Entrar**) abre el formulario para entrar o crear la cuenta (con `?registro` se abre sola en «Crear cuenta»). Pie con el aviso sanitario. La foto se cambia en el panel (**Primera pantalla → Foto de fondo**), con la opción de voltearla. Archivos: `portada.js`, `portada.css`; el aspecto está en `DESIGN.md`.
+
+**Una vez:** Supabase → SQL Editor → ejecuta `supabase/portada.sql`. Sin eso los visitantes ven los textos por defecto y no se pueden subir imágenes.
+
+**Editar (todo):** entra como administradora → **Editar portada**. Hay dos formas a la vez:
+- **Escribir encima:** pulsa cualquier texto de la página y escríbelo (Intro para terminar).
+- **Panel lateral:** marca, botón superior, textos de la primera pantalla, datos de la franja (añadir, subir, bajar, quitar), formulario de acceso, pie, y colores y letra del modo oscuro y del claro.
+Nada se ve hasta pulsar **Publicar**.
+
+Para probar sin base de datos: `index.html?demo&portada` (lo que ve el visitante) e `index.html?demo` → **Editar portada**.

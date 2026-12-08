@@ -14,6 +14,8 @@
   <link rel="stylesheet" href="nutriscore.css">
   <link rel="stylesheet" href="decisiones.css">
   <link rel="stylesheet" href="ultraprocesados.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400..700&family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..700&family=Bricolage+Grotesque:wght@400..700&family=Newsreader:ital,wght@0,400..700;1,400..700&family=Space+Grotesk:wght@400..700&display=swap">
+  <link rel="stylesheet" href="portada.css">
   <!-- Three.js (solo se descarga al abrir el plato de Harvard): versión fija -->
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
   <title>Infórmate Academia</title>
@@ -21,6 +23,9 @@
 <body data-state="loading">
   <a class="skip" href="#view">Saltar al contenido</a>
   <script>try{var t=localStorage.getItem("academia-tema");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+
+  <!-- Portada pública y su editor -->
+  <div id="portada"></div>
 
   <!-- Acceso -->
   <div class="auth" id="auth"></div>
@@ -55,6 +60,10 @@
 
       <div class="side-foot">
         <div class="admin-only" hidden>
+          <button class="btn-quiet" id="btn-portada" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M3 9h18M7 13h6M7 16h9"/></svg>
+            <span>Editar portada</span>
+          </button>
           <button class="btn-quiet" id="btn-edit" type="button" aria-pressed="false" aria-label="Editar contenido" title="Editar contenido">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/></svg>
             <span>Editar contenido</span>
@@ -107,6 +116,7 @@
   <script src="nutriscore.js"></script>
   <script src="decisiones.js"></script>
   <script src="ultraprocesados.js"></script>
+  <script src="portada.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
