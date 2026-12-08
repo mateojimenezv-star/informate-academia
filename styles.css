@@ -646,3 +646,12 @@ h1.title .ed-input { font-size: inherit; font-weight: 600; line-height: 1.2; fon
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 320ms; animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
 
 button.nav-item { width: 100%; border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
+
+/* editar los textos de toda la web (textos.js) */
+body.tx-editing [data-tx="e"] { outline: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; cursor: text; border-radius: 3px; }
+body.tx-editing [data-tx="e"]:hover { outline-color: var(--accent); }
+body.tx-editing [data-tx="e"]:focus { outline: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.tx-bar { left: 50% !important; top: auto !important; bottom: 14px; translate: -50% 0; max-width: min(760px, calc(100vw - 16px)); justify-content: center; z-index: 90; }
+.tx-what { flex: 1 0 100%; text-align: center; font-size: var(--fs-13); color: var(--ink-soft); }
+#btn-textos[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
+#btn-textos[aria-pressed="true"] svg { color: var(--accent); }

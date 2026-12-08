@@ -1,0 +1,183 @@
+/* Textos de toda la web: la administradora puede cambiar el texto, el color de palabras concretas, el tamaño, la letra y la alineación
+   (también justificado) de cualquier texto fijo de la aplicación: menú, botones, avisos, rótulos de las visualizaciones…
+   Cómo funciona: se guarda un cambio por cada texto de origen («Recursos» → «Mis recursos») en acad_settings, clave «textos».
+   Un observador aplica los cambios cada vez que la aplicación dibuja algo, así que sirve para todas las vistas.
+   Un mismo texto que aparezca en varios sitios cambia en todos. Los textos de los documentos y de las diapositivas se siguen
+   editando en Editar contenido (con su barra de formato); la portada, en Portada web. Marcas de formato: data.js (academiaRich). */
+window.Textos = (() => {
+  const R = window.academiaRich;
+  /* fuera: lo que ya tiene su propio editor o es un dato (pacientes, títulos de documentos, bloques), la portada y las barras */
+  const OUT = "#portada, .rt-bar, .p-panel, .toast, .save-state, .edit-pill, .pat, .account-name, .about p, .blk-p, .blk-h, .blk-li, .item-title, .sec-title, .file-title, .lbl-text, textarea, input, select, option, script, style, svg, canvas, noscript, [contenteditable=false]";
+  const ALIGN = ["left", "center", "right", "justify"];
+  let map = { t: {}, a: {} }, save = () => {}, editing = false, obs = null, bar = null, cur = null, busy = false, started = false;
+
+  const keyOf = el => el.textContent.replace(/\s+/g, " ").trim();
+  const worth = k => k.length > 1 && !/^[\d\s/%·:.,+\-–—×()]+$/.test(k);
+  const eligible = el => el.nodeType === 1 && !el.closest(OUT) && (el.__k !== undefined || (el.childElementCount === 0 && worth(keyOf(el))));
+
+  function apply(el) {
+    if (!eligible(el)) return;
+    if (el.childElementCount === 0) el.__k = keyOf(el);   /* texto de origen; si la aplicación lo cambia, se vuelve a leer */
+    const k = el.__k, v = map.t[k], a = map.a[k];
+    if (v !== undefined && el.dataset.txv !== v) { el.innerHTML = R.html(v); el.dataset.txv = v; }
+    else if (v === undefined && el.dataset.txv !== undefined) { el.textContent = k; delete el.dataset.txv; }
+    if (ALIGN.includes(a)) { el.style.display = "block"; el.style.textAlign = a; el.dataset.txa = "1"; }
+    else if (el.dataset.txa) { el.style.display = ""; el.style.textAlign = ""; delete el.dataset.txa; }
+    if (editing) { el.contentEditable = "true"; el.dataset.tx = "e"; }
+  }
+  const applyTree = root => { apply(root); root.querySelectorAll("*").forEach(apply); };
+  const run = fn => { busy = true; obs?.takeRecords(); try { fn(); } finally { obs?.takeRecords(); busy = false; } };
+
+  function watch() {
+    if (obs) return;
+    const q = new Set(); let t = 0;
+    obs = new MutationObserver(ms => {
+      if (busy) return;
+      for (const m of ms) { if (m.addedNodes.length) q.add(m.target); for (const n of m.addedNodes) if (n.nodeType === 1) q.add(n); }
+      if (!t) t = setTimeout(() => { t = 0; run(() => { q.forEach(n => n.isConnected && n.nodeType === 1 && applyTree(n)); q.clear(); }); }, 30);
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+
+  /* ---------- lectura de lo escrito: tramo a tramo, sin etiquetas anidadas ---------- */
+  const hexOf = c => { const m = /^rgb\((\d+), (\d+), (\d+)/.exec(c); return m ? "#" + m.slice(1).map(x => (+x).toString(16).padStart(2, "0")).join("") : /^#[0-9a-f]{6}$/i.test(c) ? c : ""; };
+  function runsOf(el) {
+    const out = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let t; (t = w.nextNode());) {
+      const s = { text: t.nodeValue, b: "", c: "", t: "", f: "" };
+      for (let n = t.parentElement; n && n !== el; n = n.parentElement) {
+        if (/^(B|STRONG)$/.test(n.tagName) || /^(bold|[6-9]00)$/.test(n.style.fontWeight)) s.b = "1";
+        if (!s.c) s.c = hexOf(n.style.color || "");
+        if (!s.t && n.style.fontSize.endsWith("em")) s.t = String(Math.round(parseFloat(n.style.fontSize) * 100));
+        const ff = n.style.fontFamily;
+        if (!s.f && ff) s.f = /rounded/i.test(ff) ? "redonda" : /display|Georgia/i.test(ff) ? "serif" : "normal";
+      }
+      if (s.text) out.push(s);
+    }
+    return out;
+  }
+  function marks(runs) {
+    const m = [];
+    for (const r of runs) { const l = m[m.length - 1]; if (l && ["b", "c", "t", "f"].every(k => l[k] === r[k])) l.text += r.text; else m.push({ ...r }); }
+    return m.map(r => { let s = r.text.replace(/\n/g, " "); if (r.b) s = `[b]${s}[/b]`; if (r.c) s = `[c=${r.c}]${s}[/c]`; if (r.t) s = `[t=${r.t}]${s}[/t]`; if (r.f) s = `[f=${r.f}]${s}[/f]`; return s; }).join("");
+  }
+  function store(el, value) {
+    const k = el.__k; if (k === undefined) return;
+    if (value === k || value === "") delete map.t[k]; else map.t[k] = value;
+    el.dataset.txv = map.t[k] ?? ""; if (map.t[k] === undefined) delete el.dataset.txv;
+    persist();
+  }
+  const persist = () => { for (const k of Object.keys(map.a)) if (!map.a[k]) delete map.a[k]; save(JSON.stringify(map)); };
+
+  /* ---------- barra de formato ---------- */
+  function keepSel() {
+    const sel = getSelection(); if (!editing || !sel.rangeCount) return;
+    const r = sel.getRangeAt(0), el = (r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement)?.closest("[data-tx=e]");
+    if (!el || !el.contains(r.endContainer)) return;
+    const pre = document.createRange(); pre.selectNodeContents(el); pre.setEnd(r.startContainer, r.startOffset);
+    const a = pre.toString().length; cur = { el, a, z: a + r.toString().length };
+    bar.querySelector(".tx-what").textContent = r.toString() ? "«" + r.toString().slice(0, 28) + "»" : "Todo el texto";
+  }
+  function selectRange(el, a, z) {
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), r = document.createRange(); let n, pos = 0, started = false;
+    while ((n = w.nextNode())) {
+      const end = pos + n.length;
+      if (!started && a < end) { r.setStart(n, a - pos); started = true; }
+      if (started && z <= end) { r.setEnd(n, z - pos); getSelection().removeAllRanges(); getSelection().addRange(r); return; }
+      pos = end;
+    }
+  }
+  function format(key, value) {
+    const el = cur?.el; if (!el || !el.isConnected) return hint("Pulsa antes sobre un texto de la página.");
+    const k = el.__k;
+    if (key === "align") { if (value) map.a[k] = value; else delete map.a[k]; run(() => apply(el)); return persist(); }
+    if (key === "reset") { delete map.t[k]; delete map.a[k]; run(() => { delete el.dataset.txv; el.textContent = k; apply(el); }); return persist(); }
+    const runs = runsOf(el), len = runs.reduce((s, r) => s + r.text.length, 0);
+    let { a, z } = cur; if (a === z) { a = 0; z = len; }
+    const split = []; let pos = 0;
+    for (const r of runs) {
+      const cuts = [0, a - pos, z - pos, r.text.length].filter(x => x >= 0 && x <= r.text.length).sort((x, y) => x - y);
+      for (let i = 0; i < cuts.length - 1; i++) if (cuts[i + 1] > cuts[i]) split.push({ ...r, text: r.text.slice(cuts[i], cuts[i + 1]), in: pos + cuts[i] >= a && pos + cuts[i] < z });
+      pos += r.text.length;
+    }
+    const bold = split.filter(r => r.in).every(r => r.b) ? "" : "1";
+    split.forEach(r => { if (!r.in) return; if (key === "x") r.b = r.c = r.t = r.f = ""; else r[key] = key === "b" ? bold : value; });
+    const m = marks(split);
+    run(() => { el.innerHTML = R.html(m); }); store(el, m);
+    el.focus({ preventScroll: true }); if (cur.a !== cur.z) selectRange(el, cur.a, cur.z);
+  }
+  const hint = t => { const s = bar?.querySelector(".tx-what"); if (s) s.textContent = t; };
+
+  function makeBar() {
+    bar = document.createElement("div"); bar.className = "rt-bar tx-bar"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "Formato de los textos de la web");
+    const al = (v, t, d) => `<button type="button" data-al="${v}" title="${t}" aria-label="${t}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg></button>`;
+    bar.innerHTML = `<span class="tx-what">Pulsa sobre cualquier texto y escríbelo. Selecciona palabras para darles formato.</span>
+      <button type="button" data-fm="b" title="Negrita" aria-label="Negrita"><b>B</b></button>
+      <label class="rt-col" title="Color de la selección"><span aria-hidden="true">A</span><i class="rt-sw"></i><input type="color" value="#8E1B4C" data-fm-color aria-label="Color de la selección"></label>
+      <select data-fm="t" aria-label="Tamaño"><option value="-">Tamaño</option><option value="75">Pequeño</option><option value="">Normal</option><option value="125">Grande</option><option value="150">Más grande</option><option value="200">Enorme</option></select>
+      <select data-fm="f" aria-label="Letra"><option value="-">Letra</option><option value="">La de la web</option><option value="serif">Serif</option><option value="redonda">Redondeada</option></select>
+      ${al("left", "Alinear a la izquierda", "M4 6h16M4 10h10M4 14h16M4 18h10")}${al("center", "Centrar", "M4 6h16M7 10h10M4 14h16M7 18h10")}${al("right", "Alinear a la derecha", "M4 6h16M10 10h10M4 14h16M10 18h10")}${al("justify", "Justificar", "M4 6h16M4 10h16M4 14h16M4 18h16")}
+      <button type="button" data-fm="x">Quitar formato</button><button type="button" data-fm="reset">Texto original</button>
+      <select data-go aria-label="Ir a otra página"><option value="">Ir a…</option><option value="#/planificacion">Planificación</option><option value="#/recursos">Recursos</option><option value="#/pacientes">Pacientes</option></select>
+      <button type="button" data-fm="all">Restaurar todos</button><button type="button" data-fm="end"><b>Terminar</b></button>`;
+    let armed = false;
+    bar.addEventListener("mousedown", ev => { if (ev.target.closest("button, label")) ev.preventDefault(); });
+    bar.addEventListener("click", ev => {
+      const b = ev.target.closest("button"); if (!b) return;
+      if (b.dataset.al) return format("align", b.dataset.al);
+      const f = b.dataset.fm;
+      if (f === "end") return stop();
+      if (f === "all") {
+        if (!armed) { armed = true; b.textContent = "¿Seguro? Pulsa otra vez"; return setTimeout(() => { armed = false; b.textContent = "Restaurar todos"; }, 3000); }
+        map = { t: {}, a: {} }; persist(); return setTimeout(() => location.reload(), 900);
+      }
+      if (f) format(f);
+    });
+    bar.addEventListener("input", ev => { if (ev.target.matches("[data-fm-color]")) bar.querySelector(".rt-sw").style.background = ev.target.value; });
+    bar.addEventListener("change", ev => {
+      const t = ev.target;
+      if (t.matches("[data-fm-color]")) return format("c", t.value);
+      if (t.matches("[data-go]")) { if (t.value) location.hash = t.value; t.value = ""; return; }
+      if (t.matches("select") && t.value !== "-") { format(t.dataset.fm, t.value); t.value = "-"; }
+    });
+    document.body.append(bar);
+  }
+
+  function start() {
+    editing = true; document.body.classList.add("tx-editing"); makeBar();
+    run(() => applyTree(document.body));
+    document.getElementById("btn-textos")?.setAttribute("aria-pressed", "true");
+  }
+  function stop() {
+    editing = false; document.body.classList.remove("tx-editing"); bar?.remove(); bar = null; cur = null;
+    document.querySelectorAll("[data-tx=e]").forEach(n => { n.removeAttribute("contenteditable"); delete n.dataset.tx; });
+    document.getElementById("btn-textos")?.setAttribute("aria-pressed", "false");
+    run(() => applyTree(document.body));
+  }
+
+  function init() {
+    if (started) return; started = true;
+    document.addEventListener("input", ev => {
+      const el = ev.target.closest?.("[data-tx=e]"); if (!editing || !el) return;
+      store(el, marks(runsOf(el)));
+    });
+    document.addEventListener("keydown", ev => { if (editing && ev.target.closest?.("[data-tx=e]") && ev.key === "Enter") { ev.preventDefault(); ev.target.blur(); } });
+    document.addEventListener("focusout", ev => { if (editing && ev.target.closest?.("[data-tx=e]")) setTimeout(() => run(() => applyTree(document.body)), 0); });
+    document.addEventListener("paste", ev => { if (editing && ev.target.closest?.("[data-tx=e]")) { ev.preventDefault(); document.execCommand("insertText", false, ev.clipboardData.getData("text/plain").replace(/\s+/g, " ")); } });
+    document.addEventListener("selectionchange", () => { if (editing && bar) keepSel(); });
+    /* con el modo activo, los botones y enlaces no hacen su función: sirven para escribir en ellos (Ir a… cambia de página) */
+    document.addEventListener("click", ev => {
+      if (!editing || ev.target.closest(".tx-bar, #btn-textos, #btn-edit")) return;
+      if (ev.target.closest("a, button, summary, label, [role=button], [role=tab]")) { ev.preventDefault(); ev.stopPropagation(); }
+    }, true);
+  }
+
+  /* la aplicación llama a esto con lo guardado y la función para guardar */
+  function load(json, saver) {
+    try { const o = JSON.parse(json || "{}"); map = { t: o.t || {}, a: o.a || {} }; } catch { map = { t: {}, a: {} }; }
+    if (saver) save = saver;
+    init(); watch();
+    run(() => applyTree(document.body));
+  }
+  return { load, start, stop, toggle: () => (editing ? stop() : start()), get editing() { return editing; } };
+})();
