@@ -97,15 +97,15 @@ window.academiaRich = (() => {
     { id: "espana", v: 2, name: "2 · En España", title: "Es muy probable que te afecte",
       text: "Esto es solo un ejemplo de tantos otros. En España se consume, al año, unas 33 veces más carne que legumbres: una relación de 33 a 1.\nPequeñas decisiones repetidas cada día, comida tras comida, pesan mucho más de lo que parece.",
       note: "Por persona y año: 110 kg de carne y 3,36 kg de legumbres (legumbres: compras de los hogares, 2024, MAPA).", ratio: "33" },
-    { id: "mes", name: "3 · Un día frente a un mes", title: "Lo que comes de carne en un día es lo que comes de legumbres en un mes",
-      text: "Tal es la diferencia: la misma cantidad de carne que se consume en un solo día es la que se consume de legumbres en todo un mes.",
+    { id: "mes", v: 2, name: "3 · Un día frente a un mes", title: "Lo que comes de carne en un día es lo que comes de legumbres en un mes",
+      text: "Unos 280 gramos de carne al día equivalen a unos 280 gramos de legumbres al mes.\nDicho de otro modo: la carne de un solo día es la misma cantidad que la de legumbres de todo un mes.",
       note: "Carne: unos 280 g al día. Legumbres: 3,36 kg al año ÷ 12 = 280 g al mes." },
     { id: "estudio", name: "4 · Lo que dice el estudio", title: "Cambiar la fuente de la proteína tiene efectos medibles",
       text: "En el estudio OMNIVEG, 14 hombres sanos pasaron de una dieta mediterránea tradicional, donde la proteína animal era cerca del 63 % del total, a una versión vegana con la misma cantidad de proteína y de grasa, pero toda de origen vegetal.\nTras solo cuatro semanas mejoraron el colesterol, la tensión arterial y un marcador de inflamación.",
       note: "Muestra pequeña y estudio corto: son resultados orientativos, no una promesa individual." },
-    { id: "conclusion", v: 2, name: "5 · En definitiva", title: "En definitiva, sí: esta decisión influye en ti",
-      text: "Todos estos marcadores mejoraron partiendo de una dieta mediterránea tradicional, en la que la proteína animal ronda el 60 % del total y la carne roja y procesada es escasa.\nLas autoridades sanitarias españolas recomiendan consumir de 0 a 3 raciones de carne a la semana, al menos 4 de legumbres y minimizar el consumo de carne.\nLa media española está lejos de eso: unos 110 kg de carne al año por persona, y apenas unos 3,36 kg de legumbres.\nEn definitiva, sí: la decisión que tomas cada día influye en tu salud.",
-      note: "Consumo semanal = kilos al año ÷ 52. Carne: 110 kg ÷ 52 ≈ 2.115 g ≈ 17 raciones de 125 g. Legumbres: 3,36 kg ÷ 52 ≈ 65 g ≈ 0,9 raciones de 70 g (compras de los hogares, 2024, MAPA)." }
+    { id: "conclusion", v: 3, name: "5 · En definitiva", title: "En definitiva, sí: esta decisión influye en ti",
+      text: "Todos estos marcadores mejoraron partiendo de una dieta mediterránea tradicional, en la que la proteína animal ronda el 60 % del total y la carne roja y procesada es escasa.\nLas autoridades sanitarias españolas recomiendan consumir hasta 375 g de carne a la semana (3 raciones de 125 g), al menos 280 g de legumbres (4 raciones de 70 g) y minimizar el consumo de carne.\nLa media española está lejos de eso: unos 110 kg de carne al año por persona, y apenas unos 3,36 kg de legumbres.\nEn definitiva, sí: la decisión que tomas cada día influye en tu salud.",
+      note: "Consumo semanal = kilos al año ÷ 52. Carne: 110 kg ÷ 52 ≈ 2.115 g a la semana. Legumbres: 3,36 kg ÷ 52 ≈ 65 g a la semana (compras de los hogares, 2024, MAPA)." }
   ];
 
   /* Textos del recurso «Ultraprocesados» (bloque «ultra»). Se editan desde la web: Recursos → Editar contenido → el documento → bloque «Guía de ultraprocesados».

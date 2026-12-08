@@ -42,8 +42,8 @@
     /* «rec» = recomendación (0–3 de carne, al menos 4 de legumbres); «esp» = consumo por persona: kilos al año ÷ 52 semanas,
        en raciones (125 g de carne; 70 g de legumbres).
        Carne: 110 kg ÷ 52 ≈ 2.115 g ≈ 16,9 raciones. Legumbres: 3,36 kg ÷ 52 ≈ 65 g ≈ 0,9 raciones (MAPA, hogares, 2024). */
-    { k: "meat", art: "steak", t: "Carne", icons: 17, rec: { f: [1, 1, 1], n: "0–3" }, esp: { f: [...Array(16).fill(1), .9], n: "17", x: "×5,6 del máximo" } },
-    { k: "leg", art: "lentils", t: "Legumbres", icons: 4, rec: { f: [1, 1, 1, 1], n: "≥ 4" }, esp: { f: [.9, 0, 0, 0], n: "0,9", x: "×0,2 del mínimo" } }
+    { k: "meat", art: "steak", t: "Carne", icons: 17, rec: { f: [1, 1, 1], n: "≤ 375 g" }, esp: { f: [...Array(16).fill(1), .9], n: "2.115 g", x: "×5,6 del máximo" } },
+    { k: "leg", art: "lentils", t: "Legumbres", icons: 4, rec: { f: [1, 1, 1, 1], n: "≥ 280 g" }, esp: { f: [.9, 0, 0, 0], n: "65 g", x: "×0,2 del mínimo" } }
   ];
 
   function html(slides) {
@@ -119,7 +119,7 @@
               <p><b>Punto de partida del estudio: dieta mediterránea tradicional</b><span>Proteína animal ≈ 60 % del total, con muy poca carne roja y procesada</span></p></div>
             <div class="ns-seg dc-seg dc-seg-end" role="group" aria-label="Qué comparar"><i class="ns-seg-ind" aria-hidden="true"></i>
               <button type="button" data-dc-end-mode="rec" aria-pressed="true">Lo recomendado</button><button type="button" data-dc-end-mode="esp" aria-pressed="false">Media española</button></div>
-            <p class="ns-cap dc-week">Consumo por persona y semana</p>
+            <p class="ns-cap dc-week">Consumo por persona y semana, en gramos</p>
             ${ROWS.map(r => `<div class="dc-row dc-row-${r.k}" data-dc-row="${r.k}">
               <div class="dc-row-top"><span class="dc-row-l">${r.t}</span><b class="dc-row-n" data-dc-rn>${r.rec.n}</b><span class="dc-x" data-dc-x hidden>${r.esp.x}</span></div>
               <div class="dc-icons">${Array.from({ length: r.icons }, (_, i) => `<span class="dc-ic" style="--i:${i};--f:0"><span class="dc-ic-g">${art(r.art)}</span><span class="dc-ic-c">${art(r.art)}</span></span>`).join("")}</div>
