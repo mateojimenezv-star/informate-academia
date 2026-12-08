@@ -132,10 +132,12 @@
 @media (prefers-reduced-motion: reduce) { .dc-face, .dc-m, .dc-tok, .dc-ic-c, .dc-donut-fg, .dc-badge { transition: none !important; } .dc-heart { animation: none; } }
 
 /* 3 · un día de carne frente a un mes de legumbres */
-.dc-month { gap: 10px; }
+.dc-month { gap: 10px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.dc-month > .dc-eq, .dc-month > .dc-note, .dc-month > .dc-next { grid-column: 1 / -1; }
+@media (max-width: 640px) { .dc-month { grid-template-columns: minmax(0, 1fr); } }
 .dc-cal { display: grid; gap: 6px; padding: 10px 12px 12px; border-radius: var(--r); background: var(--bg); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dc-meat) 38%, var(--line-soft)); }
 .dc-cal-leg { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dc-veg) 38%, var(--line-soft)); }
-.dc-cal-h { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: var(--fs-14); font-weight: 700; }
+.dc-cal-h { margin: 0; display: grid; gap: 2px; font-size: var(--fs-14); font-weight: 700; }
 .dc-cal-h b { font-size: var(--fs-16); font-variant-numeric: tabular-nums; }
 .dc-cal-h small { font-size: var(--fs-12); font-weight: 600; color: var(--ink-soft); }
 .dc-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }

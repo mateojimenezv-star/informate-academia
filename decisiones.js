@@ -97,21 +97,21 @@
             </div>
             <p class="dc-eq">1&nbsp;día de carne ≈ 1&nbsp;mes de&nbsp;legumbres</p>
             ${note("mes")}
-            <div class="dc-next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg><span>A continuación: qué pasa si cambiamos la fuente de la proteína<em>The OMNIVEG study: health outcomes of shifting from a traditional to a vegan Mediterranean diet in healthy men</em></span></div>
+            <div class="dc-next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg><span><span>A continuación: qué pasa si cambiamos la fuente de la proteína</span><em>The OMNIVEG study: health outcomes of shifting from a traditional to a vegan Mediterranean diet in healthy men</em></span></span></div>
           </div></figure>`) : ""}
         ${S("estudio", `${copy("estudio")}
           <figure class="lbl-fig"><div class="ns-panel dc-panel dc-study" style="--tint:#2F8F5B" data-dc-study data-on="trad">
-            <p class="dc-cite"><b>Estudio OMNIVEG</b> · 14 hombres sanos · 4 semanas</p>
+            <p class="dc-cite"><b><span>Estudio OMNIVEG</span></b><span> · 14 hombres sanos · 4 semanas</span></p>
             <div class="ns-seg dc-seg" role="group" aria-label="Fuente de la proteína"><i class="ns-seg-ind" aria-hidden="true"></i>
               <button type="button" data-dc-mode="trad" aria-pressed="true">Mediterránea tradicional</button><button type="button" data-dc-mode="veg" aria-pressed="false">Mediterránea vegana</button></div>
             <div class="dc-prot" role="img" aria-label="Proteína animal frente a vegetal">
               <div class="dc-prot-bar"><i class="dc-prot-veg"></i><i class="dc-prot-an" data-dc-an></i></div>
-              <p class="dc-prot-leg"><span><i class="dot an"></i>Animal <b data-dc-pa>63 %</b></span><span><i class="dot veg"></i>Vegetal <b data-dc-pv>37 %</b></span></p>
+              <p class="dc-prot-leg"><span><i class="dot an"></i><span>Animal</span> <b data-dc-pa>63 %</b></span><span><i class="dot veg"></i><span>Vegetal</span> <b data-dc-pv>37 %</b></span></p>
             </div>
             <ul class="dc-metrics">${METRICS.map((m, i) => `<li class="dc-m" data-dc-m="${m.k}" style="--i:${i}"><span class="dc-m-n">${m.n}</span><b class="dc-m-v"><span data-dc-val>—</span><small>${m.u}</small></b></li>`).join("")}</ul>
-            <p class="dc-same" data-dc-same><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4L18 8"/></svg>Misma cantidad de proteína y grasa · sin cambios en el rendimiento físico</p>
+            <p class="dc-same" data-dc-same><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4L18 8"/></svg><span>Misma cantidad de proteína y grasa · sin cambios en el rendimiento físico</span></p>
             ${note("estudio")}
-            <p class="ns-fine dc-ref">López-Moreno M, et al. <a href="https://doi.org/10.1016/j.numecd.2024.08.008" target="_blank" rel="noopener">Nutr Metab Cardiovasc Dis. 2024;34(12):2680-2689</a></p>
+            <p class="ns-fine dc-ref"><span>López-Moreno M, et al.</span> <a href="https://doi.org/10.1016/j.numecd.2024.08.008" target="_blank" rel="noopener"><span>Nutr Metab Cardiovasc Dis. 2024;34(12):2680-2689</span></a></p>
           </div></figure>`)}
         ${s.conclusion ? S("conclusion", `${copy("conclusion")}
           <figure class="lbl-fig"><div class="ns-panel dc-panel dc-end" style="--tint:#2F8F5B" data-dc-end data-on="rec">
@@ -125,8 +125,8 @@
               <div class="dc-icons">${Array.from({ length: r.icons }, (_, i) => `<span class="dc-ic" style="--i:${i};--f:0"><span class="dc-ic-g">${art(r.art)}</span><span class="dc-ic-c">${art(r.art)}</span></span>`).join("")}</div>
             </div>`).join("")}
             ${note("conclusion")}
-            <p class="dc-verdict"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4L18 8"/></svg>Sí, esta toma de decisiones influye en tu salud</p>
-            <p class="ns-fine dc-ref">Cerrillo I, et al. <a href="https://doi.org/10.3390/ijerph20021642" target="_blank" rel="noopener">Int J Environ Res Public Health. 2023;20(2):1642</a> · Guasch-Ferré M, Willett WC. <a href="https://doi.org/10.1111/joim.13333" target="_blank" rel="noopener">J Intern Med. 2021;290:549-566</a></p>
+            <p class="dc-verdict"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4L18 8"/></svg><span>Sí, esta toma de decisiones influye en tu salud</span></p>
+            <p class="ns-fine dc-ref"><span>Cerrillo I, et al.</span> <a href="https://doi.org/10.3390/ijerph20021642" target="_blank" rel="noopener"><span>Int J Environ Res Public Health. 2023;20(2):1642</span></a> · <span>Guasch-Ferré M, Willett WC.</span> <a href="https://doi.org/10.1111/joim.13333" target="_blank" rel="noopener"><span>J Intern Med. 2021;290:549-566</span></a></p>
           </div></figure>`) : ""}
       </div>
       <div class="lbl-bar">
