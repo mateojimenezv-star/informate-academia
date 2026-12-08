@@ -17,10 +17,10 @@ window.Portada = (() => {
       retrato: "assets/mateo-retrato.jpg", retratoAlt: "Mateo, dietista-nutricionista", firma: "Mateo · Dietista-nutricionista",
       nota: "Mejorar tu salud empieza aquí",
       stats: [
-        { icono: "libro", v: "5", t: "Recursos interactivos" },
-        { icono: "check", v: "1", t: "Enlace para todo" },
-        { icono: "hoja", v: "Semanal", t: "Planificación" },
-        { icono: "persona", v: "0", t: "Promesas milagro" }
+        { icono: "📚", v: "5", t: "Recursos interactivos" },
+        { icono: "🔗", v: "1", t: "Enlace para todo" },
+        { icono: "📅", v: "Semanal", t: "Planificación" },
+        { icono: "🚫", v: "0", t: "Promesas milagro" }
       ]
     },
     acceso: { titulo: "Infórmate Academia", texto: "Tu planificación nutricional, semana a semana, siempre en el mismo enlace." },
@@ -37,7 +37,7 @@ window.Portada = (() => {
   const LABELS = {
     nombre: "Nombre de la marca", logo: "Logotipo o foto pequeña", boton: "Texto del botón", titulo1: "Título · línea 1", titulo2: "Título · línea 2 (en color)",
     texto: "Texto", boton1: "Botón principal", stats: "Datos de la franja", icono: "Icono", v: "Valor", t: "Rótulo",
-    retrato: "Tu foto (círculo junto al titular)", retratoAlt: "Descripción de tu foto", firma: "Texto junto a tu foto", nota: "Texto de la flecha (sobre la nevera)", icono: "Icono (palabra o emoji, p. ej. 🥗)",
+    retrato: "Tu foto (círculo junto al botón)", retratoAlt: "Descripción de tu foto", firma: "Texto junto a tu foto", nota: "Texto de la flecha (encima de la nevera)", icono: "Icono (palabra o emoji, p. ej. 🥗)",
     titulo: "Título", foto: "Foto de fondo (cocina)", alt: "Descripción de la foto", voltear: "Voltear la foto en espejo", aviso: "Aviso sanitario", legal: "Enlace legal",
     oscuro: "Modo oscuro", claro: "Modo claro", fondo: "Fondo", superficie: "Tarjetas", letra: "Letra", acento: "Acento (titular, datos, botón)", botonTexto: "Letra del botón", tipografia: "Letra de los títulos"
   };
@@ -76,6 +76,9 @@ window.Portada = (() => {
     if (!(d && d.hero && Array.isArray(d.hero.stats))) return null;
     /* borradores con la foto de cocina anterior: pasan a la nueva */
     if (String(d.hero.foto).includes("photo-1601760562234")) { delete d.hero.foto; delete d.hero.alt; delete d.hero.voltear; }
+    /* borradores y publicaciones con los iconos antiguos: pasan al emoticono que corresponde a cada dato */
+    const EMO = { "Recursos interactivos": "📚", "Enlace para todo": "🔗", "Planificación": "📅", "Promesas milagro": "🚫" };
+    d.hero.stats.forEach(x => { if (EMO[x.t] && (!x.icono || ICONS[x.icono])) x.icono = EMO[x.t]; });
     return merge(DEFAULTS, d);
   };
   const get = (o, p) => p.split(".").reduce((a, k) => (a == null ? a : a[k]), o);
@@ -116,13 +119,12 @@ window.Portada = (() => {
     </div></header>
     <main id="pt-main" tabindex="-1">
     <section class="pt-hero" id="inicio" data-g="hero">
-      <div class="pt-hero-bg">${imgUrl(h.foto) ? `<img src="${imgUrl(h.foto)}" alt="${esc(h.alt)}" fetchpriority="high">` : ""}<div class="pt-arrow" aria-hidden="false"><svg viewBox="0 0 1504 940" aria-hidden="true"><path d="M610 142 C700 120 790 170 836 246"/><path d="M835 224 L836 246 L817 235"/></svg><p class="pt-nota" ${e("hero.nota")}>${esc(h.nota)}</p></div></div>
+      <div class="pt-hero-bg">${imgUrl(h.foto) ? `<img src="${imgUrl(h.foto)}" alt="${esc(h.alt)}" fetchpriority="high">` : ""}<div class="pt-arrow"><p class="pt-nota" ${e("hero.nota")}>${esc(h.nota)}</p><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 C30 13 28 24 20 35"/><path d="M19 25 L20 35 L29 31"/></svg></div></div>
       <div class="pt-wrap">
         <div class="pt-hero-in">
-          <div class="pt-who pt-in" style="--d:0">${imgUrl(h.retrato) ? `<img src="${imgUrl(h.retrato)}" alt="${esc(h.retratoAlt)}" width="56" height="56">` : ""}<span ${e("hero.firma")}>${esc(h.firma)}</span></div>
           <h1 class="pt-in" style="--d:0"><span ${e("hero.titulo1")}>${R(h.titulo1)}</span><br><em ${e("hero.titulo2")}>${R(h.titulo2)}</em></h1>
           <p class="pt-lead pt-in" style="--d:1" ${e("hero.texto")}>${R(h.texto)}</p>
-          <div class="pt-cta pt-in" style="--d:2"><button type="button" class="pt-btn" data-act="open"><span ${e("hero.boton1")}>${R(h.boton1)}</span>${arrow}</button></div>
+          <div class="pt-cta pt-in" style="--d:2"><button type="button" class="pt-btn" data-act="open"><span ${e("hero.boton1")}>${R(h.boton1)}</span>${arrow}</button><div class="pt-who">${imgUrl(h.retrato) ? `<img src="${imgUrl(h.retrato)}" alt="${esc(h.retratoAlt)}" width="52" height="52">` : ""}<span ${e("hero.firma")}>${esc(h.firma)}</span></div></div>
           <ul class="pt-stats pt-in" style="--d:3">${h.stats.map((x, i) => `<li>${icon(x.icono)}<span><b ${e(`hero.stats.${i}.v`)}>${R(x.v)}</b><small ${e(`hero.stats.${i}.t`)}>${R(x.t)}</small></span></li>`).join("")}</ul>
         </div>
       </div>

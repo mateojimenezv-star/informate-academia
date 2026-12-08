@@ -178,16 +178,17 @@ body:not([data-state="portada"]):not([data-state="auth"]) #portada, #portada:emp
 .pt-hero-bg { position: absolute; top: 0; left: clamp(calc(100% - var(--bw)), calc(50% - var(--bw) * .68), 0px); width: var(--bw); height: calc(var(--bw) / 1.6); z-index: -2; background: var(--surf); }
 .pt-hero-bg img { display: block; width: 100%; height: 100%; object-fit: fill; }
 .pt-hero-bg::after { z-index: 1; pointer-events: none; }
-.pt-arrow { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
-.pt-arrow svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.pt-arrow path { fill: none; stroke: var(--acc); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.pt-nota { position: absolute; left: 21%; top: 13%; margin: 0; padding: 9px 16px; border-radius: 999px; pointer-events: auto; white-space: nowrap; font: 600 15px/1.2 var(--pt-text); color: var(--ink); background: var(--glass); border: 1px solid color-mix(in srgb, var(--acc) 45%, transparent); box-shadow: 0 10px 30px -12px rgb(0 0 0 / .6); backdrop-filter: blur(10px); }
-@media (max-width: 700px) { .pt-arrow { display: none; } }
+/* la flecha vive en la columna de la nevera (68 % del ancho; su borde superior está al 22,4 % del alto): nunca toca el texto */
+.pt-arrow { position: absolute; z-index: 2; left: 68%; bottom: 78.2%; translate: -50% 0; display: grid; justify-items: center; gap: 2px; width: max-content; pointer-events: none; }
+.pt-arrow svg { width: 34px; height: 34px; }
+.pt-arrow path { fill: none; stroke: var(--acc); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.pt-nota { margin: 0; padding: 8px 15px; border-radius: 999px; pointer-events: auto; white-space: nowrap; font: 600 15px/1.2 var(--pt-text); color: var(--ink); background: var(--glass); border: 1px solid color-mix(in srgb, var(--acc) 55%, transparent); box-shadow: 0 10px 30px -12px rgb(0 0 0 / .6); backdrop-filter: blur(10px); }
 
-/* tu foto junto al titular */
-.pt-who { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
-.pt-who img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--acc); }
-.pt-who span { font-size: 14px; color: var(--soft); }
+/* tu foto, al lado del botón */
+.pt-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; }
+.pt-who { display: flex; align-items: center; gap: 12px; }
+.pt-who img { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--acc); }
+.pt-who span { font-size: 14px; color: var(--ink); }
 
 /* iconos: palabra de la lista, emoji o imagen */
 .pt-emo { display: grid; place-items: center; width: 24px; height: 24px; font-size: 20px; line-height: 1; }
