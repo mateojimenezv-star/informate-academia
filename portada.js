@@ -14,6 +14,8 @@ window.Portada = (() => {
       foto: "assets/portada/cocina.svg",
       alt: "Nevera de acero inoxidable de tres puertas en una cocina de madera con luz cálida",
       voltear: false,
+      retrato: "assets/mateo-retrato.jpg", retratoAlt: "Mateo, dietista-nutricionista", firma: "Mateo · Dietista-nutricionista",
+      nota: "Mejorar tu salud empieza aquí",
       stats: [
         { icono: "libro", v: "5", t: "Recursos interactivos" },
         { icono: "check", v: "1", t: "Enlace para todo" },
@@ -35,6 +37,7 @@ window.Portada = (() => {
   const LABELS = {
     nombre: "Nombre de la marca", logo: "Logotipo o foto pequeña", boton: "Texto del botón", titulo1: "Título · línea 1", titulo2: "Título · línea 2 (en color)",
     texto: "Texto", boton1: "Botón principal", stats: "Datos de la franja", icono: "Icono", v: "Valor", t: "Rótulo",
+    retrato: "Tu foto (círculo junto al titular)", retratoAlt: "Descripción de tu foto", firma: "Texto junto a tu foto", nota: "Texto de la flecha (sobre la nevera)", icono: "Icono (palabra o emoji, p. ej. 🥗)",
     titulo: "Título", foto: "Foto de fondo (cocina)", alt: "Descripción de la foto", voltear: "Voltear la foto en espejo", aviso: "Aviso sanitario", legal: "Enlace legal",
     oscuro: "Modo oscuro", claro: "Modo claro", fondo: "Fondo", superficie: "Tarjetas", letra: "Letra", acento: "Acento (titular, datos, botón)", botonTexto: "Letra del botón", tipografia: "Letra de los títulos"
   };
@@ -45,12 +48,19 @@ window.Portada = (() => {
     persona: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5"/>',
     check: '<circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.3l2.4 2.4 4.6-5"/>'
   };
-  const IMAGES = ["logo", "foto"], LONG = ["texto", "aviso"];
+  const IMAGES = ["logo", "foto", "retrato"], LONG = ["texto", "aviso"];
 
   const clone = o => JSON.parse(JSON.stringify(o));
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const imgUrl = u => /^(https?:\/\/|assets\/|data:image\/(png|jpe?g|webp);)/i.test(u || "") ? esc(u) : "";
-  const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ICONS.hoja}</svg>`;
+  /* un icono es una palabra de la lista (libro, check…), un emoji que escribas o la dirección de una imagen */
+  const icon = n => {
+    const k = String(n ?? "").trim();
+    if (ICONS[k]) return `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
+    if (/^(https?:\/\/|assets\/|data:image\/)/i.test(k)) return `<img class="pt-ico-img" src="${imgUrl(k)}" alt="" width="24" height="24">`;
+    if (k) return `<span class="pt-emo" aria-hidden="true">${esc(k)}</span>`;
+    return `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.hoja}</svg>`;
+  };
   const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 
   const isObj = v => v && typeof v === "object" && !Array.isArray(v);
@@ -106,9 +116,10 @@ window.Portada = (() => {
     </div></header>
     <main id="pt-main" tabindex="-1">
     <section class="pt-hero" id="inicio" data-g="hero">
-      <div class="pt-hero-bg">${imgUrl(h.foto) ? `<img class="${h.voltear ? "is-flip" : ""}" src="${imgUrl(h.foto)}" alt="${esc(h.alt)}" fetchpriority="high">` : ""}</div>
+      <div class="pt-hero-bg">${imgUrl(h.foto) ? `<img src="${imgUrl(h.foto)}" alt="${esc(h.alt)}" fetchpriority="high">` : ""}<div class="pt-arrow" aria-hidden="false"><svg viewBox="0 0 1504 940" aria-hidden="true"><path d="M610 142 C700 120 790 170 836 246"/><path d="M835 224 L836 246 L817 235"/></svg><p class="pt-nota" ${e("hero.nota")}>${esc(h.nota)}</p></div></div>
       <div class="pt-wrap">
         <div class="pt-hero-in">
+          <div class="pt-who pt-in" style="--d:0">${imgUrl(h.retrato) ? `<img src="${imgUrl(h.retrato)}" alt="${esc(h.retratoAlt)}" width="56" height="56">` : ""}<span ${e("hero.firma")}>${esc(h.firma)}</span></div>
           <h1 class="pt-in" style="--d:0"><span ${e("hero.titulo1")}>${R(h.titulo1)}</span><br><em ${e("hero.titulo2")}>${R(h.titulo2)}</em></h1>
           <p class="pt-lead pt-in" style="--d:1" ${e("hero.texto")}>${R(h.texto)}</p>
           <div class="pt-cta pt-in" style="--d:2"><button type="button" class="pt-btn" data-act="open"><span ${e("hero.boton1")}>${R(h.boton1)}</span>${arrow}</button></div>
@@ -282,7 +293,7 @@ window.Portada = (() => {
     if (typeof v === "boolean") return `<div class="p-f p-chk"><input type="checkbox" ${a}${v ? " checked" : ""}><label for="${id}">${label(k)}</label></div>`;
     let input;
     if (k === "tipografia") input = `<select ${a}>${FONTS.map(f => `<option${f === v ? " selected" : ""}>${f}</option>`).join("")}</select>`;
-    else if (k === "icono") input = `<select ${a}>${Object.keys(ICONS).map(f => `<option${f === v ? " selected" : ""}>${f}</option>`).join("")}</select>`;
+    else if (k === "icono") input = `<input type="text" list="pt-icons" ${a} value="${esc(v)}" autocomplete="off">`;
     else if (path.includes("colores.") && hex(v)) input = `<input type="color" ${a} value="${esc(v)}">`;
     else if (LONG.includes(k) || String(v).length > 60) input = `<textarea rows="3" ${a}>${esc(v)}</textarea>`;
     else input = `<input type="text" ${a} value="${esc(v)}" autocomplete="off">`;
@@ -354,6 +365,7 @@ window.Portada = (() => {
     panel?.remove();
     panel = document.createElement("aside"); panel.className = "p-panel"; panel.setAttribute("aria-label", "Editor de la portada");
     panel.innerHTML = `<div class="p-panel-head"><strong>Editar portada</strong><button type="button" data-min>Ver</button><button type="button" data-exit>Salir</button></div>
+      <datalist id="pt-icons">${Object.keys(ICONS).map(n => `<option value="${n}">`).join("")}</datalist>
       <p class="p-status" role="status">${dirty ? "Tienes un borrador sin publicar" : "Escribe sobre cualquier texto de la página o usa este panel"}</p>
       <div class="p-panel-body"></div>
       <div class="p-panel-foot"><button type="button" class="p-pub">Publicar</button><button type="button" data-discard>Descartar cambios</button><button type="button" data-reset>Textos originales</button></div>`;
