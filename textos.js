@@ -9,7 +9,7 @@ window.Textos = (() => {
   /* fuera: lo que ya tiene su propio editor o es un dato (pacientes, títulos de documentos, bloques), la portada y las barras */
   const OUT = "#portada, .rt-bar, .p-panel, .toast, .save-state, .edit-pill, .pat, .account-name, .about p, .blk-p, .blk-h, .blk-li, .item-title, .sec-title, .file-title, .lbl-text, textarea, input, select, option, script, style, svg, canvas, noscript, [contenteditable=false]";
   const ALIGN = ["left", "center", "right", "justify"];
-  let map = { t: {}, a: {} }, save = () => {}, editing = false, obs = null, bar = null, cur = null, busy = false, started = false;
+  let map = { t: {}, a: {}, h: {}, p: {}, s: {}, w: {}, m: [] }, layout = false, sel = null, lay = null, save = () => {}, editing = false, obs = null, bar = null, cur = null, busy = false, started = false;
 
   const keyOf = el => el.textContent.replace(/\s+/g, " ").trim();
   const worth = k => k.length > 1 && !/^[\d\s/%·:.,+\-–—×()]+$/.test(k);
@@ -25,7 +25,7 @@ window.Textos = (() => {
     else if (v === undefined && el.dataset.txv !== undefined) { el.textContent = k; delete el.dataset.txv; }
     if (ALIGN.includes(a)) { el.style.display = "block"; el.style.textAlign = a; el.dataset.txa = "1"; }
     else if (el.dataset.txa) { el.style.display = ""; el.style.textAlign = ""; delete el.dataset.txa; }
-    if (editing) { el.contentEditable = "true"; el.dataset.tx = "e"; }
+    if (editing && !layout) { el.contentEditable = "true"; el.dataset.tx = "e"; }
   }
   const applyTree = root => { apply(root); root.querySelectorAll("*").forEach(apply); };
   const run = fn => { busy = true; obs?.takeRecords(); try { fn(); } finally { obs?.takeRecords(); busy = false; } };
@@ -36,7 +36,7 @@ window.Textos = (() => {
     obs = new MutationObserver(ms => {
       if (busy) return;
       for (const m of ms) { if (m.addedNodes.length) q.add(m.target); for (const n of m.addedNodes) if (n.nodeType === 1) q.add(n); }
-      if (!t) t = setTimeout(() => { t = 0; run(() => { q.forEach(n => n.isConnected && n.nodeType === 1 && applyTree(n)); q.clear(); }); }, 30);
+      if (!t) t = setTimeout(() => { t = 0; run(() => { q.forEach(n => n.isConnected && n.nodeType === 1 && applyTree(n)); q.clear(); layoutAll(); }); }, 30);
     });
     obs.observe(document.body, { childList: true, subtree: true });
   }
@@ -72,6 +72,126 @@ window.Textos = (() => {
     persist();
   }
   const persist = () => { for (const k of Object.keys(map.a)) if (!map.a[k]) delete map.a[k]; save(JSON.stringify(map)); };
+  const hasLay = () => Object.keys(map.h).length || Object.keys(map.p).length || Object.keys(map.s).length || Object.keys(map.w).length || map.m.length;
+
+
+  /* ---------- mover, cambiar de tamaño y borrar (párrafos, textos e imágenes) ----------
+     Borrar = ocultar: lo de alrededor se recoloca solo (el hueco se cierra). Soltar sobre otro elemento lo coloca antes o después de él
+     y todo se reajusta; soltarlo en un sitio libre lo deja desplazado. Se guarda por «clave» (texto o imagen), como los textos. */
+  const CAND = "img, svg, h1, h2, h3, h4, p, .blk-p, .blk-h, .blk-li, .blk-quote";
+  const SKIP = ".rt-bar, .tx-lay, .toast, .p-panel, button, textarea, input, select, option, script, style, noscript";
+  const hash = str => { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+  function lk(el) {
+    if (el.tagName === "IMG") return "i:" + (el.getAttribute("src") || "").split("/").pop();
+    if (el instanceof SVGElement) return "s:" + hash(el.outerHTML.slice(0, 400));
+    return "t:" + (el.__k ?? keyOf(el));
+  }
+  const view = () => document.getElementById("view");
+  const isCand = el => el.nodeType === 1 && view()?.contains(el) && !el.closest(SKIP) && !(el instanceof SVGElement && (el.tagName !== "svg" || el.parentElement?.closest("svg"))) && (!/^(IMG|svg)$/.test(el.tagName) || (!el.closest("a, summary, label") && (el.dataset.txh || (el.getBoundingClientRect().width >= 40 && el.getBoundingClientRect().height >= 24))))
+    && ((el.matches(CAND) && (/^(IMG|svg)$/.test(el.tagName) || worth(keyOf(el)))) || (el.childElementCount === 0 && worth(keyOf(el)) && !el.closest("h1, h2, h3, h4, p, .blk-p, .blk-h, .blk-li, .blk-quote, summary, label, svg")));
+  const allCands = () => [...(view()?.querySelectorAll("*") || [])].filter(isCand);
+  /* el contenedor de referencia para el ancho: el más cercano con container-type (la diapositiva); si no hay, el padre */
+  const box = el => { for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) if (getComputedStyle(n).containerType !== "normal") return n; return null; };
+  const widthPct = el => { const b = box(el) || el.parentElement, cw = b.getBoundingClientRect().width; return cw ? Math.round(el.getBoundingClientRect().width / cw * 100) : 50; };
+  function layoutOne(el) {
+    const k = lk(el), p = map.p[k], z = map.s[k], hide = !!map.h[k];
+    el.style.translate = p ? `${p[0]}px ${p[1]}px` : "";
+    el.style.zoom = z && z !== 1 ? z : "";
+    const w = map.w[k], cq = box(el);
+    if (w) { el.style.width = cq ? "calc(" + w + " * 1cqi)" : w + "%"; el.dataset.txw = "1"; } else if (el.dataset.txw) { el.style.width = ""; delete el.dataset.txw; }
+    if (hide) { el.dataset.txh = "1"; el.style.display = layout ? "" : "none"; }
+    else if (el.dataset.txh) { delete el.dataset.txh; el.style.display = ""; }
+    el.classList.toggle("tx-ghost", hide && layout); el.classList.toggle("tx-cand", layout);
+  }
+  function layoutAll() {
+    if (!hasLay() && !layout && !document.querySelector("[data-txh], .tx-cand")) return;
+    run(() => {
+      const list = allCands(), by = new Map();
+      list.forEach(el => { const k = lk(el); (by.get(k) || by.set(k, []).get(k)).push(el); });
+      list.forEach(layoutOne);
+      for (const [k, t, w] of map.m) {
+        const a = by.get(k)?.[0], b = (by.get(t) || []).find(x => x !== a);
+        if (!a || !b || a.contains(b) || b.contains(a)) continue;
+        if (w === "a" ? b.nextElementSibling === a : a.nextElementSibling === b) continue;
+        b.parentNode.insertBefore(a, w === "a" ? b.nextSibling : b);
+      }
+    });
+  }
+  const candAt = (x, y, not) => {
+    for (let el = document.elementFromPoint(x, y); el && el !== document.body; el = el.parentElement) {
+      if (el.closest(".tx-lay, .tx-bar")) return null;
+      if (not && (el === not || not.contains(el))) continue;
+      if (isCand(el)) return el;
+    }
+    return null;
+  };
+  function drawLay() {
+    lay?.remove(); lay = null;
+    if (!layout || !sel?.isConnected) return;
+    const k = lk(sel), r = sel.getBoundingClientRect(), img = sel.tagName === "IMG" || sel instanceof SVGElement, hid = !!map.h[k];
+    lay = document.createElement("div"); lay.className = "tx-lay";
+    lay.innerHTML = `<button type="button" data-l="del">${hid ? "Mostrar" : "Borrar"}</button>` +
+      (img ? `<button type="button" data-l="min" aria-label="Más pequeña">−</button><button type="button" data-l="mag" aria-label="Más grande">+</button>` : "") +
+      (img ? "" : `<button type="button" data-l="nar" aria-label="Menos ancho">◂</button><button type="button" data-l="wid" aria-label="Más ancho">▸</button><button type="button" data-l="full">Todo el ancho</button>`) +
+      `<button type="button" data-l="home">Volver a su sitio</button>`;
+    lay.style.left = Math.max(8, Math.min(innerWidth - 300, r.left)) + "px";
+    lay.style.top = Math.max(8, r.top - 44) + "px";
+    document.body.append(lay);
+    lay.addEventListener("mousedown", e => e.preventDefault());
+    lay.addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b || !sel) return;
+      const k = lk(sel), a = b.dataset.l;
+      if (a === "del") { if (map.h[k]) delete map.h[k]; else map.h[k] = 1; }
+      else if (a === "min" || a === "mag") { const z = Math.round((map.s[k] || 1) * (a === "mag" ? 1.15 : 1 / 1.15) * 100) / 100; if (Math.abs(z - 1) < .03) delete map.s[k]; else map.s[k] = Math.max(.2, Math.min(3, z)); }
+      else if (a === "nar" || a === "wid") { const cur = map.w[k] || widthPct(sel); map.w[k] = Math.max(15, Math.min(100, cur + (a === "wid" ? 10 : -10))); }
+      else if (a === "full") {
+        const b = box(sel) || sel.parentElement, was = sel.style.translate; sel.style.translate = ""; delete map.p[k]; map.w[k] = 100; layoutAll();
+        const dx = b.getBoundingClientRect().left - sel.getBoundingClientRect().left; if (Math.abs(dx) > 1) map.p[k] = [Math.round(dx), 0];
+      }
+      else if (a === "home") { delete map.w[k]; delete map.p[k]; delete map.s[k]; delete map.h[k]; const had = map.m.length; map.m = map.m.filter(m => m[0] !== k); persist(); if (had !== map.m.length) return setTimeout(() => location.reload(), 600); }
+      persist(); layoutAll(); drawLay();
+    });
+  }
+  function onDown(ev) {
+    if (!editing || !layout || ev.button !== 0 || ev.target.closest(".tx-bar, .tx-lay")) return;
+    const el = candAt(ev.clientX, ev.clientY);
+    if (!el) { sel = null; return drawLay(); }
+    ev.preventDefault();
+    const k = lk(el), base = map.p[k] || [0, 0], x0 = ev.clientX, y0 = ev.clientY; let moved = false;
+    const mv = e => {
+      const dx = e.clientX - x0, dy = e.clientY - y0;
+      if (!moved && Math.hypot(dx, dy) < 5) return;
+      if (!moved) { moved = true; el.style.pointerEvents = "none"; el.style.zIndex = "60"; el.style.transition = "none"; lay?.remove(); lay = null; }
+      el.style.translate = `${base[0] + dx}px ${base[1] + dy}px`;
+      document.querySelectorAll(".tx-drop").forEach(n => n.classList.remove("tx-drop"));
+      candAt(e.clientX, e.clientY, el)?.classList.add("tx-drop");
+    };
+    const up = e => {
+      removeEventListener("pointermove", mv); removeEventListener("pointerup", up);
+      document.querySelectorAll(".tx-drop").forEach(n => n.classList.remove("tx-drop"));
+      el.style.pointerEvents = ""; el.style.zIndex = ""; el.style.transition = "";
+      sel = el;
+      if (moved) {
+        const t = candAt(e.clientX, e.clientY, el), tk = t && lk(t);
+        if (t && tk !== k && !t.contains(el) && !el.contains(t)) {
+          const r = t.getBoundingClientRect(), cs = getComputedStyle(t.parentElement), row = /^row/.test(cs.flexDirection) && cs.display.includes("flex");
+          const after = row ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2;
+          delete map.p[k]; el.style.translate = "";
+          map.m = map.m.filter(m => m[0] !== k); map.m.push([k, tk, after ? "a" : "b"]);
+        } else map.p[k] = [Math.round(base[0] + e.clientX - x0), Math.round(base[1] + e.clientY - y0)];
+        persist(); layoutAll();
+      }
+      drawLay();
+    };
+    addEventListener("pointermove", mv); addEventListener("pointerup", up);
+  }
+  function setLayout(on) {
+    layout = on; document.body.classList.toggle("tx-layout", on); sel = null; drawLay();
+    document.querySelectorAll("[data-tx=e]").forEach(n => { n.removeAttribute("contenteditable"); delete n.dataset.tx; });
+    bar?.querySelector("[data-fm=lay]")?.classList.toggle("on", on);
+    hint(on ? "Arrastra un texto o una imagen para moverlo. Suéltalo sobre otro para colocarlo antes o después. Pulsa para borrar o cambiar el tamaño." : "Pulsa sobre cualquier texto y escríbelo. Selecciona palabras para darles formato.");
+    run(() => applyTree(document.body)); layoutAll();
+  }
 
   /* ---------- barra de formato ---------- */
   function keepSel() {
@@ -123,7 +243,7 @@ window.Textos = (() => {
       ${al("left", "Alinear a la izquierda", "M4 6h16M4 10h10M4 14h16M4 18h10")}${al("center", "Centrar", "M4 6h16M7 10h10M4 14h16M7 18h10")}${al("right", "Alinear a la derecha", "M4 6h16M10 10h10M4 14h16M10 18h10")}${al("justify", "Justificar", "M4 6h16M4 10h16M4 14h16M4 18h16")}
       <button type="button" data-fm="x">Quitar formato</button><button type="button" data-fm="reset">Texto original</button>
       <select data-go aria-label="Ir a otra página"><option value="">Ir a…</option><option value="#/planificacion">Planificación</option><option value="#/recursos">Recursos</option><option value="#/pacientes">Pacientes</option></select>
-      <button type="button" data-fm="all">Restaurar todos</button><button type="button" data-fm="end"><b>Terminar</b></button>`;
+      <button type="button" data-fm="lay" title="Mover, cambiar de tamaño o borrar textos e imágenes">Mover y borrar</button><button type="button" data-fm="all">Restaurar todos</button><button type="button" data-fm="end"><b>Terminar</b></button>`;
     let armed = false;
     bar.addEventListener("mousedown", ev => { if (ev.target.closest("button, label")) ev.preventDefault(); });
     bar.addEventListener("click", ev => {
@@ -131,9 +251,10 @@ window.Textos = (() => {
       if (b.dataset.al) return format("align", b.dataset.al);
       const f = b.dataset.fm;
       if (f === "end") return stop();
+      if (f === "lay") return setLayout(!layout);
       if (f === "all") {
         if (!armed) { armed = true; b.textContent = "¿Seguro? Pulsa otra vez"; return setTimeout(() => { armed = false; b.textContent = "Restaurar todos"; }, 3000); }
-        map = { t: {}, a: {} }; persist(); return setTimeout(() => location.reload(), 900);
+        map = { t: {}, a: {}, h: {}, p: {}, s: {}, w: {}, m: [] }; persist(); return setTimeout(() => location.reload(), 900);
       }
       if (f) format(f);
     });
@@ -153,6 +274,7 @@ window.Textos = (() => {
     document.getElementById("btn-textos")?.setAttribute("aria-pressed", "true");
   }
   function stop() {
+    if (layout) setLayout(false);
     editing = false; document.body.classList.remove("tx-editing"); bar?.remove(); bar = null; cur = null;
     document.querySelectorAll("[data-tx=e]").forEach(n => { n.removeAttribute("contenteditable"); delete n.dataset.tx; });
     document.getElementById("btn-textos")?.setAttribute("aria-pressed", "false");
@@ -168,20 +290,23 @@ window.Textos = (() => {
     document.addEventListener("keydown", ev => { if (editing && ev.target.closest?.("[data-tx=e]") && ev.key === "Enter") { ev.preventDefault(); ev.target.blur(); } });
     document.addEventListener("focusout", ev => { if (editing && ev.target.closest?.("[data-tx=e]")) setTimeout(() => run(() => applyTree(document.body)), 0); });
     document.addEventListener("paste", ev => { if (editing && ev.target.closest?.("[data-tx=e]")) { ev.preventDefault(); document.execCommand("insertText", false, ev.clipboardData.getData("text/plain").replace(/\s+/g, " ")); } });
+    document.addEventListener("pointerdown", onDown, true);
+    addEventListener("scroll", () => { if (lay) drawLay(); }, true);
+    document.addEventListener("keydown", ev => { if (editing && layout && sel && (ev.key === "Delete" || ev.key === "Backspace")) { ev.preventDefault(); map.h[lk(sel)] = 1; persist(); layoutAll(); drawLay(); } });
     document.addEventListener("selectionchange", () => { if (editing && bar) keepSel(); });
     /* con el modo activo, los botones y enlaces no hacen su función: sirven para escribir en ellos (Ir a… cambia de página) */
     document.addEventListener("click", ev => {
-      if (!editing || ev.target.closest(".tx-bar, #btn-textos, #btn-edit")) return;
+      if (!editing || ev.target.closest(".tx-bar, .tx-lay, #btn-textos, #btn-edit")) return;
       if (ev.target.closest("a, button, summary, label, [role=button], [role=tab]")) { ev.preventDefault(); ev.stopPropagation(); }
     }, true);
   }
 
   /* la aplicación llama a esto con lo guardado y la función para guardar */
   function load(json, saver) {
-    try { const o = JSON.parse(json || "{}"); map = { t: o.t || {}, a: o.a || {} }; } catch { map = { t: {}, a: {} }; }
+    try { const o = JSON.parse(json || "{}"); map = { t: o.t || {}, a: o.a || {}, h: o.h || {}, p: o.p || {}, s: o.s || {}, w: o.w || {}, m: o.m || [] }; } catch { map = { t: {}, a: {}, h: {}, p: {}, s: {}, w: {}, m: [] }; }
     if (saver) save = saver;
     init(); watch();
-    run(() => applyTree(document.body));
+    run(() => { applyTree(document.body); layoutAll(); });
   }
   return { load, start, stop, toggle: () => (editing ? stop() : start()), get editing() { return editing; } };
 })();

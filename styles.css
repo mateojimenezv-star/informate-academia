@@ -657,3 +657,16 @@ body.tx-editing [data-tx="e"]:focus { outline: 2px solid var(--accent); backgrou
 .tx-what { flex: 1 0 100%; text-align: center; font-size: var(--fs-13); color: var(--ink-soft); }
 #btn-textos[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
 #btn-textos[aria-pressed="true"] svg { color: var(--accent); }
+
+/* Textos de la web: modo «Mover y borrar» */
+.tx-cand { outline: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; cursor: grab; }
+.tx-cand:hover { outline: 2px solid var(--accent); }
+body.tx-layout #view * { user-select: none; -webkit-user-drag: none; }
+body.tx-layout .tx-ghost { opacity: .3; }
+.tx-drop { outline: 3px solid var(--accent) !important; outline-offset: 3px; }
+.tx-lay { position: fixed; z-index: 95; display: flex; gap: 4px; padding: 4px; background: var(--panel); border: 1px solid var(--line-ui); border-radius: 10px; box-shadow: 0 4px 16px rgb(0 0 0 / .18); }
+.tx-lay button { font: inherit; font-size: var(--fs-13); padding: 6px 10px; border: 0; border-radius: 7px; background: transparent; color: var(--ink); cursor: pointer; }
+.tx-lay button:hover { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.tx-bar button.on { background: var(--accent); color: var(--on-accent); }
+[data-txw] { max-width: none !important; }
+[data-txw] :is(.lbl-text, .lbl-h) { max-width: none !important; }
