@@ -9,7 +9,7 @@ window.Textos = (() => {
   /* fuera: lo que ya tiene su propio editor o es un dato (pacientes, títulos de documentos, bloques), la portada y las barras */
   const OUT = "#portada, .rt-bar, .p-panel, .toast, .save-state, .edit-pill, .pat, .account-name, .about p, .blk-p, .blk-h, .blk-li, .item-title, .sec-title, .file-title, .lbl-text, textarea, input, select, option, script, style, svg, canvas, noscript, [contenteditable=false]";
   const ALIGN = ["left", "center", "right", "justify"];
-  let map = { t: {}, a: {}, h: {}, p: {}, s: {}, m: [] }, layout = false, sel = null, lay = null, save = () => {}, editing = false, obs = null, bar = null, cur = null, busy = false, started = false;
+  let map = { t: {}, a: {}, h: {}, p: {}, s: {}, w: {}, m: [] }, layout = false, sel = null, lay = null, save = () => {}, editing = false, obs = null, bar = null, cur = null, busy = false, started = false;
 
   const keyOf = el => el.textContent.replace(/\s+/g, " ").trim();
   const worth = k => k.length > 1 && !/^[\d\s/%·:.,+\-–—×()]+$/.test(k);
@@ -72,13 +72,13 @@ window.Textos = (() => {
     persist();
   }
   const persist = () => { for (const k of Object.keys(map.a)) if (!map.a[k]) delete map.a[k]; save(JSON.stringify(map)); };
-  const hasLay = () => Object.keys(map.h).length || Object.keys(map.p).length || Object.keys(map.s).length || map.m.length;
+  const hasLay = () => Object.keys(map.h).length || Object.keys(map.p).length || Object.keys(map.s).length || Object.keys(map.w).length || map.m.length;
 
 
   /* ---------- mover, cambiar de tamaño y borrar (párrafos, textos e imágenes) ----------
      Borrar = ocultar: lo de alrededor se recoloca solo (el hueco se cierra). Soltar sobre otro elemento lo coloca antes o después de él
      y todo se reajusta; soltarlo en un sitio libre lo deja desplazado. Se guarda por «clave» (texto o imagen), como los textos. */
-  const CAND = "img, svg, .blk-p, .blk-h, .blk-li, .blk-quote";
+  const CAND = "img, svg, h1, h2, h3, h4, p, .blk-p, .blk-h, .blk-li, .blk-quote";
   const SKIP = ".rt-bar, .tx-lay, .toast, .p-panel, button, textarea, input, select, option, script, style, noscript";
   const hash = str => { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
   function lk(el) {
@@ -88,12 +88,17 @@ window.Textos = (() => {
   }
   const view = () => document.getElementById("view");
   const isCand = el => el.nodeType === 1 && view()?.contains(el) && !el.closest(SKIP) && !(el instanceof SVGElement && (el.tagName !== "svg" || el.parentElement?.closest("svg"))) && (!/^(IMG|svg)$/.test(el.tagName) || (!el.closest("a, summary, label") && (el.dataset.txh || (el.getBoundingClientRect().width >= 40 && el.getBoundingClientRect().height >= 24))))
-    && (el.matches(CAND) || (el.childElementCount === 0 && worth(keyOf(el)) && !el.closest(".blk-p, .blk-h, .blk-li, .blk-quote, summary, label, svg")));
+    && ((el.matches(CAND) && (/^(IMG|svg)$/.test(el.tagName) || worth(keyOf(el)))) || (el.childElementCount === 0 && worth(keyOf(el)) && !el.closest("h1, h2, h3, h4, p, .blk-p, .blk-h, .blk-li, .blk-quote, summary, label, svg")));
   const allCands = () => [...(view()?.querySelectorAll("*") || [])].filter(isCand);
+  /* el contenedor de referencia para el ancho: el más cercano con container-type (la diapositiva); si no hay, el padre */
+  const box = el => { for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) if (getComputedStyle(n).containerType !== "normal") return n; return null; };
+  const widthPct = el => { const b = box(el) || el.parentElement, cw = b.getBoundingClientRect().width; return cw ? Math.round(el.getBoundingClientRect().width / cw * 100) : 50; };
   function layoutOne(el) {
     const k = lk(el), p = map.p[k], z = map.s[k], hide = !!map.h[k];
     el.style.translate = p ? `${p[0]}px ${p[1]}px` : "";
     el.style.zoom = z && z !== 1 ? z : "";
+    const w = map.w[k], cq = box(el);
+    if (w) { el.style.width = cq ? "calc(" + w + " * 1cqi)" : w + "%"; el.dataset.txw = "1"; } else if (el.dataset.txw) { el.style.width = ""; delete el.dataset.txw; }
     if (hide) { el.dataset.txh = "1"; el.style.display = layout ? "" : "none"; }
     else if (el.dataset.txh) { delete el.dataset.txh; el.style.display = ""; }
     el.classList.toggle("tx-ghost", hide && layout); el.classList.toggle("tx-cand", layout);
@@ -127,6 +132,7 @@ window.Textos = (() => {
     lay = document.createElement("div"); lay.className = "tx-lay";
     lay.innerHTML = `<button type="button" data-l="del">${hid ? "Mostrar" : "Borrar"}</button>` +
       (img ? `<button type="button" data-l="min" aria-label="Más pequeña">−</button><button type="button" data-l="mag" aria-label="Más grande">+</button>` : "") +
+      (img ? "" : `<button type="button" data-l="nar" aria-label="Menos ancho">◂</button><button type="button" data-l="wid" aria-label="Más ancho">▸</button><button type="button" data-l="full">Todo el ancho</button>`) +
       `<button type="button" data-l="home">Volver a su sitio</button>`;
     lay.style.left = Math.max(8, Math.min(innerWidth - 300, r.left)) + "px";
     lay.style.top = Math.max(8, r.top - 44) + "px";
@@ -137,7 +143,12 @@ window.Textos = (() => {
       const k = lk(sel), a = b.dataset.l;
       if (a === "del") { if (map.h[k]) delete map.h[k]; else map.h[k] = 1; }
       else if (a === "min" || a === "mag") { const z = Math.round((map.s[k] || 1) * (a === "mag" ? 1.15 : 1 / 1.15) * 100) / 100; if (Math.abs(z - 1) < .03) delete map.s[k]; else map.s[k] = Math.max(.2, Math.min(3, z)); }
-      else if (a === "home") { delete map.p[k]; delete map.s[k]; delete map.h[k]; const had = map.m.length; map.m = map.m.filter(m => m[0] !== k); persist(); if (had !== map.m.length) return setTimeout(() => location.reload(), 600); }
+      else if (a === "nar" || a === "wid") { const cur = map.w[k] || widthPct(sel); map.w[k] = Math.max(15, Math.min(100, cur + (a === "wid" ? 10 : -10))); }
+      else if (a === "full") {
+        const b = box(sel) || sel.parentElement, was = sel.style.translate; sel.style.translate = ""; delete map.p[k]; map.w[k] = 100; layoutAll();
+        const dx = b.getBoundingClientRect().left - sel.getBoundingClientRect().left; if (Math.abs(dx) > 1) map.p[k] = [Math.round(dx), 0];
+      }
+      else if (a === "home") { delete map.w[k]; delete map.p[k]; delete map.s[k]; delete map.h[k]; const had = map.m.length; map.m = map.m.filter(m => m[0] !== k); persist(); if (had !== map.m.length) return setTimeout(() => location.reload(), 600); }
       persist(); layoutAll(); drawLay();
     });
   }
@@ -243,7 +254,7 @@ window.Textos = (() => {
       if (f === "lay") return setLayout(!layout);
       if (f === "all") {
         if (!armed) { armed = true; b.textContent = "¿Seguro? Pulsa otra vez"; return setTimeout(() => { armed = false; b.textContent = "Restaurar todos"; }, 3000); }
-        map = { t: {}, a: {}, h: {}, p: {}, s: {}, m: [] }; persist(); return setTimeout(() => location.reload(), 900);
+        map = { t: {}, a: {}, h: {}, p: {}, s: {}, w: {}, m: [] }; persist(); return setTimeout(() => location.reload(), 900);
       }
       if (f) format(f);
     });
@@ -292,7 +303,7 @@ window.Textos = (() => {
 
   /* la aplicación llama a esto con lo guardado y la función para guardar */
   function load(json, saver) {
-    try { const o = JSON.parse(json || "{}"); map = { t: o.t || {}, a: o.a || {}, h: o.h || {}, p: o.p || {}, s: o.s || {}, m: o.m || [] }; } catch { map = { t: {}, a: {}, h: {}, p: {}, s: {}, m: [] }; }
+    try { const o = JSON.parse(json || "{}"); map = { t: o.t || {}, a: o.a || {}, h: o.h || {}, p: o.p || {}, s: o.s || {}, w: o.w || {}, m: o.m || [] }; } catch { map = { t: {}, a: {}, h: {}, p: {}, s: {}, w: {}, m: [] }; }
     if (saver) save = saver;
     init(); watch();
     run(() => { applyTree(document.body); layoutAll(); });
