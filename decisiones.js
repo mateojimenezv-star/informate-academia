@@ -263,5 +263,5 @@
     };
   }
 
-  window.academiaDecide = { html, mount };
+  window.academiaDecide = { html, mount, art };
 })();
