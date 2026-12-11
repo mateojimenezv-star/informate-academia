@@ -129,6 +129,36 @@ window.academiaRich = (() => {
       note: "Prepara una cena con verdura congelada, legumbres cocidas o tofu y un cereal integral. Si usas pan envasado, lee antes su etiqueta." }
   ];
 
+  /* Textos del recurso «¿Cuánta gente muere en España por lo que come?» (bloque «gbd»). Se editan desde la web: Recursos → Editar contenido → el documento → bloque «Guía de la carga de la dieta».
+     No son diapositivas que se pasan: es un recorrido con scroll. Los id son fijos: cada uno es una sección con su gráfico (gbd.js, que también guarda las cifras).
+     v = versión del contenido: si cambia, los documentos ya creados pasan a usar estos textos en esa sección (app.js, gbdOf).
+     Estudio: López-Gil JF, López-Moreno M, et al. Int J Food Sci Nutr. 2026;77(7-8):659-674. doi:10.1080/09637486.2026.2763604 (GBD 2023). */
+  const gbdSlides = () => [
+    { id: "porque", v: 1, name: "1 · Por qué insisto", title: "Por qué insisto tanto en comer más vegetales",
+      text: "En los recursos anteriores has visto cómo leer una etiqueta, qué mide el Nutri-Score, cuánto pesan las decisiones de cada día y qué lugar ocupan los ultraprocesados.\nEste recurso te ayuda a entender por qué todo eso importa: mira lo que le pasa a toda una población.\nY explica por qué insisto en incorporar una mayor proporción de vegetales (verduras, frutas y cereales integrales) en tu alimentación." },
+    { id: "cifra", v: 2, name: "2 · La cifra", title: "Unas 37.000 muertes en un solo año",
+      text: "En 2023, el estudio atribuye a la dieta 36.954 muertes de adultos en España. Son casi 1 de cada 10 de las muertes de adultos por enfermedades no transmisibles (el 9,4 %).\nLa mayoría fueron por enfermedad cardiovascular: unas 20.460.",
+      note: "Estimaciones del Global Burden of Disease 2023 para adultos de 25 años o más." },
+    { id: "metodo", v: 1, name: "3 · Qué midieron", title: "15 factores, 33 años",
+      text: "El estudio analizó 15 factores de la alimentación entre 1990 y 2023. Estimó cuántas muertes se relacionan con ellos y cuántos años de vida con buena salud se pierden: 800.138 solo en 2023. Son cálculos para toda la población. No dicen qué te va a pasar a ti.",
+      note: "Esos años se llaman AVAD: suman los que se pierden por morir antes de tiempo y los que se viven con una enfermedad o una discapacidad." },
+    { id: "ranking", v: 2, name: "4 · Lo que más pesa", title: "Lo que más pesa es lo que falta",
+      text: "Estos son los cinco factores con más muertes atribuidas. El primero no es algo que comamos de más, sino de menos.",
+      note: "AVAD: años de vida con buena salud que se pierden. Los factores se solapan, así que no se suman entre sí." },
+    { id: "falta", v: 2, name: "5 · Lo que falta", title: "¿Qué falta en tu cocina?",
+      text: "De media, comemos menos fruta, verdura, fibra y frutos secos del mínimo que el estudio toma como referencia. Y de cereales integrales y legumbres, casi nada.",
+      note: "Media por persona y día en 2023, adultos de ambos sexos, ajustada por edad." },
+    { id: "sexos", v: 1, name: "6 · Quién come qué", title: "No todos comemos igual",
+      text: "Los hombres cargan con más muertes y más años perdidos por la dieta que las mujeres. Estas son las diferencias en el plato.",
+      note: "Consumo medio por persona y día en 2023. En cada tarjeta, las barras de un mismo alimento comparten escala." },
+    { id: "tendencia", v: 2, name: "7 · ¿Mejor o peor?", title: "Menos riesgo, pero no menos muertes",
+      text: "Para una misma edad, el riesgo de morir por causas ligadas a la dieta ha bajado a la mitad desde 1990. Aun así, el total de muertes no baja: somos más y, sobre todo, más mayores.",
+      note: "El aumento del 9 % es incierto: el margen va de −6,1 % a +43,2 %. La bajada del riesgo se frena a partir de 2013. El tramo «menos riesgo a cada edad» está calculado por diferencia con las otras cifras." },
+    { id: "final", v: 2, name: "8 · En definitiva", title: "Empieza por llenar medio plato",
+      text: "Más verduras, frutas, legumbres y cereales integrales. Menos carne roja y procesada, sal y bebidas azucaradas.",
+      note: "El reparto es el del plato de Harvard, no sale de este estudio. Son datos de población: lo que te conviene a ti lo concretamos en tu planificación." }
+  ];
+
   window.academiaSeed = {
     /* Planificación: la bienvenida es para todos y siempre va primero. */
     planificacion() {
@@ -147,7 +177,7 @@ window.academiaRich = (() => {
         item(s, 0, "recurso", "Tu primer recurso (ejemplo)", [
           B("h", "Cómo usar este recurso"),
           B("p", "Edita este texto o bórralo y crea los tuyos con Editar contenido.")
-        ]), this.etiquetado(s, 1), this.nutriscore(s, 2), this.decisiones(s, 3), this.ultraprocesados(s, 4)] };
+        ]), this.etiquetado(s, 1), this.nutriscore(s, 2), this.decisiones(s, 3), this.ultraprocesados(s, 4), this.gbd(s, 5)] };
     },
     /* Recurso interactivo en 3D: el bloque "plate" lleva los textos de cada zona. */
     harvard(s, pos) {
@@ -190,6 +220,14 @@ window.academiaRich = (() => {
       ]);
     },
     ultraSlides,
+    /* ¿Cuánta gente muere en España por lo que come?: subtítulo y el bloque «gbd» con sus diapositivas. */
+    gbd(s, pos) {
+      return item(s, pos, "recurso", "¿Cuánta gente muere en España por lo que come?", [
+        B("h", "Lo que dice el Global Burden of Disease 2023"),
+        { ...B("gbd", ""), slides: gbdSlides() }
+      ]);
+    },
+    gbdSlides,
     /* Una semana nueva para un paciente: plan + lista de compra, en borrador. */
     week(n, patient_id) {
       const s = section("planificacion", "Semana " + n, 0, false, patient_id);
