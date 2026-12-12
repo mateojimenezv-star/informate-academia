@@ -187,6 +187,45 @@ window.academiaRich = (() => {
       text: "Si eres una persona adulta y sana, comes la energía que gastas y tu proteína es variada, unos 0,8 g por kilo al día cubren tus necesidades, entrenes o no.\nMás importante que sumar gramos de proteína es comer suficiente y bien." }
   ];
 
+  /* Textos del recurso «¿Azúcar, edulcorantes o miel?» (bloque «azucar»). Se editan desde la web: Recursos → Editar contenido → el documento → bloque «Guía del azúcar».
+     Los id son fijos: cada uno es una diapositiva con su visualización (azucar.js, que también guarda las cifras y sus fuentes).
+     v = versión del contenido: si cambia, los documentos ya creados pasan a usar estos textos en esa diapositiva (app.js, azucarOf). */
+  const azucarSlides = () => [
+    { id: "riesgo", v: 1, name: "1 · El riesgo del azúcar", title: "El azúcar pesa más cuando se bebe",
+      text: "Tomar mucho azúcar se asocia a más riesgo de obesidad, diabetes tipo 2 y enfermedad cardiovascular.\nDonde más se nota es en los refrescos y otras bebidas azucaradas: se toman rápido, sacian poco y suman mucho azúcar sin darte cuenta." },
+    { id: "edulcorantes", v: 1, name: "2 · ¿Edulcorantes?", title: "¿Entonces, mejor edulcorantes?",
+      text: "Sí. Si comparamos un edulcorante sin calorías con el azúcar, a largo plazo el edulcorante es la opción más saludable.\nPero ojo con el objetivo: no se trata solo de cambiar un dulce por otro." },
+    { id: "transicion", v: 1, name: "3 · Un puente", title: "El edulcorante es un puente, no el destino",
+      text: "El objetivo no es solo reducir el azúcar que usas para endulzar, sino dejar de necesitar los dos.\nPiensa en el edulcorante como una transición: primero sustituyes el azúcar y después vas bajando el dulzor poco a poco.",
+      note: "La OMS recomienda reducir el dulzor de la dieta en general, no solo cambiar el azúcar por edulcorantes." },
+    { id: "miel", v: 1, name: "4 · Miel o azúcar", title: "¿Qué es mejor para endulzar, la miel o el azúcar?",
+      text: "Es una comparación que se hace muchísimo. Mucha gente piensa que la miel, por ser natural, ya es más sana.\nEs verdad que tiene un poco menos de azúcar por gramo, porque lleva agua. Pero sigue siendo azúcar: para la OMS, la miel cuenta como azúcar libre, igual que el de mesa." },
+    { id: "halo", v: 1, name: "5 · El efecto halo", title: "«Como es sana, le echo un poco más»",
+      text: "Aquí hay algo de conducta muy curioso: el efecto halo. Si pensamos que un alimento es saludable, nos permitimos comer más.\nCon la miel pasa lo mismo. Como parece más sana, le añadimos una cucharadita más. Al final, el azúcar que tomamos acaba siendo muy parecido." },
+    { id: "naturales", v: 1, name: "6 · Siropes, coco y panela", title: "¿Y el sirope de agave, el azúcar de coco o la panela?",
+      text: "Siropes vegetales, azúcar de coco, panela o azúcar moreno: la conclusión es la misma que con la miel. Son otra forma de endulzar, pero no son sanos por ser naturales.\nY si endulzan algo menos, solemos echar más para conseguir el mismo dulzor. Llegamos al mismo punto." },
+    { id: "final", v: 1, name: "7 · En definitiva", title: "Endulzar menos, no endulzar distinto",
+      text: "Miel, panela, siropes o azúcar moreno: todos son azúcar y están en el mismo escalón.\nEl edulcorante sí es mejor que el azúcar, como paso intermedio. La meta es que tu paladar necesite cada vez menos dulzor." }
+  ];
+
+  /* Textos del recurso «¿Refresco cero o azucarado?» (bloque «refresco»). Se editan desde la web: Recursos → Editar contenido → el documento → bloque «Guía del refresco».
+     Los id son fijos: cada uno es una diapositiva con su visualización (refresco.js, que también guarda las cifras y sus fuentes). */
+  const refrescoSlides = () => [
+    { id: "azucar", v: 1, name: "1 · El azúcar de la lata", title: "¿Cuánto azúcar llevas en la mano?",
+      text: "Un refresco de cola normal lleva unos 35 g de azúcar por lata. La versión cero, nada.\nMueve el deslizador y compáralo con lo que la OMS considera razonable para todo el día." },
+    { id: "cambio", v: 1, name: "2 · ¿Mejor el cero?", title: "¿Entonces es mejor el refresco cero?",
+      text: "Podríamos decir que sí: el cero no aporta ni azúcar ni calorías.\nEn ensayos con personas, cambiar el azucarado por el cero se asocia a algo menos de peso y de grasa corporal.",
+      note: "Que sea mejor que el azucarado no quiere decir que sea una bebida saludable." },
+    { id: "seguro", v: 1, name: "3 · ¿Son seguros?", title: "¿Y los edulcorantes son seguros?",
+      text: "A dosis de consumo normal, los edulcorantes autorizados se consideran seguros.\nLas cantidades que muestran daño en el laboratorio no son las que se toman con un refresco. Entre unas y otras hay un margen enorme." },
+    { id: "latas", v: 1, name: "4 · ¿Cuántas latas?", title: "¿Cuántas latas harían falta?",
+      text: "Pon tu peso y mira cuántas latas tendrías que beber cada día, toda la vida, para llegar al límite seguro del aspartamo, uno de los edulcorantes más usados." },
+    { id: "agua", v: 1, name: "5 · ¿Como el agua?", title: "¿Es tan saludable como el agua?",
+      text: "Obviamente, no. Nada va a superar al agua.\nEl refresco cero queda en medio: mejor que el azucarado, peor que el agua." },
+    { id: "final", v: 1, name: "6 · En definitiva", title: "Un buen paso, no la meta",
+      text: "Para alguien que toma varios refrescos azucarados al día, pasarse al cero puede ser una decisión inteligente.\nY desde ahí, el siguiente paso es el agua." }
+  ];
+
   window.academiaSeed = {
     /* Planificación: la bienvenida es para todos y siempre va primero. */
     planificacion() {
@@ -205,7 +244,7 @@ window.academiaRich = (() => {
         item(s, 0, "recurso", "Tu primer recurso (ejemplo)", [
           B("h", "Cómo usar este recurso"),
           B("p", "Edita este texto o bórralo y crea los tuyos con Editar contenido.")
-        ]), this.etiquetado(s, 1), this.nutriscore(s, 2), this.decisiones(s, 3), this.ultraprocesados(s, 4), this.gbd(s, 5), this.proteina(s, 6)] };
+        ]), this.etiquetado(s, 1), this.nutriscore(s, 2), this.decisiones(s, 3), this.ultraprocesados(s, 4), this.gbd(s, 5), this.proteina(s, 6), this.azucar(s, 7), this.refresco(s, 8)] };
     },
     /* Recurso interactivo en 3D: el bloque "plate" lleva los textos de cada zona. */
     harvard(s, pos) {
@@ -264,6 +303,22 @@ window.academiaRich = (() => {
       ]);
     },
     proteSlides,
+    /* ¿Azúcar, edulcorantes o miel?: subtítulo y el bloque «azucar» con sus diapositivas. */
+    azucar(s, pos) {
+      return item(s, pos, "recurso", "¿Azúcar, edulcorantes o miel?", [
+        B("h", "Qué es mejor para endulzar"),
+        { ...B("azucar", ""), slides: azucarSlides() }
+      ]);
+    },
+    azucarSlides,
+    /* ¿Refresco cero o azucarado?: subtítulo y el bloque «refresco» con sus diapositivas. */
+    refresco(s, pos) {
+      return item(s, pos, "recurso", "¿Refresco cero o azucarado?", [
+        B("h", "Mejor que el azucarado, peor que el agua"),
+        { ...B("refresco", ""), slides: refrescoSlides() }
+      ]);
+    },
+    refrescoSlides,
     /* Una semana nueva para un paciente: plan + lista de compra, en borrador. */
     week(n, patient_id) {
       const s = section("planificacion", "Semana " + n, 0, false, patient_id);

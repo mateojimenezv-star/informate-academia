@@ -1,0 +1,109 @@
+/* Recurso «¿Azúcar, edulcorantes o miel?» (bloque «azucar»). Se apoya en etiquetado.css, nutriscore.css y proteina.css
+   (.pr-panel, .pr-out, .pr-seg, .pr-bar…). Medidas en rem (px ÷ 16).
+   Colores: remolacha (--accent) para lo que se actúa; verde (--leaf) para lo mejor; ámbar (--az-honey) solo para la miel. */
+.az { --az-honey: #D99A22; --az-honey-d: #A86A0A; --az-honey-l: #F6C75A; }
+[data-theme="dark"] .az { --az-honey: #E9AD3C; --az-honey-d: #B97A16; --az-honey-l: #FFD77A; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .az { --az-honey: #E9AD3C; --az-honey-d: #B97A16; --az-honey-l: #FFD77A; } }
+
+.az-lab { font-weight: 700; color: var(--ink); text-transform: uppercase; letter-spacing: .04em; }
+.az-big { display: grid; gap: 0.25rem; }
+.az-big .pr-num { font-size: var(--fs-40, 2.5rem); }
+.az-win { box-shadow: inset 0 0 0 1.5px var(--leaf) !important; }
+.az-win .pr-num { color: var(--leaf); }
+.az-bar { height: 1rem; }
+
+/* 3 · escalera */
+.az-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.25rem; }
+.az-steps button { width: 100%; min-height: 4.25rem; display: grid; justify-items: center; align-content: center; gap: 0.25rem; padding: 0.375rem 0.125rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); color: var(--ink-soft); font: inherit; text-align: center; transition: border-color var(--dur-ui), background var(--dur-ui), transform var(--dur-press) var(--ease-out); }
+.az-steps .ns-fine { line-height: 1.15; }
+.az-stn { display: inline-grid; place-items: center; width: 1.625rem; height: 1.625rem; border-radius: 50%; font-weight: 700; font-size: var(--fs-14); box-shadow: inset 0 0 0 1.5px var(--line-ui); color: var(--ink); }
+.az-steps button.done .az-stn { background: var(--leaf); color: var(--on-leaf); box-shadow: none; }
+.az-steps button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--panel)); color: var(--ink); }
+.az-steps button[aria-pressed="true"] .az-stn { background: var(--accent); color: var(--on-accent); box-shadow: none; }
+.az-steps button:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) { .az-steps button:hover:not([aria-pressed="true"]) { background: var(--hover); } }
+.az-meter { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.75rem; }
+.az-meter .pr-bar i { background: linear-gradient(90deg, var(--leaf), var(--accent)); background-size: 100% 100%; }
+
+/* barras (reutiliza .pr-bar de proteina.css) */
+.az .pr-bar i { transform-origin: left; transform: scaleX(var(--v, 0)); transition: transform 600ms var(--ease-out); }
+
+/* 4 · la miel que cae del bote al recuadro */
+.az-hpanel { padding-top: 0.5rem; }
+.az-honey { position: relative; height: 5.25rem; }
+.az-jar { position: absolute; right: 9%; top: 0.25rem; width: 3.5rem; height: auto; transform-origin: 50% 60%; transform: rotate(0deg); }
+.az-lid { fill: var(--accent); }
+.az-glass { fill: color-mix(in srgb, var(--panel) 70%, transparent); stroke: var(--ink-soft); stroke-width: 2; }
+.az-fill { fill: var(--az-honey); }
+.az-label { fill: var(--panel); opacity: .85; }
+.az-shine { stroke: #fff; stroke-width: 2.5; stroke-linecap: round; opacity: .55; }
+/* el chorro sale de la boca del bote inclinado (−118°: la boca queda en su borde izquierdo, 3,33rem por debajo)
+   y cae sobre el recuadro en el 84 % de su ancho, donde empieza a extenderse la capa */
+.az-honey .az-jar { left: calc(84% + 0.07rem); right: auto; }
+.az-stream { position: absolute; left: calc(84% - 0.1875rem); top: 3.55rem; width: 0.375rem; height: 1.85rem; border-radius: 6rem; background: linear-gradient(90deg, var(--az-honey-d), var(--az-honey) 45%, var(--az-honey-l) 60%, var(--az-honey)); transform-origin: top; transform: scaleY(0); }
+
+.az-box { position: relative; padding: 2.125rem 1.875rem 1.125rem; border-radius: var(--r); background: var(--bg); box-shadow: inset 0 0 0 1px var(--line-soft); }
+.az-coat { position: absolute; left: 0; right: 0; top: 0; width: 100% !important; height: 0.875rem !important; overflow: visible; border-radius: var(--r) var(--r) 0 0; fill: var(--az-honey); stroke: none; clip-path: inset(0 16% 0 84%); }
+.az-drip { position: absolute; top: 0.375rem; left: var(--x); overflow: visible; fill: var(--az-honey); stroke: none; clip-path: inset(0 -60% 100% -60%); }
+.az-gloss { fill: none; stroke: var(--az-honey-l); stroke-width: 2; stroke-linecap: round; opacity: .8; }
+.az-fall { position: absolute; left: var(--x); top: calc(0.375rem + var(--y)); width: 0.5rem; height: 0.625rem; margin-left: -0.25rem; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: var(--az-honey); opacity: 0; }
+.az-rows { position: relative; display: grid; gap: 0.75rem; }
+.az-row { display: grid; grid-template-columns: 7.25rem 1fr; align-items: center; gap: 0.25rem 0.75rem; }
+.az-row .az-val { grid-column: 2; font-variant-numeric: tabular-nums; }
+.az-row-0 .pr-bar i { background: var(--ink-soft); }
+.az-row-1 .pr-bar i { background: var(--az-honey); }
+
+/* la secuencia empieza medio segundo tarde, cuando la diapositiva ya ha entrado:
+   se inclina el bote → cae el chorro → la capa se extiende → las gotas bajan → de vez en cuando cae una gota */
+.az-slide-miel.drawn .az-jar { animation: az-tilt 3.6s var(--ease-out) .5s forwards; }
+.az-slide-miel.drawn .az-stream { animation: az-pour 3.6s linear .5s forwards; }
+.az-slide-miel.drawn .az-coat { animation: az-coat 1s var(--ease-out) 1.25s forwards; }
+.az-slide-miel.drawn .az-drip { animation: az-drip 2.2s cubic-bezier(.35, .1, .25, 1) calc(1.9s + var(--i) * 150ms) forwards; }
+.az-slide-miel.drawn .az-fall { animation: az-fall 3.4s ease-in 5s infinite; }
+@keyframes az-tilt { 0% { transform: rotate(0deg); } 15%, 74% { transform: rotate(-118deg); } 100% { transform: rotate(-16deg); } }
+@keyframes az-pour { 0%, 12% { transform: scaleY(0); opacity: 1; } 22%, 70% { transform: scaleY(1); opacity: 1; } 84% { transform: scaleY(1) scaleX(.35); opacity: .7; } 100% { transform: scaleY(1) scaleX(0); opacity: 0; } }
+@keyframes az-coat { to { clip-path: inset(0 0 -20% 0); } }
+@keyframes az-drip { to { clip-path: inset(0 -60% -10% -60%); } }
+@keyframes az-fall { 0%, 55% { opacity: 0; transform: translateY(-0.25rem) scale(.6); } 62% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(5rem); } }
+
+/* 5 · halo */
+.az-cups { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; text-align: center; }
+.az-cup { display: grid; justify-items: center; gap: 0.25rem; }
+.az-mug { position: relative; width: 4.5rem; height: 5rem; margin: 0.25rem 0; border-radius: 0.25rem 0.25rem 1rem 1rem; background: var(--bg); box-shadow: inset 0 0 0 2px var(--line-ui); overflow: hidden; }
+.az-mug::after { content: ""; position: absolute; right: -0.875rem; top: 1rem; width: 0.875rem; height: 2rem; border: 2px solid var(--line-ui); border-left: 0; border-radius: 0 1rem 1rem 0; }
+.az-mug i { position: absolute; inset: auto 0 0; height: 100%; transform-origin: bottom; transform: scaleY(var(--h, 0)); background: var(--ink-soft); opacity: .55; transition: transform 400ms var(--ease-out); }
+.az-cup-h .az-mug i { background: var(--az-honey); opacity: 1; }
+.az-cups .pr-num { font-size: var(--fs-24, 1.5rem); }
+
+/* 6 · naturales */
+.az-nat { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.375rem; }
+.az-card { position: relative; min-height: 4.5rem; display: grid; align-content: center; justify-items: center; gap: 0.375rem; padding: 0.5rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg); color: var(--ink); font: inherit; text-align: center; transition: border-color var(--dur-ui), background var(--dur-ui), transform var(--dur-press) var(--ease-out); }
+.az-card .ns-cap { font-weight: 600; line-height: 1.2; }
+.az-stamp { padding: 1px 0.5rem; border-radius: 6rem; border: 1.5px solid var(--accent); color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; opacity: 0; transform: scale(1.4) rotate(-8deg); transition: opacity 200ms var(--ease-out), transform 260ms var(--ease-out); }
+.az-card.seen .az-stamp { opacity: 1; transform: scale(1) rotate(-4deg); }
+.az-card[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel)); }
+.az-card:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) { .az-card:hover:not([aria-pressed="true"]) { background: var(--hover); } }
+
+/* 7 · ranking */
+.az-rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.375rem; }
+.az-rank li { display: grid; grid-template-columns: 1.625rem 1fr; align-items: center; gap: 0.625rem; padding: 0.625rem 0.75rem; border-radius: var(--r); background: var(--bg); box-shadow: inset 0 0 0 1px var(--line-soft); }
+.az-rank li > span:last-child { display: grid; gap: 0.125rem; }
+.az-rank-best { box-shadow: inset 0.25rem 0 0 var(--leaf), inset 0 0 0 1px var(--line-soft) !important; }
+.az-rank-best .az-stn { background: var(--leaf); color: var(--on-leaf); box-shadow: none; }
+.az-rank-mid { box-shadow: inset 0.25rem 0 0 color-mix(in srgb, var(--leaf) 45%, var(--line-ui)), inset 0 0 0 1px var(--line-soft) !important; }
+.az-rank-low { box-shadow: inset 0.25rem 0 0 var(--accent), inset 0 0 0 1px var(--line-soft) !important; }
+
+@media (max-width: 480px) {
+  .az-steps { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .az-steps .ns-fine { font-size: 0.6875rem; }
+  .az-nat { grid-template-columns: 1fr 1fr; }
+  .az-row { grid-template-columns: 1fr; }
+  .az-row .az-val { grid-column: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .az *, .az *::after { transition: none !important; animation: none !important; }
+  .az-coat, .az-drip { clip-path: none; }
+  .az-stream, .az-fall { display: none; }
+  .az-jar { transform: rotate(-20deg); }
+}
