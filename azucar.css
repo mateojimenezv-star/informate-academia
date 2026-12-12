@@ -107,3 +107,62 @@
   .az-stream, .az-fall { display: none; }
   .az-jar { transform: rotate(-20deg); }
 }
+
+/* 1 y 2 · lluvia sobre el texto: cuchara de azúcar y bote de sacarina. No tapa los clics y deja el texto legible. */
+.az-slide-riesgo .lbl-copy, .az-slide-edulcorantes .lbl-copy { position: relative; }
+.az-rain { position: absolute; left: 0; right: 0; top: -4rem; bottom: -3rem; container-type: size; pointer-events: none; z-index: 2; }
+.az-carry { position: absolute; left: 0; top: 0; opacity: 0; }
+.az-tool { display: block; overflow: visible; }
+.az-tool.az-spoon { width: 6.5rem !important; height: 3rem !important; }
+.az-tool.az-bottle { width: 2.75rem !important; height: 3.5rem !important; }
+.az .az-metal { fill: #C7CCD1; stroke: #6E767D; stroke-width: 1.5; }
+.az .az-metal-h { fill: none; stroke: #9AA1A8; stroke-width: 5; stroke-linecap: round; }
+.az .az-heap { fill: #fff; stroke: #B9B4AA; stroke-width: 1.2; }
+.az .az-pot { fill: #F4F6F8; stroke: #6E767D; stroke-width: 1.5; }
+.az .az-cap { fill: var(--leaf); stroke: none; }
+.az .az-pot-l { fill: var(--leaf); stroke: none; opacity: .85; }
+.az .az-pot-pill { fill: #fff; stroke: none; }
+.az .az-pot-line { fill: none; stroke: #6E767D; stroke-width: 1.2; }
+
+/* cada grano o pastilla sale bajo el recipiente (--t del recorrido) y cae hasta --y % del alto */
+.az-bit { position: absolute; left: calc(var(--x) * 1%); top: 0; opacity: 0; }
+.az-rain-sugar .az-bit { width: calc(3px + var(--s) * 2.5px); height: calc(3px + var(--s) * 2.5px); border-radius: 1px; background: var(--az-grain, #fff); box-shadow: 0 0 0 1px rgb(120 95 60 / .55); rotate: calc(var(--s) * 90deg); }
+.az-rain-pill .az-bit { width: 0.8125rem; height: 0.8125rem; border-radius: 50%; background: linear-gradient(calc(var(--s) * 180deg), transparent 44%, rgb(110 118 125 / .55) 45% 55%, transparent 56%), radial-gradient(circle at 35% 30%, #fff 45%, #D9DEE3); box-shadow: 0 0 0 1px rgb(80 90 100 / .7), 0 1px 3px rgb(0 0 0 / .25); }
+
+.az-slide-riesgo.drawn .az-carry, .az-slide-edulcorantes.drawn .az-carry { animation: az-carry 4.6s linear .4s forwards; }
+.az-slide-riesgo.drawn .az-bit { animation: az-grain 1.5s cubic-bezier(.45, .05, .8, .6) calc(.75s + var(--t) * 3.9s) forwards; }
+.az-slide-edulcorantes.drawn .az-bit { animation: az-pill 1.9s linear calc(.75s + var(--t) * 3.9s) forwards; }
+@keyframes az-carry { 0% { opacity: 0; transform: translate(-2rem, 0); } 8% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(100cqw - 2.5rem), 0); } }
+@keyframes az-grain {
+  0% { opacity: 1; transform: translate(0, 2.5rem); }
+  100% { opacity: .8; transform: translate(var(--dx), calc(var(--y) * 1cqh)); }
+}
+@keyframes az-pill {
+  0% { opacity: 1; transform: translate(0, 3rem) rotate(0); animation-timing-function: cubic-bezier(.45, .05, .85, .55); }
+  65% { opacity: 1; transform: translate(var(--dx), calc(var(--y) * 1cqh)) rotate(220deg); animation-timing-function: cubic-bezier(.2, .6, .4, 1); }
+  82% { transform: translate(var(--dx), calc(var(--y) * 1cqh - 1.25rem)) rotate(290deg); animation-timing-function: cubic-bezier(.6, 0, .8, .4); }
+  100% { opacity: 1; transform: translate(var(--dx), calc(var(--y) * 1cqh)) rotate(340deg); }
+}
+@media (prefers-reduced-motion: reduce) { .az-rain { display: none; } }
+.az-rain-sugar { --az-grain: #fff; }
+:root[data-theme="light"] .az-rain-sugar { --az-grain: #D8BE8E; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .az-rain-sugar { --az-grain: #D8BE8E; } }
+@media (max-width: 700px) { .az-rain { top: -2.5rem; bottom: -1.25rem; } }
+
+/* 4 · azúcar que cae de la cuchara sobre el recuadro. La punta de la cuchara queda fija al inclinarse. */
+.az-tool.az-spoon.az-pourer { position: absolute; left: 0.25rem; top: 0.25rem; transform-origin: 95% 68%; transform: rotate(8deg); }
+.az-pile { position: absolute; left: 3.9rem; bottom: -0.125rem; width: 5.5rem !important; height: 1.375rem !important; overflow: visible; z-index: 2; transform-origin: bottom; transform: scale(0); }
+.az .az-pile path { fill: var(--az-grain, #fff); stroke: rgb(120 95 60 / .55); stroke-width: 1; }
+.az-sg { position: absolute; left: 6.4rem; top: 2.25rem; width: calc(3px + var(--s) * 2px); height: calc(3px + var(--s) * 2px); border-radius: 1px; background: var(--az-grain, #fff); box-shadow: 0 0 0 1px rgb(120 95 60 / .55); opacity: 0; z-index: 3; }
+.az-honey, .az-rain-sugar { --az-grain: #fff; }
+:root[data-theme="light"] .az-honey { --az-grain: #D8BE8E; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .az-honey { --az-grain: #D8BE8E; } }
+.az-slide-miel.drawn .az-pourer { animation: az-tip 4.2s var(--ease-out) .5s forwards; }
+.az-slide-miel.drawn .az-sg { animation: az-sfall .7s cubic-bezier(.4, .1, .8, .7) calc(1s + var(--t) * 3s) forwards; }
+.az-slide-miel.drawn .az-sg.az-spill { animation: az-sspill 1.6s ease-in calc(2.4s + var(--t) * 2.4s) forwards; }
+.az-slide-miel.drawn .az-pile { animation: az-grow 3s linear 1.5s forwards; }
+@keyframes az-tip { 0% { transform: rotate(0deg); } 14%, 82% { transform: rotate(32deg); } 100% { transform: rotate(8deg); } }
+@keyframes az-sfall { 0% { opacity: 1; transform: translate(var(--j), 0); } 85% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), 2.6rem); } }
+@keyframes az-sspill { 0% { opacity: 0; transform: translate(var(--dx), 2.6rem); } 15% { opacity: 1; } 45% { opacity: 1; transform: translate(calc(-5.5rem + var(--dx)), 3.2rem); } 100% { opacity: 0; transform: translate(calc(-5.9rem + var(--dx)), 9rem); } }
+@keyframes az-grow { to { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .az-pile { transform: scale(1); } .az-sg { display: none; } }

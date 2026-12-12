@@ -38,7 +38,7 @@
 
 /* el texto de las diapositivas va a la izquierda: en una columna de 46 caracteres el justificado abría huecos grandes
    entre palabras (ver «alineación del texto» en styles.css). El navegador equilibra los finales de línea. */
-.lbl-text { text-align: left; hyphens: manual; }
+.lbl-text { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
 .lbl-h { text-align: left; }
 /* rótulo de cada diapositiva, como el folio de un cuaderno: el número en remolacha (dónde estás), una raya fina y el nombre.
    Lo comparten las cuatro presentaciones (.lbl-eyebrow aquí; .ns-eyebrow en Nutri-Score, decisiones y ultraprocesados). */
