@@ -26,3 +26,7 @@
 .tx-ed > summary::before { content: "▸"; color: var(--accent); }
 .tx-ed[open] > summary::before { content: "▾"; }
 .tx-ed .tx-in { min-height: 2.75rem; }
+.tx-ed .tx-f { margin-bottom: 0.75rem; }
+.tx-ed .tx-f .pf { margin-bottom: 0.25rem; }
+.tx-ed .tx-acts { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.tx-ed .tx-acts [hidden] { display: none; }

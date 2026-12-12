@@ -8,21 +8,33 @@ window.Textos = (() => {
   const R = window.academiaRich;
   /* fuera: lo que ya tiene su propio editor o es un dato (pacientes, títulos de documentos, bloques), la portada y las barras */
   const OUT = "#portada, .rt-bar, .p-panel, .toast, .save-state, .edit-pill, .pat, .account-name, .about p, .blk-p, .blk-h, .blk-li, .item-title, .sec-title, .file-title, .lbl-text, textarea, input, select, option, script, style, svg, canvas, noscript, [contenteditable=false]";
+  /* fuentes bajo cada gráfico o imagen: se editan (y se borran) enteras, con autores y enlaces */
+  const REFS = ".pr-ref, .gb-ref, .dc-ref, .up-ref";
+  const srcOf = el => window.academiaFijos.serial(el).replace(/\s+/g, " ").trim();
   const ALIGN = ["left", "center", "right", "justify"];
   let map = { t: {}, a: {}, h: {}, p: {}, s: {}, w: {}, m: [] }, layout = false, sel = null, lay = null, save = () => {}, editing = false, obs = null, bar = null, cur = null, busy = false, started = false;
 
   const keyOf = el => el.textContent.replace(/\s+/g, " ").trim();
   const worth = k => k.length > 1 && !/^[\d\s/%·:.,+\-–—×()]+$/.test(k);
-  const eligible = el => el.nodeType === 1 && !el.closest(OUT) && (el.__k !== undefined || (el.childElementCount === 0 && worth(keyOf(el))));
+  const eligible = el => {
+    if (el.nodeType !== 1 || el.closest(OUT)) return false;
+    if (el.matches(REFS)) return true;
+    /* dentro de una fuente no se edita trozo a trozo (salvo los cambios ya guardados así) */
+    if (el.parentElement?.closest(REFS)) return map.t[el.__k ?? keyOf(el)] !== undefined;
+    return el.__k !== undefined || (el.childElementCount === 0 && worth(keyOf(el)));
+  };
 
   function apply(el) {
     if (!eligible(el)) return;
     /* texto de origen. Solo se vuelve a leer si lo que se ve no es un cambio nuestro (o la aplicación lo ha sustituido):
        si no, el texto ya editado pasaría a ser el «original» y el siguiente cambio se perdería al recargar */
     if (el.childElementCount === 0 && (el.dataset.txv === undefined || keyOf(el) !== el.__shown)) { el.__k = keyOf(el); delete el.dataset.txv; }
+    const ref = el.matches(REFS);
+    if (ref && el.__orig === undefined) { el.__k = keyOf(el); el.__orig = el.innerHTML; el.__src = srcOf(el); delete el.dataset.txv; }
     const k = el.__k, v = map.t[k], a = map.a[k];
-    if (v !== undefined && el.dataset.txv !== v) { el.innerHTML = R.html(v); el.dataset.txv = v; el.__shown = keyOf(el); }
-    else if (v === undefined && el.dataset.txv !== undefined) { el.textContent = k; delete el.dataset.txv; }
+    if (v !== undefined && el.dataset.txv !== v) { el.innerHTML = ref ? window.academiaFijos.linked(v) : R.html(v); el.dataset.txv = v; el.__shown = keyOf(el); }
+    else if (v === undefined && el.dataset.txv !== undefined) { if (ref) el.innerHTML = el.__orig; else el.textContent = k; delete el.dataset.txv; }
+    if (ref) el.classList.toggle("tx-vacio", v === "" && !editing);   /* borrada: fuera, sin dejar hueco */
     if (ALIGN.includes(a)) { el.style.display = "block"; el.style.textAlign = a; el.dataset.txa = "1"; }
     else if (el.dataset.txa) { el.style.display = ""; el.style.textAlign = ""; delete el.dataset.txa; }
     if (editing && !layout) { el.contentEditable = "true"; el.dataset.tx = "e"; }
@@ -66,7 +78,7 @@ window.Textos = (() => {
   function store(el, value) {
     const k = el.__k; if (k === undefined) return;
     if (!keyOf(el)) value = "";   /* borrado: se guarda vacío; «Texto original» o «Restaurar todos» lo recuperan */
-    if (value === k) delete map.t[k]; else map.t[k] = value;
+    if (value === (el.matches(REFS) ? el.__src : k)) delete map.t[k]; else map.t[k] = value;
     el.dataset.txv = map.t[k] ?? ""; if (map.t[k] === undefined) delete el.dataset.txv;
     el.__shown = keyOf(el);
     persist();
@@ -213,9 +225,10 @@ window.Textos = (() => {
   }
   function format(key, value) {
     const el = cur?.el; if (!el || !el.isConnected) return hint("Pulsa antes sobre un texto de la página.");
-    const k = el.__k;
+    const k = el.__k, ref = el.matches(REFS);
+    if (ref && !["align", "reset"].includes(key)) return hint("Las fuentes no llevan formato: escribe o borra directamente.");
     if (key === "align") { if (value) map.a[k] = value; else delete map.a[k]; run(() => apply(el)); return persist(); }
-    if (key === "reset") { delete map.t[k]; delete map.a[k]; run(() => { delete el.dataset.txv; el.textContent = k; apply(el); }); return persist(); }
+    if (key === "reset") { delete map.t[k]; delete map.a[k]; run(() => { delete el.dataset.txv; if (ref) el.innerHTML = el.__orig; else el.textContent = k; apply(el); }); return persist(); }
     const runs = runsOf(el), len = runs.reduce((s, r) => s + r.text.length, 0);
     let { a, z } = cur; if (a === z) { a = 0; z = len; }
     const split = []; let pos = 0;
@@ -287,7 +300,7 @@ window.Textos = (() => {
     if (started) return; started = true;
     document.addEventListener("input", ev => {
       const el = ev.target.closest?.("[data-tx=e]"); if (!editing || !el) return;
-      store(el, marks(runsOf(el)));
+      store(el, el.matches(REFS) ? srcOf(el) : marks(runsOf(el)));
     });
     document.addEventListener("keydown", ev => { if (editing && ev.target.closest?.("[data-tx=e]") && ev.key === "Enter") { ev.preventDefault(); ev.target.blur(); } });
     document.addEventListener("focusout", ev => { if (editing && ev.target.closest?.("[data-tx=e]")) setTimeout(() => run(() => applyTree(document.body)), 0); });
