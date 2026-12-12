@@ -1,4 +1,4 @@
-/* Cuadro de texto a medida en las diapositivas (etiquetado, Nutri-Score, decisiones, ultraprocesados y proteína), como el de gbd.js.
+/* Cuadro de texto a medida en las diapositivas (etiquetado, Nutri-Score, decisiones, ultraprocesados, proteína, azúcar y refresco), como el de gbd.js.
    En cada diapositiva se guardan bx, by (desplazamiento) y bw (ancho), en % del ancho; bal (alineación) y bbg (fondo).
    En pantallas estrechas solo se aplican la alineación y el fondo: el cuadro ocupa todo el ancho (cuadro.css). */
 window.academiaCuadro = (() => {

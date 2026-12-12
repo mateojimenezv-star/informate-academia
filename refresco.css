@@ -1,0 +1,51 @@
+/* Recurso «¿Refresco cero o azucarado?» (bloque «refresco»). Se apoya en etiquetado.css, nutriscore.css y proteina.css.
+   Colores: remolacha (--accent) para lo azucarado y lo que se actúa; verde (--leaf) para el agua y lo mejor. */
+.rf .pr-bar i { transform-origin: left; transform: scaleX(var(--v, 0)); transition: transform 600ms var(--ease-out); }
+
+/* 1 · latas y azúcar */
+.rf-cans { display: flex; gap: 0.5rem; justify-content: center; min-height: 3.5rem; }
+.rf-can { width: 2rem; height: auto; opacity: .18; transform: translateY(0.25rem); transition: opacity 260ms var(--ease-out), transform 320ms var(--ease-out); }
+.rf-can.on { opacity: 1; transform: none; }
+.rf-can-b { fill: var(--accent); }
+.rf-can-l { stroke: color-mix(in srgb, var(--panel) 70%, transparent); stroke-width: 2; }
+.rf-can-t { stroke: var(--ink-soft); stroke-width: 2.5; stroke-linecap: round; }
+.rf-chart { position: relative; display: grid; gap: 0.625rem; padding-top: 1.25rem; --lab: 6rem; --val: 3rem; }
+.rf-row { display: grid; grid-template-columns: var(--lab) 1fr var(--val); align-items: center; gap: 0.5rem; }
+.rf-bar { height: 1.125rem; }
+.rf-row .pr-bar i { background: var(--accent); }
+.rf-row-0 .ns-cap { color: var(--leaf); font-weight: 700; }
+.rf-g { text-align: right; font-variant-numeric: tabular-nums; }
+/* las líneas de la OMS caen sobre la zona de las barras */
+.rf-lim { position: absolute; top: 0; bottom: 0; left: calc(var(--lab) + 0.5rem + (100% - var(--lab) - var(--val) - 1rem) * var(--x)); width: 0; border-left: 1.5px dashed var(--leaf); z-index: 1; pointer-events: none; }
+.rf-lim span { position: absolute; top: 0; left: -0.25rem; translate: -100% 0; line-height: 1; font-weight: 700; color: var(--leaf); white-space: nowrap; }
+.rf-lim-max { border-left-color: var(--ink-soft); }
+.rf-lim-max span { color: var(--ink-soft); left: 0.25rem; translate: 0 0; }
+
+/* 3 · seguridad: tres barras en escala logarítmica */
+.rf-safe { display: grid; gap: 0.625rem; }
+.rf-srow { display: grid; grid-template-columns: 6.5rem 1fr; align-items: center; gap: 0.125rem 0.625rem; }
+.rf-srow .rf-mg { grid-column: 2; font-variant-numeric: tabular-nums; }
+.rf-sbar { height: 1rem; }
+.rf-sbar i { --v: 0; }
+.rf-slide-seguro.drawn .rf-sbar i { --v: var(--w); }
+.rf-srow-0 .rf-sbar i { background: var(--ink-soft); transition-delay: 100ms; }
+.rf-srow-1 .rf-sbar i { background: var(--leaf); transition-delay: 350ms; }
+.rf-srow-2 .rf-sbar i { background: var(--accent); transition-delay: 600ms; }
+.rf-srow { opacity: .55; transition: opacity var(--dur-ui) var(--ease-out); }
+[data-rf-sf][data-on="0"] .rf-srow-0, [data-rf-sf][data-on="1"] .rf-srow-1, [data-rf-sf][data-on="2"] .rf-srow-2 { opacity: 1; }
+
+/* 5 · podio */
+.rf-pod { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 0.375rem; }
+.rf-step { display: grid; justify-items: center; align-content: end; gap: 0.25rem; padding: 0.625rem 0.25rem; border: 1px solid var(--line); border-radius: var(--r) var(--r) 0.25rem 0.25rem; background: var(--bg); color: var(--ink); font: inherit; text-align: center; transition: border-color var(--dur-ui), background var(--dur-ui), transform var(--dur-press) var(--ease-out); }
+.rf-step .ns-cap { font-weight: 600; line-height: 1.15; }
+.rf-place { font-family: var(--font-display); font-size: var(--fs-24, 1.5rem); font-weight: 700; }
+.rf-step-best { min-height: 8rem; order: 2; } .rf-step-best .rf-place { color: var(--leaf); }
+.rf-step-mid { min-height: 6rem; order: 1; } .rf-step-mid .rf-place { color: var(--ink-soft); }
+.rf-step-low { min-height: 4.5rem; order: 3; } .rf-step-low .rf-place { color: var(--accent); }
+.rf-step[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel)); }
+.rf-step-best[aria-pressed="true"] { border-color: var(--leaf); background: color-mix(in srgb, var(--leaf) 10%, var(--panel)); }
+.rf-step:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) { .rf-step:hover:not([aria-pressed="true"]) { background: var(--hover); } }
+
+@media (max-width: 420px) { .rf-chart { --lab: 4.75rem; } .rf-srow { grid-template-columns: 1fr; } .rf-srow .rf-mg { grid-column: 1; } }
+@media (prefers-reduced-motion: reduce) { .rf *, .rf-can { transition: none !important; } .rf-sbar i { --v: var(--w); } }
