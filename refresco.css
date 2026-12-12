@@ -47,5 +47,41 @@
 .rf-step:active { transform: scale(.97); }
 @media (hover: hover) and (pointer: fine) { .rf-step:hover:not([aria-pressed="true"]) { background: var(--hover); } }
 
+/* lata genérica: se abre (anilla, boca y burbujas) */
+.rf { --cola-hi: #8a3d22; }
+.rf-open { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1rem; margin-top: 0.5rem; }
+.rf-big { position: relative; width: 5.5rem; padding-top: 2rem; }
+.rf-bigcan { display: block; width: 100%; height: auto; overflow: visible; }
+.rf-bc-body { fill: var(--accent, #8E1B4C); }
+.rf-bc-shine { stroke: #fff; stroke-opacity: .3; stroke-width: 7; stroke-linecap: round; }
+.rf-bc-band { fill: #fff; fill-opacity: .92; }
+.rf-bc-name { fill: #8E1B4C; font: 800 15px var(--font-display, sans-serif); letter-spacing: .04em; }
+.rf-bc-lid { fill: #c9ced3; stroke: #8b939b; stroke-width: 2; }
+.rf-bc-hole { fill: #23120c; opacity: 0; transition: opacity 120ms linear 160ms; }
+.rf-bc-tab { fill: #e3e6e9; stroke: #6f777f; stroke-width: 2; transform-origin: 60px 30px; transition: transform 260ms var(--ease-out); }
+.rf-open.on .rf-bc-tab { transform: translateY(-5px) scaleY(1.35) rotate(-8deg); }
+.rf-open.on .rf-bc-hole { opacity: 1; }
+.rf-fizz { position: absolute; left: 50%; top: 3rem; pointer-events: none; }
+.rf-fizz i { position: absolute; width: var(--r); height: var(--r); margin: calc(var(--r) / -2); border-radius: 50%; border: 1.5px solid var(--cola-hi); background: color-mix(in srgb, var(--cola-hi) 30%, transparent); opacity: 0; }
+.rf-open.on .rf-fizz i { animation: rf-fizz 1100ms var(--ease-out) calc(var(--d) + 180ms) 2; }
+@keyframes rf-fizz { 0% { opacity: 0; transform: none; } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
+.rf-pourbar { margin: 0.5rem 0 0; }
+
+/* el refresco que se derrama por la página (cuelga de <body> y no tapa los clics) */
+.rf-spill { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; --cola: #5b2415; --cola-hi: #8a3d22; }
+.rf-sp-can { position: absolute; top: 8vh; right: 3vw; width: 64px; height: 101px; animation: rf-tip 5.6s var(--ease-out) both; }
+.rf-spill .rf-bc-hole { opacity: 1; transition: none; }
+.rf-sp-stream { position: absolute; top: calc(8vh + 72px); bottom: 0; right: calc(3vw + 70px); width: 14px; transform-origin: top; animation: rf-stream 5.6s linear both; }
+.rf-sp-stream i { position: absolute; inset: 0; border-radius: 7px; background: linear-gradient(90deg, var(--cola), var(--cola-hi) 40%, var(--cola)); animation: rf-wobble 320ms ease-in-out infinite alternate; }
+.rf-sp-pool { position: absolute; left: 0; right: 0; bottom: 0; height: 24vh; opacity: .9; animation: rf-fill 5.6s cubic-bezier(.45, 0, .35, 1) both; }
+.rf-sp-pool svg { position: absolute; left: 0; top: 0; width: 200%; height: 100%; fill: var(--cola); animation: rf-wave 2.4s linear infinite; }
+.rf-sp-pool b { position: absolute; bottom: 8%; width: var(--r); height: var(--r); border-radius: 50%; border: 1.5px solid rgb(255 255 255 / .55); animation: rf-rise 1.3s ease-in var(--d) infinite; }
+@keyframes rf-tip { 0% { opacity: 0; transform: none; } 6% { opacity: 1; transform: none; } 12%, 62% { opacity: 1; transform: rotate(-120deg); } 70% { opacity: 1; transform: none; } 80%, 100% { opacity: 0; transform: none; } }
+@keyframes rf-stream { 0%, 11% { opacity: 0; transform: scaleY(0); } 12% { opacity: 1; transform: scaleY(0); } 24%, 62% { opacity: 1; transform: none; } 72% { opacity: 1; transform: translateY(100%); } 73%, 100% { opacity: 0; transform: translateY(100%); } }
+@keyframes rf-fill { 0%, 22% { transform: translateY(100%); } 66%, 76% { transform: none; } 100% { transform: translateY(105%); } }
+@keyframes rf-wave { to { transform: translateX(-50%); } }
+@keyframes rf-wobble { to { transform: scaleX(.75); } }
+@keyframes rf-rise { 0% { opacity: 0; transform: none; } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(-14vh); } }
+
 @media (max-width: 420px) { .rf-chart { --lab: 4.75rem; } .rf-srow { grid-template-columns: 1fr; } .rf-srow .rf-mg { grid-column: 1; } }
-@media (prefers-reduced-motion: reduce) { .rf *, .rf-can { transition: none !important; } .rf-sbar i { --v: var(--w); } }
+@media (prefers-reduced-motion: reduce) { .rf *, .rf-can { transition: none !important; } .rf-sbar i { --v: var(--w); } .rf-fizz, .rf-pourbar, .rf-spill { display: none; } }
