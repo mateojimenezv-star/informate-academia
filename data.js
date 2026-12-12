@@ -159,6 +159,34 @@ window.academiaRich = (() => {
       note: "El reparto es el del plato de Harvard, no sale de este estudio. Son datos de población: lo que te conviene a ti lo concretamos en tu planificación." }
   ];
 
+  /* Textos del recurso «¿Cuánta proteína necesitamos?» (bloque «prote»). Se editan desde la web: Recursos → Editar contenido → el documento → bloque «Guía de la proteína».
+     Los id son fijos: cada uno es una diapositiva con su visualización (proteina.js, que también guarda las cifras y sus fuentes).
+     v = versión del contenido: si cambia, los documentos ya creados pasan a usar estos textos en esa diapositiva (app.js, proteOf).
+     Estudio central: Rand WM, Pellett PL, Young VR. Am J Clin Nutr. 2003;77(1):109-127. doi:10.1093/ajcn/77.1.109 */
+  const proteSlides = () => [
+    { id: "balance", v: 1, name: "1 · El balance de nitrógeno", title: "Tu cuerpo lleva una cuenta de proteína",
+      text: "Funciona como una cuenta del banco. Lo que entra es la proteína que comes. Lo que sale es la que pierdes cada día por la orina, las heces, la piel y el sudor.\nComo la proteína es la principal fuente de nitrógeno del cuerpo, basta con medir el nitrógeno que entra y el que sale. A esa resta se le llama balance de nitrógeno." },
+    { id: "punto", v: 1, name: "2 · Buscar el equilibrio", title: "La cifra está donde entra lo mismo que sale",
+      text: "Para saber cuánta proteína necesitas, se da a cada persona varias cantidades distintas, unos días cada una, y se mide su balance.\nCon poca proteína el balance es negativo; con mucha, positivo. El punto donde cruza el cero es su necesidad.",
+      note: "El balance de nitrógeno mide el saldo de proteína de todo el cuerpo: lo que se fabrica menos lo que se pierde." },
+    { id: "rand", v: 1, name: "3 · El metaanálisis de Rand", title: "Rand y colaboradores (2003): la base de la recomendación actual",
+      text: "Este equipo reunió los estudios de balance de nitrógeno en personas adultas y sanas, y solo se quedó con los que estaban bien hechos.\nCon los datos de cada persona calcularon en qué punto el nitrógeno que entra iguala al que sale. Es la base de las recomendaciones de la OMS y de Estados Unidos." },
+    { id: "ruido", v: 1, name: "4 · Error o diferencia real", title: "Mucha de la «variabilidad» era error de medida",
+      text: "Muchos estudios anteriores no dejaban tiempo para que el cuerpo se adaptara, medían en condiciones poco controladas o usaban unidades distintas. Todo eso añade ruido.\nRand separó ese error de las diferencias reales entre personas. Resultado: las personas nos parecemos más de lo que se creía." },
+    { id: "cifra", v: 1, name: "5 · De 0,66 a 0,83", title: "De la necesidad media a la recomendación",
+      text: "La necesidad media es de 0,66 g de proteína por kilo de peso y día. Pero con la media solo cubres a la mitad de las personas.\nPor eso se suma un margen: dos veces la variación entre personas (12,5 % cada una). Así sale 0,83 g por kilo, que cubre a unas 97 o 98 de cada 100 personas adultas y sanas.",
+      note: "Supone proteína de buena calidad y una dieta que cubre la energía y el resto de nutrientes. En la práctica se redondea a 0,8 g por kilo." },
+    { id: "energia", v: 1, name: "6 · La energía manda", title: "Sin energía suficiente, la proteína se quema",
+      text: "Si comes menos calorías de las que gastas, el cuerpo usa parte de los aminoácidos como combustible en lugar de para construir.\nEn cambio, con energía suficiente, sobre todo con hidratos de carbono, la proteína se ahorra. Por eso un estudio sin energía controlada da cifras de proteína más altas de lo necesario." },
+    { id: "deporte", v: 1, name: "7 · ¿Y si entreno?", title: "¿Y si hago deporte?",
+      text: "La Sociedad Internacional de Nutrición Deportiva (ISSN) propone entre 1,4 y 2,0 g por kilo para quien entrena.\nMi postura: esas cifras se apoyan en estudios que no respetan el periodo de adaptación. Cuando se deja adaptarse al cuerpo y la energía es suficiente, no hay una razón sólida para pasar de la recomendación oficial, también si entrenas fuerza o resistencia.",
+      note: "Es un tema con debate abierto. Si entrenas, lo ajustamos en tu planificación." },
+    { id: "falacia", v: 1, name: "8 · La trampa lógica", title: "Más síntesis no es más músculo",
+      text: "Para ganar músculo hace falta fabricar proteína muscular. Pero de ahí no se sigue que cuanta más proteína fabriques después de comer, más músculo vayas a ganar.\nEs un error de lógica muy común. Mira el ejemplo." },
+    { id: "final", v: 1, name: "9 · En definitiva", title: "Con 0,8 g por kilo cubres tus necesidades",
+      text: "Si eres una persona adulta y sana, comes la energía que gastas y tu proteína es variada, unos 0,8 g por kilo al día cubren tus necesidades, entrenes o no.\nMás importante que sumar gramos de proteína es comer suficiente y bien." }
+  ];
+
   window.academiaSeed = {
     /* Planificación: la bienvenida es para todos y siempre va primero. */
     planificacion() {
@@ -177,7 +205,7 @@ window.academiaRich = (() => {
         item(s, 0, "recurso", "Tu primer recurso (ejemplo)", [
           B("h", "Cómo usar este recurso"),
           B("p", "Edita este texto o bórralo y crea los tuyos con Editar contenido.")
-        ]), this.etiquetado(s, 1), this.nutriscore(s, 2), this.decisiones(s, 3), this.ultraprocesados(s, 4), this.gbd(s, 5)] };
+        ]), this.etiquetado(s, 1), this.nutriscore(s, 2), this.decisiones(s, 3), this.ultraprocesados(s, 4), this.gbd(s, 5), this.proteina(s, 6)] };
     },
     /* Recurso interactivo en 3D: el bloque "plate" lleva los textos de cada zona. */
     harvard(s, pos) {
@@ -228,6 +256,14 @@ window.academiaRich = (() => {
       ]);
     },
     gbdSlides,
+    /* ¿Cuánta proteína necesitamos?: subtítulo y el bloque «prote» con sus diapositivas. */
+    proteina(s, pos) {
+      return item(s, pos, "recurso", "¿Cuánta proteína necesitamos?", [
+        B("h", "Lo que dice el balance de nitrógeno"),
+        { ...B("prote", ""), slides: proteSlides() }
+      ]);
+    },
+    proteSlides,
     /* Una semana nueva para un paciente: plan + lista de compra, en borrador. */
     week(n, patient_id) {
       const s = section("planificacion", "Semana " + n, 0, false, patient_id);
