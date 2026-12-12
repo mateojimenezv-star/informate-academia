@@ -37,6 +37,37 @@
   const ref = (...ks) => `<p class="ns-fine pr-ref">Fuente: ${ks.map(k => SRC[k]).join(" · ")}</p>`;
   const can = (cls = "") => `<svg class="rf-can ${cls}" viewBox="0 0 40 64" aria-hidden="true"><path d="M8 6h24l2 4v44l-2 4H8l-2-4V10z" class="rf-can-b"/><path d="M6 20h28M6 46h28" class="rf-can-l"/><path d="M12 3h16" class="rf-can-t"/></svg>`;
 
+  /* ================= lata genérica (sin marca): se abre en la 1.ª diapositiva y se vacía en la última ================= */
+  const bigCan = () => `<svg class="rf-bigcan" viewBox="0 0 120 190" aria-hidden="true" focusable="false">
+      <path class="rf-bc-body" d="M22 30h76l8 12v128l-9 12H23l-9-12V42z"/>
+      <path class="rf-bc-shine" d="M28 46v120"/>
+      <path class="rf-bc-band" d="M14 80c30-14 62 14 92 0v44c-30 14-62-14-92 0z"/>
+      <text class="rf-bc-name" x="60" y="108" text-anchor="middle">REFRESCO</text>
+      <ellipse class="rf-bc-lid" cx="60" cy="30" rx="38" ry="9"/>
+      <ellipse class="rf-bc-hole" cx="60" cy="33" rx="12" ry="4"/>
+      <g class="rf-bc-tab"><rect x="51" y="18" width="18" height="14" rx="7"/><circle cx="60" cy="29" r="2.5"/></g>
+    </svg>`;
+  const FIZZ = [[-30, -70, 7, 0], [-12, -96, 5, 60], [6, -80, 9, 20], [24, -92, 5, 110], [36, -60, 6, 40], [-40, -44, 4, 130], [14, -116, 4, 170], [-20, -122, 6, 220], [30, -108, 3, 260], [0, -60, 4, 90]];
+  const openBox = () => `<div class="rf-open" data-rf-open>
+      <div class="rf-big" aria-hidden="true">${bigCan()}<div class="rf-fizz">${FIZZ.map(([x, y, r, d]) => `<i style="--x:${x}px;--y:${y}px;--r:${r}px;--d:${d}ms"></i>`).join("")}</div></div>
+      <button type="button" class="lbl-btn ghost" data-rf-openb aria-pressed="false">Abrir la lata</button>
+    </div>`;
+  const pourBtn = () => `<p class="rf-pourbar"><button type="button" class="lbl-btn ghost" data-rf-pourb>Vaciar la lata</button></p>`;
+  const EXTRA = { azucar: openBox, final: pourBtn };
+
+  /* el refresco se derrama por encima de la página, se acumula abajo y se va. Es decorativo: no tapa los clics. */
+  const POUR_MS = 5600;
+  function spill() {
+    const d = document.createElement("div");
+    d.className = "rf-spill"; d.setAttribute("aria-hidden", "true");
+    const wave = "M0 24" + " q50 -24 100 0 t100 0".repeat(12) + " V400 H0Z";
+    d.innerHTML = `<div class="rf-sp-can">${bigCan()}</div><div class="rf-sp-stream"><i></i></div>
+      <div class="rf-sp-pool"><svg viewBox="0 0 2400 400" preserveAspectRatio="none"><path d="${wave}"/></svg>
+      ${[8, 19, 31, 44, 57, 68, 79, 91].map((x, i) => `<b style="left:${x}%;--d:${(i * 270) % 1100}ms;--r:${5 + (i % 3) * 3}px"></b>`).join("")}</div>`;
+    document.body.appendChild(d);
+    return d;
+  }
+
   /* ================= 1 · cuánto azúcar ================= */
   const MAXG = 150;
   const sugarFig = () => `<div class="ns-panel pr-panel" style="--tint:#8E1B4C" data-rf-sg>
@@ -129,7 +160,7 @@
           const fig = RENDER[x.id] ? RENDER[x.id]() : "";
           const note = x.note ? `<p class="ns-fine pr-note">${ico("info")}<span>${R(x.note)}</span></p>` : "";
           return `<div class="lbl-slide ns-slide pr-slide rf-slide-${x.id}" data-slide="${x.id}" role="group" aria-roledescription="diapositiva" aria-label="${i + 1} de ${slides.length}"${fmt(x)}>
-            <div class="lbl-copy"><p class="ns-eyebrow"><span>${String(i + 1).padStart(2, "0")}</span>${esc(String(x.name || "").split(" · ").pop())}</p><h2 class="lbl-h">${R(x.title)}</h2>${para(x.text)}${note}</div>
+            <div class="lbl-copy"><p class="ns-eyebrow"><span>${String(i + 1).padStart(2, "0")}</span>${esc(String(x.name || "").split(" · ").pop())}</p><h2 class="lbl-h">${R(x.title)}</h2>${para(x.text)}${note}${EXTRA[x.id] ? EXTRA[x.id]() : ""}</div>
             ${fig ? `<figure class="lbl-fig">${fig}</figure>` : ""}</div>`;
         }).join("")}
       </div>
@@ -141,7 +172,7 @@
     </section>`;
   }
 
-  function mount(root) {
+  function mount(root, opts = {}) {
     const base = window.academiaLabel.mount(root);
     const $ = q => root.querySelector(q), $$ = q => [...root.querySelectorAll(q)];
     const G = window.gsap, calm = () => !G || matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -169,10 +200,27 @@
     function pod(k) { if (!$("[data-rf-pod]")) return; press("[data-rf-podb]", k); const o = $("[data-rf-podout]"); o.dataset.k = ["pos", "0", "neg"][k]; o.textContent = POD[k].t; pop(o); }
     function fin(k) { if (!$("[data-rf-fin]")) return; press("[data-rf-finb]", k); const o = $("[data-rf-finout]"); o.dataset.k = NOW[k].k; o.textContent = NOW[k].t; pop(o); }
 
+    let pourEl = null, pourT = 0, autoT = 0, poured = false;
+    const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function stopPour() { clearTimeout(pourT); clearTimeout(autoT); if (pourEl) pourEl.remove(); pourEl = null; }
+    function pour() {
+      if (opts.still || reduced()) return;
+      stopPour(); poured = true; pourEl = spill(); pourT = setTimeout(stopPour, POUR_MS);
+    }
+    function openCan() {
+      const box = $("[data-rf-open]"); if (!box) return;
+      const on = !box.classList.contains("on"), b = box.querySelector("[data-rf-openb]");
+      box.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "Cerrar la lata" : "Abrir la lata";
+    }
+
     const ENTER = {
+      final: () => { if (!poured && !opts.still) autoT = setTimeout(pour, 700); },
       seguro: () => { const s = root.querySelector(".rf-slide-seguro"); s.classList.remove("drawn"); void s.offsetWidth; requestAnimationFrame(() => s.classList.add("drawn")); }
     };
-    const mo = new MutationObserver(ms => ms.forEach(m => { if (m.oldValue !== null && !m.target.hidden) (ENTER[m.target.dataset.slide] || (() => {}))(); }));
+    const mo = new MutationObserver(ms => ms.forEach(m => {
+      if (m.oldValue !== null && !m.target.hidden) (ENTER[m.target.dataset.slide] || (() => {}))();
+      else if (m.target.hidden && m.target.dataset.slide === "final") stopPour();
+    }));
     $$(".lbl-slide").forEach(sl => mo.observe(sl, { attributes: true, attributeFilter: ["hidden"], attributeOldValue: true }));
 
     const onClick = e => {
@@ -181,6 +229,8 @@
       if (d.rfSfb !== undefined) safe(+d.rfSfb);
       else if (d.rfPodb !== undefined) pod(+d.rfPodb);
       else if (d.rfFinb !== undefined) fin(+d.rfFinb);
+      else if (d.rfOpenb !== undefined) openCan();
+      else if (d.rfPourb !== undefined) pour();
     };
     const FN = { n: cans, kg };
     const onInput = e => { const k = e.target.dataset && e.target.dataset.rfRange; if (FN[k]) FN[k](e.target.value); };
@@ -190,7 +240,7 @@
     if (calm()) $$(".lbl-slide").forEach(s => s.classList.add("drawn"));
     (base.whenSeen || (f => f()))(() => { const first = $$(".lbl-slide").find(x => !x.hidden); if (first && ENTER[first.dataset.slide]) ENTER[first.dataset.slide](); });
 
-    return { go: base.go, dispose() { mo.disconnect(); root.removeEventListener("click", onClick); root.removeEventListener("input", onInput); base.dispose(); } };
+    return { go: base.go, dispose() { stopPour(); mo.disconnect(); root.removeEventListener("click", onClick); root.removeEventListener("input", onInput); base.dispose(); } };
   }
 
   window.academiaRefresco = { html, mount, DATA };
