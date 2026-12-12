@@ -41,7 +41,7 @@ window.academiaCuadro = (() => {
       if (copy) {
         copy.tabIndex = 0; copy.setAttribute("aria-label", "Cuadro de texto: muévelo con las flechas");
         copy.insertAdjacentHTML("beforeend", '<span class="gb-ed-grip" aria-hidden="true"></span>');
-        host.querySelectorAll("[data-al]").forEach(b => { const on = (s.bal || "left") === b.dataset.al; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+        host.querySelectorAll("[data-al]").forEach(b => { const on = (s.bal || "justify") === b.dataset.al; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
         host.querySelectorAll("[data-bg]").forEach(b => { const on = (s.bbg || "") === b.dataset.bg; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
       }
       fit();
@@ -72,7 +72,7 @@ window.academiaCuadro = (() => {
     sc.addEventListener("keydown", e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d || e.target !== copy) return; e.preventDefault(); const b = cur(); keep(put({ ...b, bx: b.bx + d[0], by: b.by + d[1] })); });
     rng.addEventListener("input", e => { e.stopPropagation(); if (!copy) return; out.textContent = rng.value + "%"; keep(put({ ...cur(), bw: +rng.value })); fit(); });
     rng.addEventListener("change", e => e.stopPropagation());
-    host.addEventListener("click", e => { const b = e.target.closest("button"); if (!b || !host.contains(b) || sc.contains(b)) return; e.stopPropagation(); if (b.dataset.al) save({ bal: b.dataset.al === "left" ? null : b.dataset.al }); else if ("bg" in b.dataset) save({ bbg: b.dataset.bg || null }); else if ("reset" in b.dataset) save({ bx: null, by: null, bw: null, bal: null, bbg: null }); else return; draw(); });
+    host.addEventListener("click", e => { const b = e.target.closest("button"); if (!b || !host.contains(b) || sc.contains(b)) return; e.stopPropagation(); if (b.dataset.al) save({ bal: b.dataset.al === "justify" ? null : b.dataset.al }); else if ("bg" in b.dataset) save({ bbg: b.dataset.bg || null }); else if ("reset" in b.dataset) save({ bx: null, by: null, bw: null, bal: null, bbg: null }); else return; draw(); });
     draw(); if ("ResizeObserver" in window) new ResizeObserver(fit).observe(view); sc.addEventListener("load", fit, true);
     return { refresh: draw };
   }

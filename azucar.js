@@ -114,6 +114,7 @@
   const coat = (() => { let d = "M0 0H300V7"; for (let k = 10; k >= 0; k--) { const x = k * 30; d += `Q${x + 15} ${k % 2 ? 13 : 10} ${x} 7`; } return `<svg class="az-coat" aria-hidden="true" viewBox="0 0 300 14" preserveAspectRatio="none"><path d="${d}Z"/><path class="az-gloss" d="M6 3H294"/></svg>`; })();
   const honeyFig = () => `<div class="ns-panel pr-panel az-hpanel" style="--tint:#C98A1B" data-az-hn data-on="g100">
       <div class="az-honey" aria-hidden="true">
+        ${sugarPour()}
         <svg class="az-jar" viewBox="0 0 64 72">
           <rect x="16" y="4" width="32" height="10" rx="3" class="az-lid"/>
           <path d="M14 16h36c3 0 5 2 5 5v38c0 5-4 9-9 9H18c-5 0-9-4-9-9V21c0-3 2-5 5-5z" class="az-glass"/>
@@ -179,6 +180,36 @@
       <ul class="pr-cond">${["Si endulzas, mejor con edulcorante que con azúcar", "Ningún azúcar es «sano» por ser natural", "La meta es necesitar menos dulzor"].map(c => `<li>${ico("check")}<span class="ns-cap">${esc(c)}</span></li>`).join("")}</ul>
     </div>`;
 
+  /* ================= lluvia sobre el texto: la cuchara (1) y el bote de sacarina (2) =================
+     El recipiente cruza el texto de izquierda a derecha y va soltando granos o pastillas, que caen hasta abajo. */
+  const seeded = seed => { let s = seed; return () => (s = (s * 9301 + 49297) % 233280) / 233280; };
+  const SPOON = `<svg class="az-tool az-spoon" viewBox="0 0 96 44">
+      <path d="M2 10 L52 22" class="az-metal-h"/>
+      <ellipse cx="70" cy="26" rx="22" ry="11" class="az-metal" transform="rotate(14 70 26)"/>
+      <path d="M52 21 Q58 8 72 12 Q88 13 91 30 Q74 24 52 21Z" class="az-heap"/></svg>`;
+  const BOTTLE = `<svg class="az-tool az-bottle" viewBox="0 0 48 64">
+      <g transform="rotate(132 24 32)"><rect x="10" y="14" width="28" height="46" rx="7" class="az-pot"/><rect x="14" y="4" width="20" height="11" rx="3" class="az-cap"/>
+      <rect x="10" y="28" width="28" height="18" class="az-pot-l"/><circle cx="24" cy="37" r="6" class="az-pot-pill"/><path d="M18 37h12" class="az-pot-line"/></g></svg>`;
+  const rain = (kind, n, seed) => {
+    const r = seeded(seed);
+    const bits = Array.from({ length: n }, (_, i) => {
+      const t = i / n;                                       /* momento del recorrido en que sale */
+      const x = 4 + t * 90 + (r() - .5) * 6, floor = 93 + r() * 4, drift = (r() - .5) * 26, size = r();
+      return `<i class="az-bit" style="--x:${x.toFixed(2)};--t:${t.toFixed(3)};--y:${floor.toFixed(1)};--dx:${drift.toFixed(1)}px;--s:${size.toFixed(2)}"></i>`;
+    }).join("");
+    return `<span class="az-rain az-rain-${kind}" aria-hidden="true">${bits}<span class="az-carry">${kind === "sugar" ? SPOON : BOTTLE}</span></span>`;
+  };
+  const RAIN = { riesgo: () => rain("sugar", 170, 7), edulcorantes: () => rain("pill", 38, 23) };
+
+  /* 4 · la cuchara que vierte azúcar, al otro lado del bote de miel: hace un montón sobre el recuadro y rebosa un poco */
+  const sugarPour = () => {
+    const r = seeded(41);
+    const grain = (cls, i, n) => `<i class="az-sg ${cls}" style="--t:${(i / n).toFixed(3)};--dx:${((r() - .5) * (cls ? .9 : 2.6)).toFixed(2)}rem;--s:${r().toFixed(2)};--j:${((r() - .5) * .35).toFixed(2)}rem"></i>`;
+    return `${SPOON.replace("az-spoon", "az-spoon az-pourer")}
+      <svg class="az-pile" viewBox="0 0 80 20"><path d="M2 19 Q18 17 28 9 Q40 -1 52 9 Q62 17 78 19Z"/></svg>
+      ${Array.from({ length: 90 }, (_, i) => grain("", i, 90)).join("")}${Array.from({ length: 16 }, (_, i) => grain("az-spill", i, 16)).join("")}`;
+  };
+
   const RENDER = { riesgo: riskFig, edulcorantes: sweetFig, transicion: stepsFig, miel: honeyFig, halo: haloFig, naturales: natFig, final: finalFig };
 
   function html(slides) {
@@ -189,7 +220,7 @@
           const fig = RENDER[x.id] ? RENDER[x.id]() : "";
           const note = x.note ? `<p class="ns-fine pr-note">${ico("info")}<span>${R(x.note)}</span></p>` : "";
           return `<div class="lbl-slide ns-slide pr-slide az-slide-${x.id}" data-slide="${x.id}" role="group" aria-roledescription="diapositiva" aria-label="${i + 1} de ${slides.length}"${fmt(x)}>
-            <div class="lbl-copy"><p class="ns-eyebrow"><span>${String(i + 1).padStart(2, "0")}</span>${esc(String(x.name || "").split(" · ").pop())}</p><h2 class="lbl-h">${R(x.title)}</h2>${para(x.text)}${note}</div>
+            <div class="lbl-copy"><p class="ns-eyebrow"><span>${String(i + 1).padStart(2, "0")}</span>${esc(String(x.name || "").split(" · ").pop())}</p><h2 class="lbl-h">${R(x.title)}</h2>${para(x.text)}${note}${RAIN[x.id] ? RAIN[x.id]() : ""}</div>
             ${fig ? `<figure class="lbl-fig">${fig}</figure>` : ""}</div>`;
         }).join("")}
       </div>
@@ -239,10 +270,9 @@
       say("[data-az-natout]", NAT[i].f + (all ? " Los seis son azúcar: ninguno es mejor por ser «natural»." : ""));
     }
 
-    /* el bote de miel: se vierte cada vez que se llega a la diapositiva */
-    const ENTER = {
-      miel: () => { const s = root.querySelector(".az-slide-miel"); s.classList.remove("drawn"); void s.offsetWidth; requestAnimationFrame(() => s.classList.add("drawn")); }
-    };
+    /* cuchara, bote de sacarina y miel: se vierten cada vez que se llega a su diapositiva */
+    const pour = id => () => { const s = root.querySelector(".az-slide-" + id); if (!s) return; s.classList.remove("drawn"); void s.offsetWidth; requestAnimationFrame(() => s.classList.add("drawn")); };
+    const ENTER = { riesgo: pour("riesgo"), edulcorantes: pour("edulcorantes"), miel: pour("miel") };
     const mo = new MutationObserver(ms => ms.forEach(m => { if (m.oldValue !== null && !m.target.hidden) (ENTER[m.target.dataset.slide] || (() => {}))(); }));
     $$(".lbl-slide").forEach(sl => mo.observe(sl, { attributes: true, attributeFilter: ["hidden"], attributeOldValue: true }));
 
