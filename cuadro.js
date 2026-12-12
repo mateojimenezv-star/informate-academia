@@ -33,7 +33,7 @@ window.academiaCuadro = (() => {
     function fit() { W = sc.offsetWidth || 1000; k = view.clientWidth / W || 1; sc.style.transform = `scale(${k})`; view.style.height = Math.ceil(sc.offsetHeight * k) + "px"; }
     function draw() {
       const s = get(); if (!s) return;
-      sc.innerHTML = api.html(all());
+      sc.innerHTML = api.html(all()); window.academiaFijos?.apply(sc.firstElementChild, all());
       sc.querySelectorAll(".lbl-slide").forEach(n => { n.hidden = n.dataset.slide !== id; });
       slide = sc.querySelector(`.lbl-slide[data-slide="${id}"]`); copy = slide && slide.querySelector(".lbl-copy");
       host.querySelector(".gb-ed-tools").hidden = !copy;

@@ -216,7 +216,7 @@
       <label class="fmt-f">Color <input type="color" value="${col}" data-f="${f}" ${attrs} data-k="${kc}" aria-label="Color de letra de ${label.toLowerCase()}"></label></div>`;
   };
   const slideFmt = (kind, i, s) => `<div class="fmt">${fmtPair(kind + "-field", `data-bi="${i}" data-sid="${s.id}"`, "Título", "tsize", "tcolor", s)}${fmtPair(kind + "-field", `data-bi="${i}" data-sid="${s.id}"`, "Texto", "size", "color", s)}
-    <button class="mini" data-act="fmt-reset" data-kind="${kind}" data-bi="${i}" data-sid="${s.id}">Restablecer letra</button></div>${kind === "gbd" ? "" : `<div class="gb-ed" data-cq-ed data-kind="${kind}" data-bi="${i}" data-sid="${s.id}"></div>`}`;
+    <button class="mini" data-act="fmt-reset" data-kind="${kind}" data-bi="${i}" data-sid="${s.id}">Restablecer letra</button></div><details class="tx-ed" data-tx-ed data-kind="${kind}" data-bi="${i}" data-sid="${s.id}"><summary>Fuentes y otros textos de esta diapositiva</summary><div></div></details>${kind === "gbd" ? "" : `<div class="gb-ed" data-cq-ed data-kind="${kind}" data-bi="${i}" data-sid="${s.id}"></div>`}`;
   const blkFmt = b => { const o = [], k = parseFloat(b.size); if (k >= 50 && k <= 250) o.push(`--k:${k / 100}`); if (HEX.test(b.color || "")) o.push(`color:${b.color}`); return o.length ? ` style="${o.join(";")}"` : ""; };
   const fixOut = el => { if (el.type !== "range") return; const o = el.closest("label") && el.closest("label").querySelector("output"); if (o) o.textContent = el.value + "%"; };
   /* texto con formato parcial (marcas de data.js: academiaRich) y su versión sin marcas para listas, avisos y pestaña */
@@ -320,6 +320,18 @@
       touch("acad_items", it);
     } });
   }
+  /* fuentes y demás textos fijos de cada diapositiva (textos-fijos.js): se leen al abrir el desplegable */
+  function txMount(d) {
+    const { kind, bi, sid } = d.dataset, [of, name] = kind === "gbd" ? [() => gbdOf, "academiaGbd"] : CQ[kind] || [], api = window[name];
+    if (d._tx || !api || !window.academiaFijos) return; d._tx = true;
+    window.academiaFijos.editor(d.lastElementChild, { api, id: sid, slides: of()(curItem().item.blocks[+bi]), save: (key, value) => {
+      const it = curItem().item, b = it.blocks[+bi]; b.slides = of()(b).map(({ name, ...s }) => s);
+      const s = b.slides.find(x => x.id === sid), ov = { ...(s.ov || {}) };
+      if (value === null) delete ov[key]; else ov[key] = value;
+      s.ov = ov; touch("acad_items", it);
+    } });
+  }
+  $("#view").addEventListener("toggle", e => { if (e.target.open && e.target.matches?.("[data-tx-ed]")) txMount(e.target); }, true);
   let cqT = 0;
   const cqLater = e => { const h = e.target.closest?.("details")?.querySelector(":scope > [data-cq-ed]"); if (h && h._ed && !h.contains(e.target)) { clearTimeout(cqT); cqT = setTimeout(() => h._ed.refresh(), 350); } };
   $("#view").addEventListener("input", cqLater); $("#view").addEventListener("change", cqLater);
@@ -549,7 +561,7 @@
     $("#topbar").classList.toggle("is-empty", $("#btn-back").hidden && !editing);
     document.title = (patientList ? "Pacientes" : (f ? PL(f.item.title) + " · " : "") + area().title) + " · Infórmate Academia";
     moveInk();
-    if (f && !editing) { mountPlates(); mountLabels(); mountNutris(); mountDecides(); mountUltras(); mountGbds(); mountProtes(); mountAzucars(); mountRefrescos(); }
+    if (f && !editing) { mountPlates(); mountLabels(); mountNutris(); mountDecides(); mountUltras(); mountGbds(); mountProtes(); mountAzucars(); mountRefrescos(); if (window.academiaFijos) $$("[data-bi] > .lbl").forEach(r => window.academiaFijos.apply(r, f.item.blocks[+r.parentElement.dataset.bi].slides)); }
     /* bloques del documento que empiezan por debajo de la pantalla: entran al hacer scroll
        (.gb-host no: es un recorrido tan alto que nunca llega a verse el 8 % que pide reveal, y se quedaría oculto) */
     if (f && !editing && animate && MO) MO.reveal($$(".body > *:not(.gb-host), .doc-actions"));

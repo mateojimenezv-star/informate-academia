@@ -84,3 +84,6 @@ Para probar sin base de datos: `index.html?demo&portada` (lo que ve el visitante
 
 ## Mover el texto de las diapositivas
 *Editar contenido* → despliega una diapositiva → **Cuadro de texto**: arrastra el texto en la miniatura, tira del punto de la esquina para el ancho, elige alineación (incluido justificado) y fondo. **Volver a su sitio** lo deshace. Funciona en todas las diapositivas (etiquetado, Nutri-Score, decisiones, ultraprocesados, mortalidad por dieta, proteína, azúcar y refresco). En pantallas estrechas solo se aplican la alineación y el fondo. Código: `cuadro.js`, `cuadro.css`.
+
+## Editar las fuentes y los textos fijos de las diapositivas
+*Editar contenido* → el documento → despliega una diapositiva → **Fuentes y otros textos de esta diapositiva**. Salen las fuentes (los enlaces se escriben `[texto](https://…)`), los rótulos de los gráficos, los botones y los mensajes. `{n}` marca una cifra que se calcula sola: déjalo. Un guion (-) oculta el texto; vacío, vuelve el original. **Restaurar textos de ejemplo** borra también estos cambios. Solo cambia lo que se lee: las barras y los cálculos siguen usando las cifras del código. Funciona en las ocho guías de diapositivas (no en el plato 3D). Código: `textos-fijos.js`.
