@@ -88,7 +88,7 @@
 /* 7 · ranking */
 .az-rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.375rem; }
 .az-rank li { display: grid; grid-template-columns: 1.625rem 1fr; align-items: center; gap: 0.625rem; padding: 0.625rem 0.75rem; border-radius: var(--r); background: var(--bg); box-shadow: inset 0 0 0 1px var(--line-soft); }
-.az-rank li > span:last-child { display: grid; gap: 0.125rem; }
+.az-rank li > span:nth-child(2) { display: grid; gap: 0.125rem; }
 .az-rank-best { box-shadow: inset 0.25rem 0 0 var(--leaf), inset 0 0 0 1px var(--line-soft) !important; }
 .az-rank-best .az-stn { background: var(--leaf); color: var(--on-leaf); box-shadow: none; }
 .az-rank-mid { box-shadow: inset 0.25rem 0 0 color-mix(in srgb, var(--leaf) 45%, var(--line-ui)), inset 0 0 0 1px var(--line-soft) !important; }
@@ -166,3 +166,62 @@
 @keyframes az-sspill { 0% { opacity: 0; transform: translate(var(--dx), 2.6rem); } 15% { opacity: 1; } 45% { opacity: 1; transform: translate(calc(-5.5rem + var(--dx)), 3.2rem); } 100% { opacity: 0; transform: translate(calc(-5.9rem + var(--dx)), 9rem); } }
 @keyframes az-grow { to { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .az-pile { transform: scale(1); } .az-sg { display: none; } }
+
+/* 3 · el puente */
+.az-bridge { display: block; width: 100%; height: auto; max-width: 26rem; margin: 0 auto; overflow: visible; }
+.az .az-bridge text { stroke: none; fill: var(--ink); font-size: 12px; font-weight: 700; }
+.az .az-bridge .az-mid { fill: var(--leaf); }
+.az-water { fill: none; stroke: #4A93C4; stroke-width: 2; stroke-linecap: round; opacity: .8; }
+.az-land { fill: color-mix(in srgb, var(--ink-soft) 28%, var(--panel)); }
+.az-grass { fill: none; stroke: var(--leaf); stroke-width: 4; stroke-linecap: round; }
+.az-arch, .az-post { fill: none; stroke: color-mix(in srgb, var(--leaf) 60%, var(--ink-soft)); stroke-width: 3; stroke-linecap: round; }
+.az-deck { fill: none; stroke: var(--leaf); stroke-width: 7; stroke-linecap: round; }
+.az-rail { fill: none; stroke: var(--ink-soft); stroke-width: 1.5; stroke-linecap: round; opacity: .6; }
+.az .az-cube rect, .az-art .cube { fill: #fff; stroke: #8A7C64; stroke-width: 1.5; }
+.az-flag path { fill: none; stroke: var(--ink-soft); stroke-width: 2; stroke-linecap: round; }
+.az-flag .az-cloth { fill: var(--accent); stroke: none; }
+.az-walker { transform: translate(34px, 78px); transition: transform 650ms var(--ease-out); }
+.az-cupb { fill: var(--accent); }
+.az-handle { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+.az-steam { fill: none; stroke: var(--ink-soft); stroke-width: 1.5; stroke-linecap: round; }
+.az-hop.go { animation: az-hop 650ms var(--ease-out); }
+@keyframes az-hop { 40% { transform: translateY(-9px); } }
+
+/* 5 · el halo de ángel sobre la miel */
+.az-angel { width: min(12rem, 60%); margin: 0.25rem auto 0; }
+.az-angel svg { display: block; width: 100%; height: auto; overflow: visible; }
+.az .az-angel text { stroke: none; fill: var(--ink); font-size: 13px; font-weight: 700; }
+.az .az-angel circle { stroke: none; }
+.az-rays { fill: none; stroke: #E8B23A; stroke-width: 2.5; stroke-linecap: round; opacity: .75; }
+.az-ring { filter: drop-shadow(0 0 6px rgb(255 205 80 / .85)); }
+.az-ring ellipse { fill: none; }
+.az-ring .az-ring-o { stroke: #D99A12; stroke-width: 7; }
+.az-ring .az-ring-i { stroke: #FFE48F; stroke-width: 2.5; }
+.az-spark { fill: #F2BC3C; transform-box: fill-box; transform-origin: center; }
+.az-shinebg { transform-origin: 80px 72px; }
+.az-slide-halo.drawn .az-ring { animation: az-descend .9s var(--ease-out) .3s backwards, az-float 3.2s ease-in-out 1.2s infinite; }
+.az-slide-halo.drawn .az-shinebg { animation: az-breathe 3.2s ease-in-out infinite; }
+.az-slide-halo.drawn .az-spark { animation: az-twinkle 2.4s ease-in-out calc(var(--i) * .55s) infinite; }
+@keyframes az-descend { from { opacity: 0; transform: translateY(-22px); } }
+@keyframes az-float { 50% { transform: translateY(-5px); } }
+@keyframes az-breathe { 50% { transform: scale(1.1); opacity: .75; } }
+@keyframes az-twinkle { 50% { transform: scale(.35); opacity: .35; } }
+
+/* 6 y 7 · dibujos de los endulzantes y de los escalones */
+.az-art { display: block; width: 2.5rem; height: 2.5rem; overflow: visible; }
+.az-art .g1 { fill: #3E8E55; }
+.az-art .g2 { fill: #6FB57A; }
+.az-art .b1 { fill: none; stroke: #3F2412; stroke-width: 3; stroke-linecap: round; }
+.az-art .b1f { fill: #C08A4A; }
+.az-art .b2 { fill: #8E5A2B; }
+.az-art .b3 { fill: #E9DFC9; }
+.az-art .w { fill: #fff; stroke: #8E5A2B; stroke-width: 1.5; }
+.az-art .hi { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; opacity: .5; }
+.az-art .r { fill: #C4492D; }
+.az-art .cane { fill: none; stroke: #B9B23C; stroke-width: 6; stroke-linecap: round; }
+.az-art .knot { fill: none; stroke: #6E6A1C; stroke-width: 1.5; }
+.az-art .cup { fill: var(--accent); }
+.az-art .line { fill: none; stroke: var(--ink-soft); stroke-width: 2; stroke-linecap: round; }
+.az-art .ok { fill: var(--leaf); stroke: none; }
+.az-art .tick { fill: none; stroke: var(--on-leaf); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.az-rank li { grid-template-columns: 1.625rem 1fr auto; }

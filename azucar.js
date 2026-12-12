@@ -86,8 +86,25 @@
     { b: "Menos dulce", d: 40, t: "Media dosis de edulcorante. Al principio se nota; a las pocas semanas, ya no." },
     { b: "Sin endulzar", d: 0, t: "La meta: el café sabe a café. El edulcorante solo era el puente." }
   ];
+  /* el puente: de la orilla del azúcar a la de «sin endulzar»; la taza avanza con los pasos */
+  const AT = [[34, 78], [106, 62], [160, 53], [214, 62], [286, 78]];   /* dónde se apoya la taza en cada paso */
+  const BRIDGE = `<svg class="az-bridge" viewBox="0 0 320 128" aria-hidden="true" focusable="false">
+      <path class="az-water" d="M76 116q11-7 22 0t22 0t22 0t22 0t22 0t22 0t22 0t22 0"/>
+      <path class="az-land" d="M0 78H62Q72 80 70 96L66 128H0Z"/><path class="az-land" d="M320 78H258Q248 80 250 96L254 128H320Z"/>
+      <path class="az-grass" d="M2 78H62M258 78H318"/>
+      <path class="az-arch" d="M80 108Q160 40 240 108"/>
+      <path class="az-post" d="M106 66V89M133 57V77M160 54V74M187 57V77M214 66V89"/>
+      <path class="az-rail" d="M62 64Q160 14 258 64M62 64V78M258 64V78M106 46V62M160 39V53M214 46V62"/>
+      <path class="az-deck" d="M62 78Q160 28 258 78"/>
+      <g class="az-cube"><rect x="6" y="65" width="12" height="12" rx="2"/><rect x="50" y="65" width="12" height="12" rx="2"/></g>
+      <g class="az-flag"><path d="M308 76V38"/><path class="az-cloth" d="M308 39l-21 7 21 7Z"/></g>
+      <text x="6" y="104">Azúcar</text><text x="314" y="104" text-anchor="end">Sin</text><text x="314" y="118" text-anchor="end">endulzar</text>
+      <text class="az-mid" x="160" y="103" text-anchor="middle">Edulcorante</text>
+      <g class="az-walker"><g class="az-hop"><path class="az-steam" d="M-4 -23q-3-4 0-8M3 -23q-3-4 0-8"/><path class="az-cupb" d="M-10 -19H9V-9Q9 -3 3 -3H-4Q-10 -3 -10 -9Z"/><path class="az-handle" d="M9 -16h2.5a4 4 0 0 1 0 8H9"/></g></g>
+    </svg>`;
   const stepsFig = () => `<div class="ns-panel pr-panel" style="--tint:#2F8F5B" data-az-st>
       <p class="ns-cap pr-cap">El edulcorante es un puente, no el destino ${ex}</p>
+      ${BRIDGE}
       <ol class="az-steps" role="group" aria-label="Pasos">${STEPS.map((s, i) => `<li><button type="button" data-az-stb="${i}" aria-pressed="${i === 0}"><span class="az-stn">${i + 1}</span><span class="ns-fine">${esc(s.b)}</span></button></li>`).join("")}</ol>
       <div class="az-meter"><span class="ns-cap">Dulzor</span><div class="pr-bar az-bar"><i data-az-stbar></i></div></div>
       <p class="pr-out ns-cap" role="status" aria-live="polite" data-az-stout></p>
@@ -161,9 +178,17 @@
     { n: "Sirope de arce", f: "60 g de azúcares por cada 100 g. El resto es, sobre todo, agua.", s: "usda" },
     { n: "Azúcar de caña", f: "Blanco, integral o «de caña»: es sacarosa casi pura.", s: "usda" }
   ];
+  const NATART = [
+    /* agave */ '<path class="g1" d="M20 36Q4 30 3 17q11 4 17 19zM20 36q16-6 17-19-11 4-17 19z"/><path class="g2" d="M20 36Q8 24 10 9q10 9 10 27zM20 36q12-12 10-27-10 9-10 27z"/><path class="g1" d="M20 36Q13 18 20 3q7 15 0 33z"/>',
+    /* coco */ '<circle class="b2" cx="17" cy="19" r="14"/><path class="b1" d="M13 11h.1M20 10h.1M16 16h.1"/><circle class="w" cx="27" cy="27" r="10"/><circle class="b3" cx="27" cy="27" r="5"/>',
+    /* panela */ '<path class="b2" d="M11 9h18l7 25q-16 6-32 0z"/><ellipse class="b1f" cx="20" cy="9" rx="9" ry="3.5"/><path class="hi" d="M13 15l-4 16"/>',
+    /* moreno */ '<path class="b1f" d="M3 36q6-4 12-15 5-8 10 0 6 11 12 15z"/><rect class="b2" x="23" y="6" width="11" height="11" rx="2" transform="rotate(14 28 11)"/><path class="hi" d="M11 31l5-8"/>',
+    /* arce */ '<path class="r" d="M20 3l4 8 5-3-2 11 9-4-3 7 5 3-11 8 1 4-7-2v4h-2v-4l-7 2 1-4L2 25l5-3-3-7 9 4-2-11 5 3z"/>',
+    /* caña */ '<path class="cane" d="M13 37l4-31M26 37l-3-28"/><path class="knot" d="M12 28h6M14 17h6M22 28h6M21 18h6"/><path class="g1" d="M17 8Q8 0 2 6q8 1 15 2zM23 11q8-10 15-6-7 2-15 6z"/>'
+  ];
   const natFig = () => `<div class="ns-panel pr-panel" style="--tint:#8E1B4C" data-az-nat>
       <p class="ns-cap">Toca cada uno. ¿Es mejor que el azúcar?</p>
-      <div class="az-nat" role="group" aria-label="Endulzantes">${NAT.map((x, i) => `<button type="button" class="az-card" data-az-natb="${i}" aria-pressed="false"><span class="ns-cap">${esc(x.n)}</span><span class="az-stamp ns-fine">Es azúcar</span></button>`).join("")}</div>
+      <div class="az-nat" role="group" aria-label="Endulzantes">${NAT.map((x, i) => `<button type="button" class="az-card" data-az-natb="${i}" aria-pressed="false"><svg class="az-art" viewBox="0 0 40 40" aria-hidden="true" focusable="false">${NATART[i]}</svg><span class="ns-cap">${esc(x.n)}</span><span class="az-stamp ns-fine">Es azúcar</span></button>`).join("")}</div>
       <p class="pr-out ns-cap" role="status" aria-live="polite" data-az-natout>Toca uno para ver qué lleva.</p>
       <p class="ns-fine">Para la OMS todos cuentan como <b>azúcares libres</b>, igual que la miel: lo mejor es menos del 5 % de la energía (unos ${DATA.who[0]} g al día).</p>
       ${ref("usda", "coco", "panela", "who15")}
@@ -175,8 +200,13 @@
     { c: "mid", t: "Edulcorante", d: "Mejor que el azúcar, como paso intermedio." },
     { c: "low", t: "Azúcar, miel, panela, siropes…", d: "Todos en el mismo escalón: todos son azúcar." }
   ];
+  const RANKART = {
+    best: '<path class="cup" d="M7 17h20v10q0 9-9 9h-2q-9 0-9-9z"/><path class="line" d="M27 21h3a4.5 4.5 0 0 1 0 9h-3M13 12q-3-4 0-8"/><circle class="ok" cx="30" cy="9" r="8"/><path class="tick" d="M26.5 9l2.5 2.5 4.5-5"/>',
+    mid: '<rect class="w" x="10" y="11" width="20" height="26" rx="5"/><rect class="ok" x="13" y="3" width="14" height="8" rx="2"/><rect class="ok" x="10" y="19" width="20" height="11"/><circle class="w" cx="20" cy="24.5" r="3.5"/>',
+    low: '<rect class="cube" x="4" y="22" width="15" height="14" rx="2"/><rect class="cube" x="21" y="22" width="15" height="14" rx="2"/><rect class="cube" x="12" y="6" width="15" height="14" rx="2" transform="rotate(8 19 13)"/>'
+  };
   const finalFig = () => `<div class="ns-panel pr-panel" style="--tint:#2F8F5B">
-      <ol class="az-rank">${RANK.map((r, i) => `<li class="az-rank-${r.c}" style="--i:${i}"><span class="az-stn">${i + 1}</span><span><b class="ns-cap">${esc(r.t)}</b><span class="ns-fine">${esc(r.d)}</span></span></li>`).join("")}</ol>
+      <ol class="az-rank">${RANK.map((r, i) => `<li class="az-rank-${r.c}" style="--i:${i}"><span class="az-stn">${i + 1}</span><span><b class="ns-cap">${esc(r.t)}</b><span class="ns-fine">${esc(r.d)}</span></span><svg class="az-art" viewBox="0 0 40 40" aria-hidden="true" focusable="false">${RANKART[r.c]}</svg></li>`).join("")}</ol>
       <ul class="pr-cond">${["Si endulzas, mejor con edulcorante que con azúcar", "Ningún azúcar es «sano» por ser natural", "La meta es necesitar menos dulzor"].map(c => `<li>${ico("check")}<span class="ns-cap">${esc(c)}</span></li>`).join("")}</ul>
     </div>`;
 
@@ -210,6 +240,22 @@
       ${Array.from({ length: 90 }, (_, i) => grain("", i, 90)).join("")}${Array.from({ length: 16 }, (_, i) => grain("az-spill", i, 16)).join("")}`;
   };
 
+  /* el bote de miel «santo»: aro de ángel, resplandor y destellos */
+  const spark = (x, y, k, i) => `<path class="az-spark" style="--i:${i}" d="M${x} ${y - k}Q${x} ${y} ${x + k} ${y}Q${x} ${y} ${x} ${y + k}Q${x} ${y} ${x - k} ${y}Q${x} ${y} ${x} ${y - k}Z"/>`;
+  const angel = () => `<div class="az-angel" aria-hidden="true"><svg viewBox="0 0 160 136" focusable="false">
+      <defs><radialGradient id="az-glow"><stop offset="0" stop-color="#FFD76A" stop-opacity=".6"/><stop offset=".6" stop-color="#FFD76A" stop-opacity=".24"/><stop offset="1" stop-color="#FFD76A" stop-opacity="0"/></radialGradient></defs>
+      <circle class="az-shinebg" cx="80" cy="72" r="64" fill="url(#az-glow)"/>
+      <path class="az-rays" d="M45 46L35 38M115 46l10-8M38 76H24M122 76h14M44 106l-10 8M116 106l10 8"/>
+      <rect class="az-lid" x="62" y="46" width="36" height="12" rx="3"/>
+      <path class="az-glass" d="M60 58h40c4 0 7 3 7 7v49c0 7-5 12-12 12H65c-7 0-12-5-12-12V65c0-4 3-7 7-7z"/>
+      <path class="az-fill" d="M55 76h50v38c0 6-4 10-10 10H65c-6 0-10-4-10-10z"/>
+      <rect class="az-label" x="61" y="86" width="38" height="24" rx="4"/><text x="80" y="102" text-anchor="middle">Miel</text>
+      <path class="az-shine" d="M61 65v9"/>
+      <g class="az-ring"><ellipse class="az-ring-o" cx="80" cy="27" rx="28" ry="8"/><ellipse class="az-ring-i" cx="80" cy="27" rx="28" ry="8"/></g>
+      ${spark(30, 57, 8, 0)}${spark(131, 52, 10, 1)}${spark(126, 96, 6, 2)}${spark(33, 93, 5, 3)}
+    </svg></div>`;
+  const ART = { halo: angel };
+
   const RENDER = { riesgo: riskFig, edulcorantes: sweetFig, transicion: stepsFig, miel: honeyFig, halo: haloFig, naturales: natFig, final: finalFig };
 
   function html(slides) {
@@ -220,7 +266,7 @@
           const fig = RENDER[x.id] ? RENDER[x.id]() : "";
           const note = x.note ? `<p class="ns-fine pr-note">${ico("info")}<span>${R(x.note)}</span></p>` : "";
           return `<div class="lbl-slide ns-slide pr-slide az-slide-${x.id}" data-slide="${x.id}" role="group" aria-roledescription="diapositiva" aria-label="${i + 1} de ${slides.length}"${fmt(x)}>
-            <div class="lbl-copy"><p class="ns-eyebrow"><span>${String(i + 1).padStart(2, "0")}</span>${esc(String(x.name || "").split(" · ").pop())}</p><h2 class="lbl-h">${R(x.title)}</h2>${para(x.text)}${note}${RAIN[x.id] ? RAIN[x.id]() : ""}</div>
+            <div class="lbl-copy"><p class="ns-eyebrow"><span>${String(i + 1).padStart(2, "0")}</span>${esc(String(x.name || "").split(" · ").pop())}</p><h2 class="lbl-h">${R(x.title)}</h2>${para(x.text)}${note}${ART[x.id] ? ART[x.id]() : ""}${RAIN[x.id] ? RAIN[x.id]() : ""}</div>
             ${fig ? `<figure class="lbl-fig">${fig}</figure>` : ""}</div>`;
         }).join("")}
       </div>
@@ -248,6 +294,8 @@
       if (!$("[data-az-st]")) return; press("[data-az-stb]", k);
       $$("[data-az-stb]").forEach((b, i) => b.classList.toggle("done", i < k));
       $("[data-az-stbar]").style.setProperty("--v", STEPS[k].d / 100);
+      const w = $(".az-walker"), hop = w.firstElementChild; w.style.transform = `translate(${AT[k][0]}px, ${AT[k][1]}px)`;
+      hop.classList.remove("go"); void w.getBoundingClientRect(); hop.classList.add("go");
       const o = $("[data-az-stout]"); o.dataset.k = k === STEPS.length - 1 ? "pos" : ""; say("[data-az-stout]", STEPS[k].t);
     }
     function honey(k) {
@@ -272,7 +320,7 @@
 
     /* cuchara, bote de sacarina y miel: se vierten cada vez que se llega a su diapositiva */
     const pour = id => () => { const s = root.querySelector(".az-slide-" + id); if (!s) return; s.classList.remove("drawn"); void s.offsetWidth; requestAnimationFrame(() => s.classList.add("drawn")); };
-    const ENTER = { riesgo: pour("riesgo"), edulcorantes: pour("edulcorantes"), miel: pour("miel") };
+    const ENTER = { riesgo: pour("riesgo"), edulcorantes: pour("edulcorantes"), miel: pour("miel"), halo: pour("halo") };
     const mo = new MutationObserver(ms => ms.forEach(m => { if (m.oldValue !== null && !m.target.hidden) (ENTER[m.target.dataset.slide] || (() => {}))(); }));
     $$(".lbl-slide").forEach(sl => mo.observe(sl, { attributes: true, attributeFilter: ["hidden"], attributeOldValue: true }));
 
