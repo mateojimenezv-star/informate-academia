@@ -357,7 +357,7 @@
     const rel = el => { const a = el.getBoundingClientRect(), b = sc.firstElementChild.getBoundingClientRect(); return { l: (a.left - b.left) / k / W * 100, r: (a.right - b.left) / k / W * 100, t: (a.top - b.top) / k / W * 100, b: (a.bottom - b.top) / k / W * 100, w: a.width / k / W * 100, H: b.height / k / W * 100 }; };
     function fit() { W = sc.offsetWidth || 1000; k = view.clientWidth / W || 1; sc.style.transform = `scale(${k})`; view.style.height = Math.ceil(sc.offsetHeight * k) + "px"; }
     function draw() {
-      const s = get(); sc.innerHTML = html([s]); const r = sc.firstElementChild; mount(r, { still: true });
+      const s = get(); sc.innerHTML = html([s]); const r = sc.firstElementChild; window.academiaFijos?.apply(r, [s]); mount(r, { still: true });
       copy = r.querySelector(".gb-copy"); copy.tabIndex = 0; copy.setAttribute("aria-label", "Cuadro de texto: muévelo con las flechas"); copy.insertAdjacentHTML("beforeend", '<span class="gb-ed-grip" aria-hidden="true"></span>');
       r.querySelectorAll("a, button").forEach(e => { e.tabIndex = -1; }); fit();
       host.querySelectorAll("[data-al]").forEach(b => { const on = (s.bal || "left") === b.dataset.al; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
