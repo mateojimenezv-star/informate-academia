@@ -835,6 +835,7 @@
   rtBar.setAttribute("role", "toolbar"); rtBar.setAttribute("aria-label", "Formato de la parte seleccionada");
   rtBar.innerHTML = `<button type="button" class="rt-b" data-rt="b" aria-label="Negrita" title="Negrita">B</button>
     <label class="rt-col" title="Color de la selección"><span aria-hidden="true">A</span><i class="rt-sw"></i><input type="color" value="#8E1B4C" data-rt-color aria-label="Color de la selección"></label>
+    <button type="button" data-rt="nc" title="Devuelve la selección al color de letra original (la negrita se queda)">Color original</button>
     <select data-rt-size aria-label="Tamaño de la selección"><option value="">Tamaño</option><option value="75">Pequeño</option><option value="125">Grande</option><option value="150">Más grande</option><option value="200">Enorme</option></select>
     <select data-rt-font aria-label="Letra de la selección"><option value="">Letra</option><option value="normal">Normal</option><option value="serif">Serif</option><option value="redonda">Redondeada</option></select>
     <select data-rt-align aria-label="Alineación del texto"><option value="">Alinear</option><option value="left">Izquierda</option><option value="center">Centrado</option><option value="right">Derecha</option><option value="justify">Justificado</option></select>
@@ -860,6 +861,32 @@
     el.focus(); el.setSelectionRange(a, a + out.length); rtKeep(); rtPlace();
     toast(open ? "Formato aplicado" : "Formato quitado");
   }
+  /* quita solo el color de la selección (sin selección, de todo el campo), aunque esté dentro de un tramo coloreado más largo */
+  function rtNoColor() {
+    const el = rtEl; if (!el || !el.isConnected) return;
+    let [a, z] = rtSel; if (a === z) { a = 0; z = el.value.length; }
+    const v = el.value, rx = /\[c=#[0-9a-fA-F]{6}\]|\[\/c\]|\[[^\[\]]*\]|\n|[\s\S]/g;
+    let out = "", color = "", open = "", na = 0, nz = 0;
+    const shut = () => { if (open) { out += "[/c]"; open = ""; } };
+    for (let m; (m = rx.exec(v));) {
+      const t = m[0];
+      if (m.index <= a) na = out.length;
+      if (/^\[c=#/.test(t)) color = t;
+      else if (t === "[/c]") color = "";
+      else if (t.length > 1 || t === "\n") { shut(); out += t; }
+      else {
+        const want = m.index >= a && m.index < z ? "" : color;
+        if (want !== open) { shut(); if (want) { out += want; open = want; } }
+        if (m.index === a) na = out.length;
+        out += t; if (m.index < z) nz = out.length;
+      }
+    }
+    shut();
+    el.value = out;
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.focus(); el.setSelectionRange(na, Math.max(na, nz)); rtKeep(); rtPlace();
+    toast("Color original");
+  }
   $("#view").addEventListener("focusin", e => { if (!richField(e.target)) return; rtEl = e.target; rtKeep(); rtBar.hidden = false; rtPlace(); });
   ["select", "keyup", "mouseup"].forEach(ev => $("#view").addEventListener(ev, e => { if (e.target === rtEl) rtKeep(); }));
   document.addEventListener("focusout", () => setTimeout(() => {
@@ -869,7 +896,7 @@
   rtBar.addEventListener("mousedown", e => { if (e.target.closest("button")) e.preventDefault(); });
   rtBar.addEventListener("click", e => {
     const b = e.target.closest("[data-rt]"); if (!b) return;
-    if (b.dataset.rt === "b") rtApply("[b]", "[/b]"); else rtApply(null);
+    if (b.dataset.rt === "b") rtApply("[b]", "[/b]"); else if (b.dataset.rt === "nc") rtNoColor(); else rtApply(null);
   });
   rtBar.addEventListener("input", e => { if (e.target.matches("[data-rt-color]")) rtBar.querySelector(".rt-sw").style.background = e.target.value; });
   rtBar.addEventListener("change", e => {

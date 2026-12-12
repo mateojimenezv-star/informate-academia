@@ -238,6 +238,7 @@ window.Textos = (() => {
     bar.innerHTML = `<span class="tx-what">Pulsa sobre cualquier texto y escríbelo. Selecciona palabras para darles formato.</span>
       <button type="button" data-fm="b" title="Negrita" aria-label="Negrita"><b>B</b></button>
       <label class="rt-col" title="Color de la selección"><span aria-hidden="true">A</span><i class="rt-sw"></i><input type="color" value="#8E1B4C" data-fm-color aria-label="Color de la selección"></label>
+      <button type="button" data-fm="nc" title="Devuelve la selección al color de letra original">Color original</button>
       <select data-fm="t" aria-label="Tamaño"><option value="-">Tamaño</option><option value="75">Pequeño</option><option value="">Normal</option><option value="125">Grande</option><option value="150">Más grande</option><option value="200">Enorme</option></select>
       <select data-fm="f" aria-label="Letra"><option value="-">Letra</option><option value="">La de la web</option><option value="serif">Serif</option><option value="redonda">Redondeada</option></select>
       ${al("left", "Alinear a la izquierda", "M4 6h16M4 10h10M4 14h16M4 18h10")}${al("center", "Centrar", "M4 6h16M7 10h10M4 14h16M7 18h10")}${al("right", "Alinear a la derecha", "M4 6h16M10 10h10M4 14h16M10 18h10")}${al("justify", "Justificar", "M4 6h16M4 10h16M4 14h16M4 18h16")}
@@ -251,6 +252,7 @@ window.Textos = (() => {
       if (b.dataset.al) return format("align", b.dataset.al);
       const f = b.dataset.fm;
       if (f === "end") return stop();
+      if (f === "nc") return format("c", "");
       if (f === "lay") return setLayout(!layout);
       if (f === "all") {
         if (!armed) { armed = true; b.textContent = "¿Seguro? Pulsa otra vez"; return setTimeout(() => { armed = false; b.textContent = "Restaurar todos"; }, 3000); }

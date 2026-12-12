@@ -272,6 +272,7 @@ window.Portada = (() => {
       <button type="button" data-unmove>Posiciones originales</button>
       <button type="button" data-fm="b" title="Negrita" aria-label="Negrita"><b>B</b></button>
       <label class="p-bar-col">Color <input type="color" value="#9bd94a" data-fm-color></label>
+      <button type="button" data-fm="nc" title="Devuelve la selección al color de letra original">Color original</button>
       <select data-fm="t" aria-label="Tamaño"><option value="-">Tamaño</option><option value="75">Pequeño</option><option value="">Normal</option><option value="125">Grande</option><option value="150">Más grande</option><option value="200">Enorme</option></select>
       <select data-fm="f" aria-label="Tipo de letra"><option value="-">Letra</option><option value="">La de la página</option><option value="serif">Serif</option><option value="redonda">Redondeada</option></select>
       ${al("left", "Alinear a la izquierda", "M4 6h16M4 10h10M4 14h16M4 18h10")}${al("center", "Centrar", "M4 6h16M7 10h10M4 14h16M7 18h10")}${al("right", "Alinear a la derecha", "M4 6h16M10 10h10M4 14h16M10 18h10")}${al("justify", "Justificar", "M4 6h16M4 10h16M4 14h16M4 18h16")}
@@ -283,6 +284,7 @@ window.Portada = (() => {
       if (b.dataset.unmove !== undefined) { data.mover = {}; touch(false, false); return place(); }
       if (b.dataset.al) return format("align", b.dataset.al);
       if (b.dataset.fm === "x") { format("x"); return format("align", ""); }
+      if (b.dataset.fm === "nc") return format("c", "");
       format(b.dataset.fm);
     });
     bar.addEventListener("change", ev => {
