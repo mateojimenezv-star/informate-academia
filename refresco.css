@@ -67,6 +67,29 @@
 @keyframes rf-fizz { 0% { opacity: 0; transform: none; } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
 .rf-pourbar { margin: 0.5rem 0 0; }
 
+/* la lata «zero zero»: negra, con el nombre en negro sobre la banda blanca */
+.rf-zero .rf-bc-body { fill: #161616; stroke: #8a8f94; stroke-width: 3; }
+.rf-zero .rf-bc-name { fill: #000; }
+.rf-bigcan .rf-bc-name { stroke: none; }
+
+/* 2 · «1 lata VS 1 lata», dentro del panel */
+.rf-duo { display: flex; justify-content: center; align-items: center; gap: 1rem; }
+.rf-one { display: flex; align-items: center; gap: 0.5rem; }
+.rf-vs { font-family: var(--font-display); font-weight: 800; font-size: 1.25rem; color: var(--ink-soft); }
+.rf-duo .rf-bigcan { width: 4rem; }
+.rf-duo .rf-bc-name { font-size: 18px; }
+.rf-duo .rf-bigcan:not(.rf-zero) .rf-bc-name { font-size: 15px; }
+
+/* 4 · latas en triángulo, como bolos, de fondo detrás del texto: no ocupan sitio */
+.rf-slide-latas .lbl-copy { position: relative; isolation: isolate; }
+.rf-slide-latas .lbl-fig { position: relative; z-index: 1; } /* en móvil el panel tapa lo que sobre del fondo */
+.rf-pins { position: absolute; inset: 0 0 auto; z-index: -1; display: grid; justify-content: center; opacity: .35; pointer-events: none; }
+.rf-tri { --pw: clamp(1.75rem, 4cqi, 2.375rem); display: grid; justify-items: center; padding-bottom: calc(var(--pw) * .65); }
+.rf-trow { display: flex; gap: 0.25rem; margin-bottom: calc(var(--pw) * -.65); }
+.rf-pin { display: block; width: var(--pw); opacity: 0; transform: translateY(-0.5rem) scale(.8); transition: opacity 260ms var(--ease-out), transform 320ms var(--ease-out); transition-delay: calc(var(--i) * 18ms); }
+.rf-slide-latas.drawn .rf-pin.on { opacity: 1; transform: none; }
+.rf-slide-latas.drawn .rf-pin.maybe { opacity: .3; transform: none; }
+
 /* el refresco que se derrama por la página (cuelga de <body> y no tapa los clics) */
 .rf-spill { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none; --cola: #5b2415; --cola-hi: #8a3d22; }
 .rf-sp-can { position: absolute; top: 8vh; right: 3vw; width: 64px; height: 101px; animation: rf-tip 5.6s var(--ease-out) both; }

@@ -38,11 +38,11 @@
   const can = (cls = "") => `<svg class="rf-can ${cls}" viewBox="0 0 40 64" aria-hidden="true"><path d="M8 6h24l2 4v44l-2 4H8l-2-4V10z" class="rf-can-b"/><path d="M6 20h28M6 46h28" class="rf-can-l"/><path d="M12 3h16" class="rf-can-t"/></svg>`;
 
   /* ================= lata genérica (sin marca): se abre en la 1.ª diapositiva y se vacía en la última ================= */
-  const bigCan = () => `<svg class="rf-bigcan" viewBox="0 0 120 190" aria-hidden="true" focusable="false">
+  const bigCan = (cls = "", names = ["REFRESCO"]) => `<svg class="rf-bigcan ${cls}" viewBox="0 0 120 190" aria-hidden="true" focusable="false">
       <path class="rf-bc-body" d="M22 30h76l8 12v128l-9 12H23l-9-12V42z"/>
       <path class="rf-bc-shine" d="M28 46v120"/>
       <path class="rf-bc-band" d="M14 80c30-14 62 14 92 0v44c-30 14-62-14-92 0z"/>
-      <text class="rf-bc-name" x="60" y="108" text-anchor="middle">REFRESCO</text>
+      ${names.map((n, i) => `<text class="rf-bc-name" x="60" y="${108 - (names.length - 1) * 8 + i * 17}" text-anchor="middle">${n}</text>`).join("")}
       <ellipse class="rf-bc-lid" cx="60" cy="30" rx="38" ry="9"/>
       <ellipse class="rf-bc-hole" cx="60" cy="33" rx="12" ry="4"/>
       <g class="rf-bc-tab"><rect x="51" y="18" width="18" height="14" rx="7"/><circle cx="60" cy="29" r="2.5"/></g>
@@ -53,7 +53,17 @@
       <button type="button" class="lbl-btn ghost" data-rf-openb aria-pressed="false">Abrir la lata</button>
     </div>`;
   const pourBtn = () => `<p class="rf-pourbar"><button type="button" class="lbl-btn ghost" data-rf-pourb>Vaciar la lata</button></p>`;
-  const EXTRA = { azucar: openBox, final: pourBtn };
+  /* diapositiva 2: «1 lata normal VS 1 lata zero zero», dentro del panel */
+  const zeroCan = () => bigCan("rf-zero", ["ZERO", "ZERO"]);
+  const duo = () => `<div class="rf-duo" role="img" aria-label="1 lata de refresco normal frente a 1 lata zero zero">
+      <span class="rf-one"><b class="pr-num">1</b>${bigCan()}</span><span class="rf-vs">VS</span><span class="rf-one"><b class="pr-num">1</b>${zeroCan()}</span></div>`;
+
+  /* diapositiva 4: latas colocadas como bolos (1, 2, 3…); caben hasta 28 (7 filas), más que las 26 del peso máximo */
+  const PIN_ROWS = 7;
+  const pins = () => `<div class="rf-pins" aria-hidden="true">
+      <div class="rf-tri">${Array.from({ length: PIN_ROWS }, (_, r) => `<div class="rf-trow">${Array.from({ length: r + 1 }, (_, c) => `<span class="rf-pin" style="--i:${r * (r + 1) / 2 + c}">${zeroCan()}</span>`).join("")}</div>`).join("")}</div>
+    </div>`;
+  const EXTRA = { azucar: openBox, latas: pins, final: pourBtn };
 
   /* el refresco se derrama por encima de la página, se acumula abajo y se va. Es decorativo: no tapa los clics. */
   const POUR_MS = 5600;
@@ -87,6 +97,7 @@
 
   /* ================= 2 · el cambio ayuda ================= */
   const swapFig = () => `<div class="ns-panel pr-panel" style="--tint:#2F8F5B">
+      ${duo()}
       <div class="pr-stats">
         <div><b class="pr-num">${DATA.trials}</b><span class="ns-fine">ensayos con personas</span></div>
         <div><b class="pr-num">${dec(DATA.kg, 2)} kg</b><span class="ns-fine">de peso de media al cambiar azucarado por cero</span></div>
@@ -122,6 +133,7 @@
         <div><b class="pr-num" data-rf-ida></b><span class="ns-fine">de aspartamo al día: tu límite seguro (IDA)</span></div>
         <div><b class="pr-num" data-rf-cans2></b><span class="ns-fine">latas al día, todos los días, para llegar a él</span></div>
       </div>
+      <p class="ns-fine">Latas del fondo: las enteras son el mínimo para llegar al límite; las tenues, hasta el máximo.</p>
       <p class="ns-fine">Calculado con ${DATA.perCan[0]}–${DATA.perCan[1]} mg por lata y sin contar otros alimentos con aspartamo. En 2023 la IARC lo clasificó como «posiblemente cancerígeno» (2B) por pruebas limitadas, y el comité de expertos de la OMS y la FAO mantuvo este límite.</p>
       ${ref("who23")}
     </div>`;
@@ -195,7 +207,9 @@
       const r = $('[data-rf-range="kg"]'); if (!r) return; v = +v; setP(r);
       const ida = v * DATA.ida;
       $("[data-rf-kg]").textContent = v + " kg"; $("[data-rf-ida]").textContent = fmtN(ida) + " mg";
-      $("[data-rf-cans2]").textContent = `${Math.floor(ida / DATA.perCan[1])}–${Math.floor(ida / DATA.perCan[0])}`;
+      const lo = Math.floor(ida / DATA.perCan[1]), hi = Math.floor(ida / DATA.perCan[0]);
+      $("[data-rf-cans2]").textContent = `${lo}–${hi}`;
+      $$(".rf-pin").forEach((p, i) => { p.classList.toggle("on", i < lo); p.classList.toggle("maybe", i >= lo && i < hi); });
     }
     function pod(k) { if (!$("[data-rf-pod]")) return; press("[data-rf-podb]", k); const o = $("[data-rf-podout]"); o.dataset.k = ["pos", "0", "neg"][k]; o.textContent = POD[k].t; pop(o); }
     function fin(k) { if (!$("[data-rf-fin]")) return; press("[data-rf-finb]", k); const o = $("[data-rf-finout]"); o.dataset.k = NOW[k].k; o.textContent = NOW[k].t; pop(o); }
@@ -213,9 +227,12 @@
       box.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "Cerrar la lata" : "Abrir la lata";
     }
 
+    /* vuelve a dibujar la visualización de una diapositiva cada vez que se entra en ella */
+    const redraw = id => { const s = root.querySelector(".rf-slide-" + id); s.classList.remove("drawn"); void s.offsetWidth; requestAnimationFrame(() => s.classList.add("drawn")); };
     const ENTER = {
       final: () => { if (!poured && !opts.still) autoT = setTimeout(pour, 700); },
-      seguro: () => { const s = root.querySelector(".rf-slide-seguro"); s.classList.remove("drawn"); void s.offsetWidth; requestAnimationFrame(() => s.classList.add("drawn")); }
+      seguro: () => redraw("seguro"),
+      latas: () => redraw("latas")
     };
     const mo = new MutationObserver(ms => ms.forEach(m => {
       if (m.oldValue !== null && !m.target.hidden) (ENTER[m.target.dataset.slide] || (() => {}))();
