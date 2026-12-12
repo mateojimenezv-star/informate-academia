@@ -207,7 +207,7 @@
       <label class="fmt-f">Color <input type="color" value="${col}" data-f="${f}" ${attrs} data-k="${kc}" aria-label="Color de letra de ${label.toLowerCase()}"></label></div>`;
   };
   const slideFmt = (kind, i, s) => `<div class="fmt">${fmtPair(kind + "-field", `data-bi="${i}" data-sid="${s.id}"`, "Título", "tsize", "tcolor", s)}${fmtPair(kind + "-field", `data-bi="${i}" data-sid="${s.id}"`, "Texto", "size", "color", s)}
-    <button class="mini" data-act="fmt-reset" data-kind="${kind}" data-bi="${i}" data-sid="${s.id}">Restablecer letra</button></div>`;
+    <button class="mini" data-act="fmt-reset" data-kind="${kind}" data-bi="${i}" data-sid="${s.id}">Restablecer letra</button></div>${kind === "gbd" ? "" : `<div class="gb-ed" data-cq-ed data-kind="${kind}" data-bi="${i}" data-sid="${s.id}"></div>`}`;
   const blkFmt = b => { const o = [], k = parseFloat(b.size); if (k >= 50 && k <= 250) o.push(`--k:${k / 100}`); if (HEX.test(b.color || "")) o.push(`color:${b.color}`); return o.length ? ` style="${o.join(";")}"` : ""; };
   const fixOut = el => { if (el.type !== "range") return; const o = el.closest("label") && el.closest("label").querySelector("output"); if (o) o.textContent = el.value + "%"; };
   /* texto con formato parcial (marcas de data.js: academiaRich) y su versión sin marcas para listas, avisos y pestaña */
@@ -268,6 +268,23 @@
   let gbdEdT = 0;
   const gbdEdRefresh = (bi, sid) => { clearTimeout(gbdEdT); gbdEdT = setTimeout(() => { const h = document.querySelector(`[data-gb-ed][data-bi="${bi}"][data-sid="${sid}"]`); if (h && h._ed) h._ed.refresh(); }, 350); };
   $("#view").addEventListener("toggle", e => { const d = e.target; if (d.open && d.querySelector) { const h = d.querySelector(":scope > [data-gb-ed]"); if (h) gbdEdMount(h); } }, true);
+  /* el mismo editor de cuadro de texto para las demás diapositivas (cuadro.js) */
+  const CQ = { label: [() => slidesOf, "academiaLabel"], nutri: [() => nutriOf, "academiaNutri"], decide: [() => decideOf, "academiaDecide"], ultra: [() => ultraOf, "academiaUltra"] };
+  function cqMount(host) {
+    const { kind, bi, sid } = host.dataset, [of, name] = CQ[kind] || [], api = window[name];
+    if (host._ed || !api || !window.academiaCuadro) return;
+    const block = () => curItem().item.blocks[+bi];
+    host._ed = window.academiaCuadro.editor(host, { api, id: sid, all: () => of()(block()), save: patch => {
+      const it = curItem().item, b = it.blocks[+bi]; b.slides = of()(b).map(({ name, ...s }) => s);
+      const s = b.slides.find(x => x.id === sid);
+      for (const [k, v] of Object.entries(patch)) { if (v === null || v === undefined || v === "") delete s[k]; else s[k] = String(v); }
+      touch("acad_items", it);
+    } });
+  }
+  let cqT = 0;
+  const cqLater = e => { const h = e.target.closest?.("details")?.querySelector(":scope > [data-cq-ed]"); if (h && h._ed && !h.contains(e.target)) { clearTimeout(cqT); cqT = setTimeout(() => h._ed.refresh(), 350); } };
+  $("#view").addEventListener("input", cqLater); $("#view").addEventListener("change", cqLater);
+  $("#view").addEventListener("toggle", e => { const d = e.target; if (d.open && d.querySelector) { const h = d.querySelector(":scope > [data-cq-ed]"); if (h) cqMount(h); } }, true);
   let gbds = [];
   const disposeGbds = () => { gbds.forEach(l => { try { l.dispose(); } catch {} }); gbds = []; };
   const mountGbds = () => { if (window.academiaGbd) $$(".gb-host .lbl").forEach(r => gbds.push(window.academiaGbd.mount(r))); };

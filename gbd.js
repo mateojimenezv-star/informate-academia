@@ -345,7 +345,7 @@
      Muestra la diapositiva en pequeño: el cuadro se arrastra para moverlo y se estira por la esquina para cambiar su ancho.
      get() devuelve la diapositiva guardada; save(cambios) la guarda (null = quitar ese ajuste). Devuelve { refresh }. */
   function editor(host, get, save) {
-    const W = 1000;
+    let W = 1000;   /* ancho real de la miniatura en px (depende de la escala de la interfaz) */
     host.innerHTML = `<p class="fmt-l">Cuadro de texto</p><p class="gb-ed-help">Arrastra el cuadro para moverlo. Tira del punto de la esquina para cambiar su ancho. También puedes moverlo con las flechas del teclado.</p>
       <div class="gb-ed-tools"><div role="group" aria-label="Alineación">${[["left", "Izquierda"], ["center", "Centro"], ["right", "Derecha"], ["justify", "Justificado"]].map(([k, t]) => `<button type="button" class="mini" data-al="${k}">${t}</button>`).join("")}</div>
         <div role="group" aria-label="Fondo del cuadro">${[["", "Sin fondo"], ["papel", "Fondo blanco"], ["suave", "Fondo rosa"]].map(([k, t]) => `<button type="button" class="mini" data-bg="${k}">${t}</button>`).join("")}</div>
@@ -355,7 +355,7 @@
     const view = host.querySelector(".gb-ed-view"), sc = host.querySelector(".gb-ed-scale"), rng = host.querySelector("[data-w]"), out = host.querySelector("output");
     let copy, k = 1;
     const rel = el => { const a = el.getBoundingClientRect(), b = sc.firstElementChild.getBoundingClientRect(); return { l: (a.left - b.left) / k / W * 100, r: (a.right - b.left) / k / W * 100, t: (a.top - b.top) / k / W * 100, b: (a.bottom - b.top) / k / W * 100, w: a.width / k / W * 100, H: b.height / k / W * 100 }; };
-    function fit() { k = view.clientWidth / W || 1; sc.style.transform = `scale(${k})`; view.style.height = Math.ceil(sc.offsetHeight * k) + "px"; }
+    function fit() { W = sc.offsetWidth || 1000; k = view.clientWidth / W || 1; sc.style.transform = `scale(${k})`; view.style.height = Math.ceil(sc.offsetHeight * k) + "px"; }
     function draw() {
       const s = get(); sc.innerHTML = html([s]); const r = sc.firstElementChild; mount(r, { still: true });
       copy = r.querySelector(".gb-copy"); copy.tabIndex = 0; copy.setAttribute("aria-label", "Cuadro de texto: muévelo con las flechas"); copy.insertAdjacentHTML("beforeend", '<span class="gb-ed-grip" aria-hidden="true"></span>');

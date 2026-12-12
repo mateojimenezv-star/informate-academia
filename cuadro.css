@@ -1,0 +1,21 @@
+/* Cuadro de texto a medida en las diapositivas (cuadro.js) */
+@container lbl (min-width: 660px) {
+  .lbl-slide[data-cq-move] .lbl-copy { position: relative; z-index: 2; translate: calc(var(--cq-x, 0) * 1cqi) calc(var(--cq-y, 0) * 1cqi); }
+  .lbl-slide[data-cq-w] .lbl-copy { width: calc(var(--cq-w) * 1cqi); max-width: none; justify-self: start; }
+  .lbl-slide[data-cq-w] .lbl-copy :is(.lbl-h, .lbl-text) { max-width: none; }
+}
+.lbl-slide[data-cq-al="center"] .lbl-copy :is(.lbl-h, .lbl-text) { text-align: center; }
+.lbl-slide[data-cq-al="center"] .lbl-copy > .ns-eyebrow { justify-self: center; }
+.lbl-slide[data-cq-al="right"] .lbl-copy :is(.lbl-h, .lbl-text) { text-align: right; }
+.lbl-slide[data-cq-al="right"] .lbl-copy > .ns-eyebrow { justify-self: end; }
+.lbl-slide[data-cq-al="justify"] .lbl-copy .lbl-text { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+.lbl-slide[data-cq-bg] .lbl-copy { padding: clamp(1rem, 2.4cqi, 1.75rem); border-radius: var(--r-lg); }
+.lbl-slide[data-cq-bg="papel"] .lbl-copy { background: var(--raised); box-shadow: var(--e2), var(--rim); }
+.lbl-slide[data-cq-bg="suave"] .lbl-copy { background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent); }
+
+/* vista en pequeño del editor (el resto de estilos, gbd.css .gb-ed) */
+.gb-ed-scale .lbl-slide .lbl-copy[tabindex] { outline: 2px dashed var(--accent); outline-offset: 0.5rem; cursor: move; touch-action: none; user-select: none; }
+.gb-ed-scale .lbl-slide .lbl-copy[tabindex]:focus-visible { outline-style: solid; }
+.gb-ed-scale .lbl-slide .lbl-copy.drag { cursor: grabbing; }
+.gb-ed-scale .lbl-slide .lbl-copy { position: relative; }
+.gb-ed-scale .lbl-slide[hidden] { display: none; }

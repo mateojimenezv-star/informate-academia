@@ -75,3 +75,6 @@ Quien abre el enlace ve una foto de cocina con nevera a toda pantalla y, encima,
 Nada se ve hasta pulsar **Publicar**.
 
 Para probar sin base de datos: `index.html?demo&portada` (lo que ve el visitante) e `index.html?demo` → **Editar portada**.
+
+## Mover el texto de las diapositivas
+*Editar contenido* → despliega una diapositiva → **Cuadro de texto**: arrastra el texto en la miniatura, tira del punto de la esquina para el ancho, elige alineación (incluido justificado) y fondo. **Volver a su sitio** lo deshace. Funciona en todas las diapositivas (etiquetado, Nutri-Score, decisiones, ultraprocesados y mortalidad por dieta). En pantallas estrechas solo se aplican la alineación y el fondo. Código: `cuadro.js`, `cuadro.css`.
