@@ -15,7 +15,9 @@
     const o = [], tk = pct(s.tsize), xk = pct(s.size);
     if (tk) o.push(`--ft-k:${tk}`); if (hex(s.tcolor)) o.push(`--ft-color:${s.tcolor}`);
     if (xk) o.push(`--fx-k:${xk}`); if (hex(s.color)) o.push(`--fx-color:${s.color}`);
-    return o.length ? ` style="${o.join(";")}"` : "";
+    const box = window.academiaCuadro ? window.academiaCuadro.parts(s) : { st: [], at: "" };   /* cuadro de texto a medida (cuadro.js) */
+    o.push(...box.st);
+    return (o.length ? ` style="${o.join(";")}"` : "") + (box.at ? " " + box.at : "");
   }
 
   /* zonas de la tabla (en % de la imagen tabla.png) que se iluminan con cada botón; g = gramos que representa */
