@@ -217,6 +217,14 @@ window.Textos = (() => {
     const pre = document.createRange(); pre.selectNodeContents(el); pre.setEnd(r.startContainer, r.startOffset);
     const a = pre.toString().length; cur = { el, a, z: a + r.toString().length };
     bar.querySelector(".tx-what").textContent = r.toString() ? "«" + r.toString().slice(0, 28) + "»" : "Todo el texto";
+    showSize();
+  }
+  const sizeNow = () => R.size.ofRuns(runsOf(cur.el), cur.a === cur.z ? 0 : cur.a);
+  const showSize = () => R.size.show(bar, cur?.el?.isConnected ? sizeNow() : 100);
+  function resize(dir) {
+    if (!cur?.el?.isConnected) return format("t", "");   /* avisa de que falta elegir un texto */
+    const n = R.size.next(sizeNow(), dir);
+    format("t", n === 100 ? "" : String(n)); showSize();
   }
   function selectRange(el, a, z) {
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), r = document.createRange(); let n, pos = 0, started = false;
@@ -256,7 +264,7 @@ window.Textos = (() => {
       <button type="button" data-fm="b" title="Negrita" aria-label="Negrita"><b>B</b></button>
       <label class="rt-col" title="Color de la selección"><span aria-hidden="true">A</span><i class="rt-sw"></i><input type="color" value="#8E1B4C" data-fm-color aria-label="Color de la selección"></label>
       <button type="button" data-fm="nc" title="Devuelve la selección al color de letra original">Color original</button>
-      <select data-fm="t" aria-label="Tamaño"><option value="-">Tamaño</option><option value="75">Pequeño</option><option value="">Normal</option><option value="125">Grande</option><option value="150">Más grande</option><option value="200">Enorme</option></select>
+      ${R.size.control}
       <select data-fm="f" aria-label="Letra"><option value="-">Letra</option><option value="">La de la web</option><option value="serif">Serif</option><option value="redonda">Redondeada</option></select>
       ${al("left", "Alinear a la izquierda", "M4 6h16M4 10h10M4 14h16M4 18h10")}${al("center", "Centrar", "M4 6h16M7 10h10M4 14h16M7 18h10")}${al("right", "Alinear a la derecha", "M4 6h16M10 10h10M4 14h16M10 18h10")}${al("justify", "Justificar", "M4 6h16M4 10h16M4 14h16M4 18h16")}
       <button type="button" data-fm="x">Quitar formato</button><button type="button" data-fm="reset">Texto original</button>
@@ -267,6 +275,7 @@ window.Textos = (() => {
     bar.addEventListener("click", ev => {
       const b = ev.target.closest("button"); if (!b) return;
       if (b.dataset.al) return format("align", b.dataset.al);
+      if (b.dataset.sz) return resize(+b.dataset.sz);
       const f = b.dataset.fm;
       if (f === "end") return stop();
       if (f === "nc") return format("c", "");

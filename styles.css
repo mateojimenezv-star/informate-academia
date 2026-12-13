@@ -348,6 +348,8 @@ h1.title .w { display: inline-block; }
 /* barra de formato de la selección (app.js): flota sobre el campo que se está editando */
 .rt-bar { position: fixed; z-index: 60; display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; max-width: min(40rem, calc(100vw - 1rem)); padding: 0.375rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); color: var(--ink); box-shadow: var(--shadow-lg); font: 500 var(--fs-13)/1 var(--font); }
 .rt-bar[hidden] { display: none; }
+.sz { display: inline-flex; align-items: center; gap: 2px; }
+.sz button[data-sz="0"] { min-width: 4rem !important; justify-content: center; font-variant-numeric: tabular-nums; }
 .rt-bar button, .rt-bar select, .rt-col { min-height: 2.125rem; padding: 0 0.625rem; border: 1px solid var(--line-ui); border-radius: var(--r-sm); background: var(--bg); color: var(--ink); font: inherit; cursor: pointer; }
 .rt-bar button:active { transform: scale(.97); }
 .rt-b { font-weight: 800 !important; min-width: 2.125rem; }

@@ -235,6 +235,14 @@ window.Portada = (() => {
     const pre = document.createRange(); pre.selectNodeContents(n); pre.setEnd(r.startContainer, r.startOffset);
     const a = pre.toString().length; cur = { p: n.dataset.e, a, z: a + r.toString().length };
     bar.querySelector(".p-bar-what").textContent = r.toString() ? "«" + r.toString().slice(0, 24) + "»" : "Todo el texto";
+    showSize();
+  }
+  const sizeNow = () => window.academiaRich.size.ofRuns(runsOf(field_(cur.p)), cur.a === cur.z ? 0 : cur.a);
+  const showSize = () => window.academiaRich.size.show(bar, cur && field_(cur.p) ? sizeNow() : 100);
+  function resize(dir) {
+    if (!cur || !field_(cur.p)) return format("t", "");   /* avisa de que falta elegir un texto */
+    const n = window.academiaRich.size.next(sizeNow(), dir);
+    format("t", n === 100 ? "" : String(n)); showSize();
   }
   function selectRange(el, a, z) {
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), r = document.createRange(); let n, pos = 0, started = false;
@@ -273,7 +281,7 @@ window.Portada = (() => {
       <button type="button" data-fm="b" title="Negrita" aria-label="Negrita"><b>B</b></button>
       <label class="p-bar-col">Color <input type="color" value="#9bd94a" data-fm-color></label>
       <button type="button" data-fm="nc" title="Devuelve la selección al color de letra original">Color original</button>
-      <select data-fm="t" aria-label="Tamaño"><option value="-">Tamaño</option><option value="75">Pequeño</option><option value="">Normal</option><option value="125">Grande</option><option value="150">Más grande</option><option value="200">Enorme</option></select>
+      ${window.academiaRich.size.control}
       <select data-fm="f" aria-label="Tipo de letra"><option value="-">Letra</option><option value="">La de la página</option><option value="serif">Serif</option><option value="redonda">Redondeada</option></select>
       ${al("left", "Alinear a la izquierda", "M4 6h16M4 10h10M4 14h16M4 18h10")}${al("center", "Centrar", "M4 6h16M7 10h10M4 14h16M7 18h10")}${al("right", "Alinear a la derecha", "M4 6h16M10 10h10M4 14h16M10 18h10")}${al("justify", "Justificar", "M4 6h16M4 10h16M4 14h16M4 18h16")}
       <button type="button" data-fm="x">Quitar formato</button>`;
@@ -283,6 +291,7 @@ window.Portada = (() => {
       if (b.dataset.move !== undefined) return setMoving(!moving);
       if (b.dataset.unmove !== undefined) { data.mover = {}; touch(false, false); return place(); }
       if (b.dataset.al) return format("align", b.dataset.al);
+      if (b.dataset.sz) return resize(+b.dataset.sz);
       if (b.dataset.fm === "x") { format("x"); return format("align", ""); }
       if (b.dataset.fm === "nc") return format("c", "");
       format(b.dataset.fm);

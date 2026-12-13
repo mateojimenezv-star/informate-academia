@@ -23,7 +23,19 @@ window.academiaRich = (() => {
   const plain = t => String(t ?? "").replace(TAG, "");
   /* párrafos: cada línea es un <p>; las marcas no cruzan líneas (la barra las cierra en cada una) */
   const paras = (t, cls) => String(t ?? "").split(/\n+/).filter(x => x.trim()).map(x => `<p class="${cls}">${html(x)}</p>`).join("");
-  return { html, plain, paras, has: t => { TAG.lastIndex = 0; return TAG.test(String(t ?? "")); } };
+  /* tamaño de letra de poco en poco (A− · 100 % · A+), el mismo control en las tres barras de formato */
+  const size = {
+    next(pct, dir) {   /* dir: -1 baja, 1 sube, 0 vuelve a 100 */
+      if (!dir) return 100;
+      const n = dir > 0 ? Math.floor(pct / 5) * 5 + 5 : Math.ceil(pct / 5) * 5 - 5;
+      return Math.max(60, Math.min(200, n));
+    },
+    control: `<span class="sz" role="group" aria-label="Tamaño de letra"><button type="button" data-sz="-1" aria-label="Letra más pequeña" title="Letra un poco más pequeña">A−</button><button type="button" data-sz="0" title="Volver al tamaño normal">100 %</button><button type="button" data-sz="1" aria-label="Letra más grande" title="Letra un poco más grande">A+</button></span>`,
+    show(bar, pct) { const v = bar?.querySelector('[data-sz="0"]'); if (v) v.textContent = pct + " %"; },
+    /* tamaño del primer carácter de la selección, en los tramos leídos de la página */
+    ofRuns(runs, a) { let pos = 0; for (const r of runs) { pos += r.text.length; if (a < pos) return +r.t || 100; } return 100; }
+  };
+  return { html, plain, paras, size, has: t => { TAG.lastIndex = 0; return TAG.test(String(t ?? "")); } };
 })();
 
 (() => {
