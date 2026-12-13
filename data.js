@@ -226,6 +226,22 @@ window.academiaRich = (() => {
       text: "Para alguien que toma varios refrescos azucarados al día, pasarse al cero puede ser una decisión inteligente.\nY desde ahí, el siguiente paso es el agua." }
   ];
 
+  /* Textos del recurso «¿Nos interesa un alimento por tener muchos nutrientes?» (bloque «matriz»). Se editan desde la web: Recursos → Editar contenido → el documento → bloque «Guía del reduccionismo».
+     Los id son fijos: cada uno es una diapositiva con su visualización (matriz.js, que también guarda las cifras y sus fuentes). */
+  const matrizSlides = () => [
+    { id: "pregunta", v: 1, name: "1 · La pregunta", title: "¿Nos interesa un alimento por tener muchos nutrientes?",
+      text: "Después de los bloques anteriores, creo que ya tienes el poder suficiente para contestar tú mism@ a esta pregunta.\nPero si no lo tienes claro, antes de que respondas, vamos a verlo con un ejemplo." },
+    { id: "guano", v: 1, name: "2 · Un ejemplo", title: "¿Comerías heces de murciélago?",
+      text: "Si solo miramos el potasio y el fósforo, las heces de murciélago (el guano) ganan al plátano con muchísima holgura.\nNadie lo consideraría un alimento. Y eso demuestra que la cifra de un nutriente, por sí sola, no dice nada.",
+      note: "El guano es un fertilizante, no un alimento: no lo pruebes. Sus cifras son un cálculo aproximado y varían mucho de un producto a otro." },
+    { id: "reduccion", v: 1, name: "3 · Reduccionismo", title: "Esto, en nutrición, se llama reduccionismo",
+      text: "Y si ya conocías la respuesta, siento haber puesto un ejemplo tan gráfico.\nReduccionismo es reducir un alimento únicamente a sus nutrientes. Y las cosas no son tan así." },
+    { id: "matriz", v: 1, name: "4 · La matriz", title: "Comemos alimentos, no nutrientes sueltos",
+      text: "Cuando comes un alimento no ingieres solo unos nutrientes aislados: ingieres la matriz completa del alimento. Cómo están unidos, dónde están guardados y todo lo que los acompaña.\nEste argumento lo habrás visto infinidad de veces en redes sociales." },
+    { id: "final", v: 1, name: "5 · En definitiva", title: "Cambia la pregunta",
+      text: "Muchas veces nos preguntamos qué alimento tiene más nutrientes, en vez de preguntarnos qué alimentos nos harán vivir más, vivir mejor y a un coste razonable.\nQue un alimento tenga muchos nutrientes no implica, por sí solo, que nos dé más salud." }
+  ];
+
   window.academiaSeed = {
     /* Planificación: la bienvenida es para todos y siempre va primero. */
     planificacion() {
@@ -244,7 +260,7 @@ window.academiaRich = (() => {
         item(s, 0, "recurso", "Tu primer recurso (ejemplo)", [
           B("h", "Cómo usar este recurso"),
           B("p", "Edita este texto o bórralo y crea los tuyos con Editar contenido.")
-        ]), this.etiquetado(s, 1), this.nutriscore(s, 2), this.decisiones(s, 3), this.ultraprocesados(s, 4), this.gbd(s, 5), this.proteina(s, 6), this.azucar(s, 7), this.refresco(s, 8)] };
+        ]), this.etiquetado(s, 1), this.nutriscore(s, 2), this.decisiones(s, 3), this.ultraprocesados(s, 4), this.gbd(s, 5), this.proteina(s, 6), this.azucar(s, 7), this.refresco(s, 8), this.matriz(s, 9)] };
     },
     /* Recurso interactivo en 3D: el bloque "plate" lleva los textos de cada zona. */
     harvard(s, pos) {
@@ -319,6 +335,14 @@ window.academiaRich = (() => {
       ]);
     },
     refrescoSlides,
+    /* ¿Nos interesa un alimento por tener muchos nutrientes?: subtítulo y el bloque «matriz» con sus diapositivas. */
+    matriz(s, pos) {
+      return item(s, pos, "recurso", "¿Nos interesa un alimento por tener muchos nutrientes?", [
+        B("h", "El reduccionismo nutricional"),
+        { ...B("matriz", ""), slides: matrizSlides() }
+      ]);
+    },
+    matrizSlides,
     /* Una semana nueva para un paciente: plan + lista de compra, en borrador. */
     week(n, patient_id) {
       const s = section("planificacion", "Semana " + n, 0, false, patient_id);
