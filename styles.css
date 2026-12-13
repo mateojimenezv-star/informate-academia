@@ -666,6 +666,9 @@ body.tx-editing [data-tx="e"]:focus { outline: 2px solid var(--accent); backgrou
 body.tx-layout #view * { user-select: none; -webkit-user-drag: none; }
 .tx-vacio { display: none !important; }
 body.tx-layout .tx-ghost { opacity: .3; }
+/* las latas de fondo pasan delante mientras se colocan, para poder agarrarlas */
+body.tx-layout .rf-pins { z-index: 2; }
+body.tx-layout .rf-pin.on, body.tx-layout .rf-pin.maybe { pointer-events: auto; cursor: grab; }
 .tx-drop { outline: 0.1875rem solid var(--accent) !important; outline-offset: 0.1875rem; }
 .tx-lay { position: fixed; z-index: 95; display: flex; gap: 0.25rem; padding: 0.25rem; background: var(--panel); border: 1px solid var(--line-ui); border-radius: 0.625rem; box-shadow: 0 0.25rem 1rem rgb(0 0 0 / .18); }
 .tx-lay button { font: inherit; font-size: var(--fs-13); padding: 0.375rem 0.625rem; border: 0; border-radius: 0.4375rem; background: transparent; color: var(--ink); cursor: pointer; }
@@ -673,3 +676,5 @@ body.tx-layout .tx-ghost { opacity: .3; }
 .tx-bar button.on { background: var(--accent); color: var(--on-accent); }
 [data-txw] { max-width: none !important; }
 [data-txw] :is(.lbl-text, .lbl-h) { max-width: none !important; }
+/* una pieza movida no se recorta al salir del panel */
+.lbl .ns-panel:has([data-mv][style*="translate"]) { overflow: visible; }

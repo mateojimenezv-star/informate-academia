@@ -93,21 +93,24 @@ window.Textos = (() => {
   const CAND = "img, svg, h1, h2, h3, h4, p, .blk-p, .blk-h, .blk-li, .blk-quote";
   const SKIP = ".rt-bar, .tx-lay, .toast, .p-panel, button, textarea, input, select, option, script, style, noscript";
   const hash = str => { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+  /* data-mv: piezas con nombre propio (dibujos y números de las guías). Se mueven libres, aunque sean pequeñas, iguales entre sí o vayan dentro de un botón */
   function lk(el) {
+    if (el.dataset.mv) return "m:" + el.dataset.mv;
     if (el.tagName === "IMG") return "i:" + (el.getAttribute("src") || "").split("/").pop();
-    if (el instanceof SVGElement) return "s:" + hash(el.outerHTML.slice(0, 400));
+    /* la clave se calcula una sola vez, con el dibujo aún intacto: al moverlo cambian su estilo y su clase */
+    if (el instanceof SVGElement) return (el.__lk ??= "s:" + hash(el.outerHTML.slice(0, 400)));
     return "t:" + (el.__k ?? keyOf(el));
   }
   const view = () => document.getElementById("view");
-  const isCand = el => el.nodeType === 1 && view()?.contains(el) && !el.closest(SKIP) && !(el instanceof SVGElement && (el.tagName !== "svg" || el.parentElement?.closest("svg"))) && (!/^(IMG|svg)$/.test(el.tagName) || (!el.closest("a, summary, label") && (el.dataset.txh || (el.getBoundingClientRect().width >= 40 && el.getBoundingClientRect().height >= 24))))
-    && ((el.matches(CAND) && (/^(IMG|svg)$/.test(el.tagName) || worth(keyOf(el)))) || (el.childElementCount === 0 && worth(keyOf(el)) && !el.closest("h1, h2, h3, h4, p, .blk-p, .blk-h, .blk-li, .blk-quote, summary, label, svg")));
+  const isCand = el => el.nodeType === 1 && view()?.contains(el) && (!!el.dataset.mv || (!el.closest(SKIP) && !(el instanceof SVGElement && (el.tagName !== "svg" || el.parentElement?.closest("svg"))) && (!/^(IMG|svg)$/.test(el.tagName) || (!el.closest("a, summary, label") && (el.dataset.txh || (el.getBoundingClientRect().width >= 40 && el.getBoundingClientRect().height >= 24))))
+    && ((el.matches(CAND) && (/^(IMG|svg)$/.test(el.tagName) || worth(keyOf(el)))) || (el.childElementCount === 0 && worth(keyOf(el)) && !el.closest("h1, h2, h3, h4, p, .blk-p, .blk-h, .blk-li, .blk-quote, summary, label, svg")))));
   const allCands = () => [...(view()?.querySelectorAll("*") || [])].filter(isCand);
   /* el contenedor de referencia para el ancho: el más cercano con container-type (la diapositiva); si no hay, el padre */
   const box = el => { for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) if (getComputedStyle(n).containerType !== "normal") return n; return null; };
   const widthPct = el => { const b = box(el) || el.parentElement, cw = b.getBoundingClientRect().width; return cw ? Math.round(el.getBoundingClientRect().width / cw * 100) : 50; };
   function layoutOne(el) {
     const k = lk(el), p = map.p[k], z = map.s[k], hide = !!map.h[k];
-    el.style.translate = p ? `${p[0]}px ${p[1]}px` : "";
+    el.style.translate = p ? `${p[0] / (z || 1)}px ${p[1] / (z || 1)}px` : "";
     el.style.zoom = z && z !== 1 ? z : "";
     const w = map.w[k], cq = box(el);
     if (w) { el.style.width = cq ? "calc(" + w + " * 1cqi)" : w + "%"; el.dataset.txw = "1"; } else if (el.dataset.txw) { el.style.width = ""; delete el.dataset.txw; }
@@ -137,10 +140,11 @@ window.Textos = (() => {
     }
     return null;
   };
+  const dropAt = (e, not) => { const t = candAt(e.clientX, e.clientY, not); return t?.dataset.mv ? null : t; };
   function drawLay() {
     lay?.remove(); lay = null;
     if (!layout || !sel?.isConnected) return;
-    const k = lk(sel), r = sel.getBoundingClientRect(), img = sel.tagName === "IMG" || sel instanceof SVGElement, hid = !!map.h[k];
+    const k = lk(sel), r = sel.getBoundingClientRect(), img = !!sel.dataset.mv || sel.tagName === "IMG" || sel instanceof SVGElement, hid = !!map.h[k];
     lay = document.createElement("div"); lay.className = "tx-lay";
     lay.innerHTML = `<button type="button" data-l="del">${hid ? "Mostrar" : "Borrar"}</button>` +
       (img ? `<button type="button" data-l="min" aria-label="Más pequeña">−</button><button type="button" data-l="mag" aria-label="Más grande">+</button>` : "") +
@@ -169,14 +173,14 @@ window.Textos = (() => {
     const el = candAt(ev.clientX, ev.clientY);
     if (!el) { sel = null; return drawLay(); }
     ev.preventDefault();
-    const k = lk(el), base = map.p[k] || [0, 0], x0 = ev.clientX, y0 = ev.clientY; let moved = false;
+    const k = lk(el), z = map.s[k] || 1, base = map.p[k] || [0, 0], x0 = ev.clientX, y0 = ev.clientY; let moved = false;
     const mv = e => {
       const dx = e.clientX - x0, dy = e.clientY - y0;
       if (!moved && Math.hypot(dx, dy) < 5) return;
       if (!moved) { moved = true; el.style.pointerEvents = "none"; el.style.zIndex = "60"; el.style.transition = "none"; lay?.remove(); lay = null; }
-      el.style.translate = `${base[0] + dx}px ${base[1] + dy}px`;
+      el.style.translate = `${(base[0] + dx) / z}px ${(base[1] + dy) / z}px`;
       document.querySelectorAll(".tx-drop").forEach(n => n.classList.remove("tx-drop"));
-      candAt(e.clientX, e.clientY, el)?.classList.add("tx-drop");
+      if (!el.dataset.mv) dropAt(e, el)?.classList.add("tx-drop");
     };
     const up = e => {
       removeEventListener("pointermove", mv); removeEventListener("pointerup", up);
@@ -184,7 +188,7 @@ window.Textos = (() => {
       el.style.pointerEvents = ""; el.style.zIndex = ""; el.style.transition = "";
       sel = el;
       if (moved) {
-        const t = candAt(e.clientX, e.clientY, el), tk = t && lk(t);
+        const t = !el.dataset.mv && dropAt(e, el), tk = t && lk(t);
         if (t && tk !== k && !t.contains(el) && !el.contains(t)) {
           const r = t.getBoundingClientRect(), cs = getComputedStyle(t.parentElement), row = /^row/.test(cs.flexDirection) && cs.display.includes("flex");
           const after = row ? e.clientX > r.left + r.width / 2 : e.clientY > r.top + r.height / 2;

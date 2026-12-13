@@ -88,7 +88,7 @@
   ];
   /* el puente: de la orilla del azúcar a la de «sin endulzar»; la taza avanza con los pasos */
   const AT = [[34, 78], [106, 62], [160, 53], [214, 62], [286, 78]];   /* dónde se apoya la taza en cada paso */
-  const BRIDGE = `<svg class="az-bridge" viewBox="0 0 320 128" aria-hidden="true" focusable="false">
+  const BRIDGE = `<svg class="az-bridge" data-mv="az-puente" viewBox="0 0 320 128" aria-hidden="true" focusable="false">
       <path class="az-water" d="M76 116q11-7 22 0t22 0t22 0t22 0t22 0t22 0t22 0t22 0"/>
       <path class="az-land" d="M0 78H62Q72 80 70 96L66 128H0Z"/><path class="az-land" d="M320 78H258Q248 80 250 96L254 128H320Z"/>
       <path class="az-grass" d="M2 78H62M258 78H318"/>
@@ -188,7 +188,7 @@
   ];
   const natFig = () => `<div class="ns-panel pr-panel" style="--tint:#8E1B4C" data-az-nat>
       <p class="ns-cap">Toca cada uno. ¿Es mejor que el azúcar?</p>
-      <div class="az-nat" role="group" aria-label="Endulzantes">${NAT.map((x, i) => `<button type="button" class="az-card" data-az-natb="${i}" aria-pressed="false"><svg class="az-art" viewBox="0 0 40 40" aria-hidden="true" focusable="false">${NATART[i]}</svg><span class="ns-cap">${esc(x.n)}</span><span class="az-stamp ns-fine">Es azúcar</span></button>`).join("")}</div>
+      <div class="az-nat" role="group" aria-label="Endulzantes">${NAT.map((x, i) => `<button type="button" class="az-card" data-az-natb="${i}" aria-pressed="false"><svg class="az-art" data-mv="az-dibujo-${i}" viewBox="0 0 40 40" aria-hidden="true" focusable="false">${NATART[i]}</svg><span class="ns-cap">${esc(x.n)}</span><span class="az-stamp ns-fine">Es azúcar</span></button>`).join("")}</div>
       <p class="pr-out ns-cap" role="status" aria-live="polite" data-az-natout>Toca uno para ver qué lleva.</p>
       <p class="ns-fine">Para la OMS todos cuentan como <b>azúcares libres</b>, igual que la miel: lo mejor es menos del 5 % de la energía (unos ${DATA.who[0]} g al día).</p>
       ${ref("usda", "coco", "panela", "who15")}
@@ -206,7 +206,7 @@
     low: '<rect class="cube" x="4" y="22" width="15" height="14" rx="2"/><rect class="cube" x="21" y="22" width="15" height="14" rx="2"/><rect class="cube" x="12" y="6" width="15" height="14" rx="2" transform="rotate(8 19 13)"/>'
   };
   const finalFig = () => `<div class="ns-panel pr-panel" style="--tint:#2F8F5B">
-      <ol class="az-rank">${RANK.map((r, i) => `<li class="az-rank-${r.c}" style="--i:${i}"><span class="az-stn">${i + 1}</span><span><b class="ns-cap">${esc(r.t)}</b><span class="ns-fine">${esc(r.d)}</span></span><svg class="az-art" viewBox="0 0 40 40" aria-hidden="true" focusable="false">${RANKART[r.c]}</svg></li>`).join("")}</ol>
+      <ol class="az-rank">${RANK.map((r, i) => `<li class="az-rank-${r.c}" style="--i:${i}"><span class="az-stn">${i + 1}</span><span><b class="ns-cap">${esc(r.t)}</b><span class="ns-fine">${esc(r.d)}</span></span><svg class="az-art" data-mv="az-escalon-${r.c}" viewBox="0 0 40 40" aria-hidden="true" focusable="false">${RANKART[r.c]}</svg></li>`).join("")}</ol>
       <ul class="pr-cond">${["Si endulzas, mejor con edulcorante que con azúcar", "Ningún azúcar es «sano» por ser natural", "La meta es necesitar menos dulzor"].map(c => `<li>${ico("check")}<span class="ns-cap">${esc(c)}</span></li>`).join("")}</ul>
     </div>`;
 
@@ -242,7 +242,7 @@
 
   /* el bote de miel «santo»: aro de ángel, resplandor y destellos */
   const spark = (x, y, k, i) => `<path class="az-spark" style="--i:${i}" d="M${x} ${y - k}Q${x} ${y} ${x + k} ${y}Q${x} ${y} ${x} ${y + k}Q${x} ${y} ${x - k} ${y}Q${x} ${y} ${x} ${y - k}Z"/>`;
-  const angel = () => `<div class="az-angel" aria-hidden="true"><svg viewBox="0 0 160 136" focusable="false">
+  const angel = () => `<div class="az-angel" aria-hidden="true"><svg data-mv="az-angel" viewBox="0 0 160 136" focusable="false">
       <defs><radialGradient id="az-glow"><stop offset="0" stop-color="#FFD76A" stop-opacity=".6"/><stop offset=".6" stop-color="#FFD76A" stop-opacity=".24"/><stop offset="1" stop-color="#FFD76A" stop-opacity="0"/></radialGradient></defs>
       <circle class="az-shinebg" cx="80" cy="72" r="64" fill="url(#az-glow)"/>
       <path class="az-rays" d="M45 46L35 38M115 46l10-8M38 76H24M122 76h14M44 106l-10 8M116 106l10 8"/>

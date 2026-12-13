@@ -38,7 +38,7 @@
   const can = (cls = "") => `<svg class="rf-can ${cls}" viewBox="0 0 40 64" aria-hidden="true"><path d="M8 6h24l2 4v44l-2 4H8l-2-4V10z" class="rf-can-b"/><path d="M6 20h28M6 46h28" class="rf-can-l"/><path d="M12 3h16" class="rf-can-t"/></svg>`;
 
   /* ================= lata genérica (sin marca): se abre en la 1.ª diapositiva y se vacía en la última ================= */
-  const bigCan = (cls = "", names = ["REFRESCO"]) => `<svg class="rf-bigcan ${cls}" viewBox="0 0 120 190" aria-hidden="true" focusable="false">
+  const bigCan = (cls = "", names = ["REFRESCO"], mv = "") => `<svg class="rf-bigcan ${cls}"${mv && ` data-mv="${mv}"`} viewBox="0 0 120 190" aria-hidden="true" focusable="false">
       <path class="rf-bc-body" d="M22 30h76l8 12v128l-9 12H23l-9-12V42z"/>
       <path class="rf-bc-shine" d="M28 46v120"/>
       <path class="rf-bc-band" d="M14 80c30-14 62 14 92 0v44c-30 14-62-14-92 0z"/>
@@ -54,14 +54,14 @@
     </div>`;
   const pourBtn = () => `<p class="rf-pourbar"><button type="button" class="lbl-btn ghost" data-rf-pourb>Vaciar la lata</button></p>`;
   /* diapositiva 2: «1 lata normal VS 1 lata zero zero», dentro del panel */
-  const zeroCan = () => bigCan("rf-zero", ["ZERO", "ZERO"]);
+  const zeroCan = mv => bigCan("rf-zero", ["ZERO", "ZERO"], mv);
   const duo = () => `<div class="rf-duo" role="img" aria-label="1 lata de refresco normal frente a 1 lata zero zero">
-      <span class="rf-one"><b class="pr-num">1</b>${bigCan()}</span><span class="rf-vs">VS</span><span class="rf-one"><b class="pr-num">1</b>${zeroCan()}</span></div>`;
+      <span class="rf-one"><b class="pr-num" data-mv="rf-uno-normal">1</b>${bigCan("", undefined, "rf-lata-normal")}</span><span class="rf-vs" data-mv="rf-vs">VS</span><span class="rf-one"><b class="pr-num" data-mv="rf-uno-zero">1</b>${zeroCan("rf-lata-zero")}</span></div>`;
 
   /* diapositiva 4: latas colocadas como bolos (1, 2, 3…); caben hasta 28 (7 filas), más que las 26 del peso máximo */
   const PIN_ROWS = 7;
   const pins = () => `<div class="rf-pins" aria-hidden="true">
-      <div class="rf-tri">${Array.from({ length: PIN_ROWS }, (_, r) => `<div class="rf-trow">${Array.from({ length: r + 1 }, (_, c) => `<span class="rf-pin" style="--i:${r * (r + 1) / 2 + c}">${zeroCan()}</span>`).join("")}</div>`).join("")}</div>
+      <div class="rf-tri" data-mv="rf-latas-fondo">${Array.from({ length: PIN_ROWS }, (_, r) => `<div class="rf-trow">${Array.from({ length: r + 1 }, (_, c) => `<span class="rf-pin" style="--i:${r * (r + 1) / 2 + c}">${zeroCan()}</span>`).join("")}</div>`).join("")}</div>
     </div>`;
   const EXTRA = { azucar: openBox, latas: pins, final: pourBtn };
 
