@@ -224,6 +224,7 @@
   /* ================= 9 · en definitiva ================= */
   const COND = ["Eres una persona adulta y sana", "Comes la energía que gastas", "Tu proteína es variada y de calidad"];
   const finalFig = () => `<div class="ns-panel pr-panel" style="--tint:#2F8F5B" data-pr-fin>
+      ${A().found ? A().found("0,8", "g por kilo y día") : ""}
       <label class="pr-sl"><span class="ns-cap">Tu peso <output data-pr-kg>70 kg</output></span>
         <input class="lbl-range" type="range" min="40" max="130" step="1" value="70" aria-label="Peso en kilos" data-pr-range="kg"></label>
       <div class="pr-stats pr-stats2">
@@ -233,6 +234,10 @@
       <ul class="pr-cond">${COND.map(c => `<li>${ico("check")}<span class="ns-cap">${esc(c)}</span></li>`).join("")}</ul>
       <p class="ns-fine">Si tienes una enfermedad, estás embarazada o eres mayor, la cifra cambia: lo vemos en tu planificación.</p>
     </div>`;
+
+  /* dibujos animados (proteina-arte.js): en la columna del texto, salvo el de la 9, que va en el panel */
+  const A = () => window.academiaProteArte || {};
+  const ART = { balance: "note", ruido: "think", energia: "flame", falacia: "sit" };
 
   const RENDER = { balance: balanceFig, punto: pointFig, rand: randFig, ruido: noiseFig, cifra: rdaFig, energia: energyFig, deporte: sportFig, falacia: logicFig, final: finalFig };
 
@@ -244,7 +249,7 @@
           const fig = RENDER[x.id] ? RENDER[x.id]() : "";
           const note = x.note ? `<p class="ns-fine pr-note">${ico("info")}<span>${R(x.note)}</span></p>` : "";
           return `<div class="lbl-slide ns-slide pr-slide pr-slide-${x.id}" data-slide="${x.id}" role="group" aria-roledescription="diapositiva" aria-label="${i + 1} de ${slides.length}"${fmt(x)}>
-            <div class="lbl-copy"><p class="ns-eyebrow"><span>${String(i + 1).padStart(2, "0")}</span>${esc(String(x.name || "").split(" · ").pop())}</p><h2 class="lbl-h">${R(x.title)}</h2>${para(x.text)}${note}</div>
+            <div class="lbl-copy"><p class="ns-eyebrow"><span>${String(i + 1).padStart(2, "0")}</span>${esc(String(x.name || "").split(" · ").pop())}</p><h2 class="lbl-h">${R(x.title)}</h2>${para(x.text)}${note}${ART[x.id] ? A()[ART[x.id]] || "" : ""}</div>
             ${fig ? `<figure class="lbl-fig">${fig}</figure>` : ""}</div>`;
         }).join("")}
       </div>
@@ -296,7 +301,8 @@
     /* 6 · energía */
     function energy(k) {
       const p = $("[data-pr-en]"); if (!p) return; p.dataset.on = k; press("[data-pr-enb]", k);
-      const e = ENERGY[k]; $("[data-pr-fuel]").style.setProperty("--v", e.fuel); $("[data-pr-build]").style.setProperty("--v", e.build);
+      const e = ENERGY[k]; const art = $(".pr-energy-art"); if (art) art.dataset.on = k;
+      $("[data-pr-fuel]").style.setProperty("--v", e.fuel); $("[data-pr-build]").style.setProperty("--v", e.build);
       const o = $("[data-pr-enout]"); o.textContent = e.out; pop(o);
     }
     /* 7 · deporte */
@@ -315,11 +321,19 @@
       $("[data-pr-g83]").textContent = Math.round(v * DATA.rda) + " g"; $("[data-pr-g66]").textContent = Math.round(v * DATA.ear) + " g";
     }
 
+    /* 7 · carril sobre la línea de los botones: va dentro de la barra para pisar siempre esa línea, aunque la barra se quede fija */
+    let lane = null; const sp = root.querySelector(".pr-slide-deporte");
+    if (sp && A().lane) { const t = document.createElement("template"); t.innerHTML = A().lane; lane = t.content.firstChild; root.querySelector(".lbl-bar").append(lane); }
+    function syncLane() { if (lane && lane.hidden !== sp.hidden) { lane.hidden = sp.hidden; } }
+    /* 9 · el «0,8» del título, encendido (el título se puede editar: se busca en el texto) */
+    const h = root.querySelector(".pr-slide-final .lbl-h");
+    if (h) { const w = document.createTreeWalker(h, NodeFilter.SHOW_TEXT); let n; while ((n = w.nextNode())) { const i = n.data.indexOf("0,8"); if (i < 0) continue; const m = n.splitText(i); m.splitText(3); const s = document.createElement("span"); s.className = "pr-glow"; m.replaceWith(s); s.append(m); break; } }
+
     const ENTER = {
       punto: () => { root.querySelector(".pr-slide-punto").classList.remove("drawn"); requestAnimationFrame(() => root.querySelector(".pr-slide-punto").classList.add("drawn")); },
       ruido: () => { noise(0); setTimeout(() => { if ($("[data-pr-noise]").dataset.on === "0") noise(1); }, calm() ? 0 : 1400); }
     };
-    const mo = new MutationObserver(ms => ms.forEach(m => { if (m.oldValue !== null && !m.target.hidden) (ENTER[m.target.dataset.slide] || (() => {}))(); }));
+    const mo = new MutationObserver(ms => { syncLane(); ms.forEach(m => { if (m.oldValue !== null && !m.target.hidden) (ENTER[m.target.dataset.slide] || (() => {}))(); }); });
     $$(".lbl-slide").forEach(sl => mo.observe(sl, { attributes: true, attributeFilter: ["hidden"], attributeOldValue: true }));
 
     const onClick = e => {
@@ -337,12 +351,13 @@
     const onInput = e => { const k = e.target.dataset && e.target.dataset.prRange; if (FN[k]) FN[k](e.target.value); };
     root.addEventListener("click", onClick);
     root.addEventListener("input", onInput);
+    syncLane();
     bal(OUT - 25); const rb = $('[data-pr-range="bal"]'); if (rb) { rb.value = OUT - 25; bal(rb.value); }
     pt(0.45); noise(0); rda("ear"); energy(0); sport(0); logic(0); kg(70);
     root.querySelectorAll(".pr-slide").forEach(s => { if (calm()) s.classList.add("drawn"); });
     (base.whenSeen || (f => f()))(() => { const first = $$(".lbl-slide").find(x => !x.hidden); if (first && ENTER[first.dataset.slide]) ENTER[first.dataset.slide](); });
 
-    return { go: base.go, dispose() { mo.disconnect(); root.removeEventListener("click", onClick); root.removeEventListener("input", onInput); base.dispose(); } };
+    return { go: base.go, dispose() { mo.disconnect(); if (lane) lane.remove(); root.removeEventListener("click", onClick); root.removeEventListener("input", onInput); base.dispose(); } };
   }
 
   window.academiaProte = { html, mount, DATA };
