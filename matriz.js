@@ -64,12 +64,38 @@
       <circle class="mx-th-skin" cx="52" cy="53" r="6"/>
       <g class="mx-th-dots"><circle cx="69" cy="30" r="3" style="--i:0"/><circle cx="77" cy="20" r="4.5" style="--i:1"/><circle cx="87" cy="10" r="7" style="--i:2"/></g>
     </svg>`;
-  /* dibujos de la pregunta útil (diapositiva 5): tiempo, bienestar y dinero */
-  const GOAL_ART = [
-    '<path class="mx-ic-line" d="M20 10h32M20 62h32M24 10c0 16 24 18 24 26S24 46 24 62M48 10c0 16-24 18-24 26s24 10 24 26"/><path class="mx-ic-leaf" d="M29 60c2-8 12-8 14 0zM30 20h12l-6 9z"/>',
-    '<circle class="mx-ic-sun" cx="55" cy="15" r="8"/><circle class="mx-ic-leaf" cx="34" cy="20" r="8"/><path class="mx-ic-man" d="M34 32v18M34 36L20 24M34 36l14-12M34 50L24 64M34 50l10 14"/>',
-    '<g class="mx-ic-coin"><ellipse cx="28" cy="58" rx="17" ry="6"/><ellipse cx="28" cy="49" rx="17" ry="6"/><ellipse cx="28" cy="40" rx="17" ry="6"/></g><circle class="mx-ic-tag" cx="50" cy="24" r="15"/><path class="mx-ic-euro" d="M56 18c-8-5-14 2-13 7s6 11 13 6M39 23h11M39 28h11"/>'
-  ];
+  /* dibujos de la pregunta útil (diapositiva 5), todos en una caja de 96×76 */
+  const OLD_MAN = `<g class="mx-old-man">
+      <path class="mx-cane" d="M39 46v22M39 46q0-4 4-3"/>
+      <path class="mx-fig" d="M19 50l-4 18M20 50l8 18"/>
+      <path class="mx-fig mx-fig-torso" d="M27 31q-8 7-7 19"/>
+      <path class="mx-fig" d="M25 36l14 10"/>
+      <circle class="mx-head" cx="30" cy="22" r="8"/>
+      <path class="mx-hair" d="M22 23c-2-8 4-12 10-11-5 2-7 5-7 11z"/>
+      <path class="mx-hair" d="M31 27q4-2 8 0-4 3-8 0z"/>
+      <circle class="mx-eye" cx="34" cy="21" r="1.2"/>
+    </g>`;
+  const KID = `<g class="mx-kid"><g class="mx-kid-bob">
+      <path class="mx-speed" d="M86 44h8M88 52h7M86 60h6"/>
+      <path class="mx-kid-line mx-leg mx-leg-a" d="M72 55l-7 6 1 7"/>
+      <path class="mx-kid-line mx-leg mx-leg-b" d="M72 55l8 6 6-4"/>
+      <path class="mx-kid-line" d="M69 45l3 10M69 47l-13-3M70 48l-11 4"/>
+      <circle class="mx-kid-head" cx="66" cy="37" r="7"/>
+      <circle class="mx-eye" cx="62.5" cy="36" r="1.1"/>
+    </g></g>`;
+  const JUMPER = `<circle class="mx-ic-sun" cx="78" cy="14" r="8"/>
+    <ellipse class="mx-shadow" cx="44" cy="70" rx="18" ry="3"/>
+    <g class="mx-jump">
+      <path class="mx-ic-man" d="M44 28v18M44 32L30 16M44 32l14-16M44 46l-12 6 2 11M44 46l12 6-2 11"/>
+      <circle class="mx-ic-leaf" cx="44" cy="18" r="8"/>
+    </g>
+    <path class="mx-lines" d="M26 60l-5 5M62 60l5 5M44 63v6"/>`;
+  /* dinero que cae: [x, y donde se ve, retraso]; monedas y billetes, con un montón abajo */
+  const coin = (x, y, d) => `<g transform="translate(${x} ${y})"><g class="mx-fall" style="--d:${d}ms"><circle class="mx-coin" r="6.5"/><path class="mx-euro" d="M2.5-2.6C-.5-4.6-3-2.4-3 0s2.5 4.6 5.5 2.6M-4.2-1h5M-4.2 1.2h5"/></g></g>`;
+  const bill = (x, y, d, r) => `<g transform="translate(${x} ${y}) rotate(${r})"><g class="mx-fall" style="--d:${d}ms"><rect class="mx-bill" x="-10" y="-6" width="20" height="12" rx="2"/><circle class="mx-bill-dot" r="3"/></g></g>`;
+  const MONEY = [coin(16, 16, 0), bill(44, 12, 500, -18), coin(76, 22, 900), bill(24, 40, 1300, 22), coin(54, 36, 300), bill(78, 46, 700, -12), coin(36, 56, 1100)].join("")
+    + `<g class="mx-pile-money">${[[30, 70], [48, 70], [66, 70], [39, 66], [57, 66]].map(([x, y]) => `<ellipse class="mx-coin" cx="${x}" cy="${y}" rx="10" ry="3.6"/>`).join("")}</g>`;
+  const GOAL_ART = [OLD_MAN + KID, JUMPER, MONEY];
 
   /* ================= 1 · la pregunta ================= */
   const ANS = [
@@ -156,7 +182,7 @@
   const finalFig = () => `<div class="ns-panel pr-panel" style="--tint:#2F8F5B" data-mx-fin>
       <div class="mx-old"><span class="ns-fine">La pregunta de siempre</span><p class="ns-cap"><s>¿Qué alimento tiene más nutrientes?</s></p></div>
       <div class="mx-new"><span class="ns-fine">La pregunta útil: ¿qué alimentos me harán…?</span>
-        <ul class="mx-goals">${GOOD.map((c, i) => `<li style="--i:${i}"><svg viewBox="0 0 72 72" aria-hidden="true" focusable="false" data-mv="mx-meta-${i + 1}">${GOAL_ART[i]}</svg><span class="ns-cap">${esc(c)}</span></li>`).join("")}</ul>
+        <ul class="mx-goals">${GOOD.map((c, i) => `<li style="--i:${i}"><svg viewBox="0 0 96 76" aria-hidden="true" focusable="false" data-mv="mx-meta-${i + 1}">${GOAL_ART[i]}</svg><span class="ns-cap">${esc(c)}</span></li>`).join("")}</ul>
       </div>
       <p class="pr-out ns-cap" role="status" aria-live="polite" data-mx-finout></p>
       ${ref("fardet")}
