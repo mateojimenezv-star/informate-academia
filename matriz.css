@@ -1,0 +1,101 @@
+/* Recurso «¿Nos interesa un alimento por tener muchos nutrientes?» (bloque «matriz»). Se apoya en etiquetado.css, nutriscore.css y proteina.css.
+   Colores: remolacha (--accent) para el guano y lo que se reduce; verde (--leaf) para el alimento entero. El plátano y el guano conservan sus colores. */
+.mx { --banana: #F2C94C; --banana-d: #D9A62B; --banana-ink: #6B4E12; --poo: #6B4A32; --poo-hi: #8A6547; }
+
+/* dibujos */
+.mx-banana, .mx-guano { display: block; width: 100%; height: auto; overflow: visible; }
+.mx-bn-body { fill: var(--banana); }
+.mx-bn-shade { fill: var(--banana-d); opacity: .55; }
+.mx-bn-line { fill: none; stroke: var(--banana-ink); stroke-opacity: .35; stroke-width: 1.6; stroke-linecap: round; }
+.mx-bn-stem, .mx-bn-tip { fill: var(--banana-ink); }
+.mx-bat path { fill: #2B2B30; }
+.mx-bat-eye { fill: #F3F1EC; }
+.mx-pile { fill: var(--poo); }
+.mx-pile-hi { fill: none; stroke: var(--poo-hi); stroke-width: 2; stroke-linecap: round; }
+.mx-drop circle { fill: var(--poo); }
+:root[data-theme="dark"] .mx-bat path { fill: #C9CED3; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mx-bat path { fill: #C9CED3; } }
+
+/* 1 · la pregunta: persona pensando, pequeña, junto a la frase */
+.mx-ask { display: flex; align-items: center; gap: 0.75rem; }
+.mx-ask p { margin: 0; }
+.mx-think { flex: none; width: 4.5rem; height: auto; overflow: visible; }
+.mx-th-body { fill: var(--accent); }
+.mx-th-skin { fill: var(--panel); stroke: var(--ink); stroke-width: 2.5; }
+.mx-th-face { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.mx-th-arm { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.mx-th-dots circle { fill: var(--accent); }
+.mx-slide-pregunta:not([hidden]) .mx-th-dots circle { animation: mx-bubble 2.4s var(--ease-out) calc(var(--i) * 220ms) infinite; }
+@keyframes mx-bubble { 0% { opacity: 0; } 20%, 80% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 2 · plátano frente a guano */
+.mx-duo { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 0.75rem; }
+.mx-who { margin: 0; display: grid; justify-items: center; gap: 0.375rem; text-align: center; }
+.mx-who svg { max-width: 7.5rem; }
+.mx-who figcaption { font-weight: 600; line-height: 1.2; }
+.mx-vs { align-self: center; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-22); color: var(--ink-soft); }
+.mx-bars { display: grid; gap: 0.5rem; }
+.mx-row { display: grid; grid-template-columns: 4.5rem 1fr 6.5rem; align-items: center; gap: 0.5rem; }
+.mx-row .pr-bar { height: 1.125rem; }
+.mx-row .ns-fine { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+.mx-row-b .pr-bar i { background: var(--banana-d); }
+.mx-row-g .pr-bar i { background: var(--accent); }
+.mx-x { margin: 0; display: flex; align-items: baseline; gap: 0.5rem; justify-content: center; }
+.mx-x .pr-num { font-size: var(--fs-40); }
+.mx-eq { display: grid; gap: 0.375rem; }
+.mx-eq .ns-fine { margin: 0; }
+.mx-grid { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 2px; }
+.mx-grid span { display: block; opacity: .12; transform: scale(.7); transition: opacity 200ms var(--ease-out), transform 260ms var(--ease-out); }
+.mx-grid svg { display: block; width: 100%; height: auto; fill: var(--banana-d); }
+.mx-slide-guano.drawn .mx-grid span.on { opacity: 1; transform: none; transition-delay: calc(var(--i) * 9ms); }
+
+/* 3 · el plátano se reduce: dos golpes («tu-tun») y quedan dos cifras */
+.mx-stage { position: relative; display: grid; place-items: center; min-height: 12rem; }
+.mx-shrink { grid-area: 1 / 1; width: min(15rem, 80%); transform-origin: 50% 60%; transition: transform 380ms cubic-bezier(.5, 1.8, .55, .9), opacity 300ms var(--ease-out), filter 300ms; }
+[data-mx-red][data-st="1"] .mx-shrink { transform: scale(.55); }
+[data-mx-red][data-st="2"] .mx-shrink { transform: scale(.12); opacity: 0; filter: grayscale(1); }
+.mx-chips { grid-area: 1 / 1; display: grid; gap: 0.5rem; justify-items: center; }
+.mx-chip { padding: 0.5rem 1rem; border-radius: 6rem; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line-ui, var(--line)); font: 500 var(--fs-18)/1.2 var(--font); font-variant-numeric: tabular-nums; opacity: 0; transform: scale(.6); transition: opacity 220ms var(--ease-out), transform 300ms var(--ease-out); }
+.mx-chip b { color: var(--accent); }
+[data-mx-red][data-st="2"] .mx-chip { opacity: 1; transform: none; transition-delay: calc(var(--d) + 180ms); }
+[data-mx-red] > p:last-child { margin: 0; }
+
+/* 4 · la matriz: células de la pulpa */
+.mx-cells { display: block; width: 100%; height: auto; }
+.mx-water { fill: color-mix(in srgb, #5AA9E6 14%, var(--panel)); stroke: var(--line); transition: fill 300ms, opacity 300ms; }
+.mx-wall { fill: color-mix(in srgb, var(--banana) 35%, var(--panel)); stroke: var(--banana-d); stroke-width: 2; transition: stroke 260ms, stroke-width 260ms, opacity 300ms, fill 300ms; }
+.mx-sug { fill: var(--accent); opacity: .55; transition: opacity 260ms, transform 500ms var(--ease-out); }
+.mx-min { fill: var(--leaf); opacity: .55; transition: opacity 260ms, transform 500ms var(--ease-out); }
+[data-mx-mat][data-on="0"] .mx-water { fill: color-mix(in srgb, #5AA9E6 40%, var(--panel)); }
+[data-mx-mat][data-on="1"] .mx-wall { stroke: var(--leaf); stroke-width: 3.5; }
+[data-mx-mat][data-on="2"] .mx-sug { opacity: 1; }
+[data-mx-mat][data-on="3"] .mx-min { opacity: 1; }
+/* «Solo nutrientes»: desaparecen paredes y agua; quedan los puntos sueltos */
+[data-mx-mat][data-whole="0"] .mx-water { opacity: .08; }
+[data-mx-mat][data-whole="0"] .mx-wall { opacity: 0; }
+[data-mx-mat][data-whole="0"] .mx-sug, [data-mx-mat][data-whole="0"] .mx-min { opacity: 1; transform: translate(var(--sx), var(--sy)); }
+.mx-seg4 { grid-auto-columns: minmax(0, 1fr); }
+[data-mx-mat][data-whole="0"] .mx-seg4 { opacity: .4; pointer-events: none; }
+
+/* 5 · la pregunta que importa */
+.mx-old, .mx-new { display: grid; gap: 0.375rem; padding: 0.625rem 0.75rem; border-radius: var(--r); background: var(--bg); box-shadow: inset 0 0 0 1px var(--line-soft); }
+.mx-old p { margin: 0; color: var(--ink-soft); }
+.mx-old s { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+.mx-new { box-shadow: inset 0.25rem 0 0 var(--leaf), inset 0 0 0 1px var(--line-soft); }
+.mx-goals { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; text-align: center; }
+.mx-goals li { display: grid; justify-items: center; align-content: start; gap: 0.25rem; opacity: 0; transform: translateY(0.5rem) scale(.9); transition: opacity 260ms var(--ease-out), transform 320ms var(--ease-out); transition-delay: calc(500ms + var(--i) * 220ms); }
+.mx-goals svg { width: 4.5rem; height: 4.5rem; overflow: visible; }
+.mx-goals .ns-cap { font-weight: 600; line-height: 1.2; }
+.mx-slide-final.drawn .mx-goals li { opacity: 1; transform: none; }
+.mx-ic-line { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.mx-ic-leaf { fill: var(--leaf); }
+.mx-ic-man { fill: none; stroke: var(--leaf); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.mx-ic-sun { fill: #E2A316; }
+.mx-ic-coin ellipse { fill: #F2C94C; stroke: #9A7419; stroke-width: 2; }
+.mx-ic-tag { fill: var(--panel); stroke: var(--leaf); stroke-width: 3; }
+.mx-ic-euro { fill: none; stroke: var(--leaf); stroke-width: 3; stroke-linecap: round; }
+.mx-slide-final.drawn .mx-old s { animation: mx-strike 600ms var(--ease-out) both; }
+@keyframes mx-strike { from { text-decoration-color: transparent; } to { text-decoration-color: var(--accent); } }
+
+@media (max-width: 420px) { .mx-row { grid-template-columns: 3.75rem 1fr 5.5rem; } .mx-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) { .mx *, .mx-grid span { transition: none !important; animation: none !important; } .mx-grid span.on, .mx-goals li { opacity: 1 !important; transform: none !important; } }
