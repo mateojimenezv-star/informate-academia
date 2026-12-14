@@ -1,0 +1,127 @@
+/* Recurso «¿Nos interesa un alimento por ser natural?» (bloque «natural»). Se apoya en etiquetado.css, nutriscore.css y proteina.css.
+   Colores: verde (--leaf) para el sello «Natural»; remolacha (--accent) para lo que descubres al tocar. */
+.nt .lbl-bar[hidden] { display: none; }
+.nt-head { margin: 0; font-weight: 600; }
+.nt-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.nt-card { display: grid; justify-items: center; align-content: start; gap: 0.375rem; min-width: 0; padding: 0.75rem 0.5rem; border: 0; border-radius: var(--r); background: var(--bg); box-shadow: inset 0 0 0 1px var(--line-ui, var(--line)); color: var(--ink); font: inherit; cursor: pointer; transition: box-shadow 200ms var(--ease-out), transform 160ms var(--ease-out); }
+.nt-card:active { transform: scale(.97); }
+.nt-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.nt-card[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+.nt-card svg { width: 100%; max-width: 6rem; height: auto; overflow: visible; }
+.nt-name { font-weight: 600; font-size: 0.9375rem; line-height: 1.2; text-align: center; }
+.nt-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem; }
+.nt-tag { padding: 0.125rem 0.5rem; border-radius: 6rem; font-size: 0.75rem; font-weight: 700; }
+.nt-nat { color: var(--leaf); box-shadow: inset 0 0 0 1px var(--leaf); }
+.nt-cn { background: var(--accent); color: var(--panel); visibility: hidden; opacity: 0; transform: scale(.6); transition: opacity 200ms var(--ease-out), transform 300ms var(--ease-out); }
+.nt-card[aria-pressed="true"] .nt-cn { visibility: visible; opacity: 1; transform: none; }
+.nt-apricot { fill: #F0A03C; }
+.nt-pit { fill: #A86B36; }
+.nt-seed { fill: #5A3418; }
+.nt-shell { fill: #C58B55; }
+.nt-leaf { fill: var(--leaf); }
+.nt-apple { fill: #C8413B; }
+.nt-flesh { fill: #F6EBC8; }
+.nt-root { fill: #8A5A3A; }
+.nt-line { fill: none; stroke: #6E4522; stroke-width: 1.8; stroke-linecap: round; }
+.nt-stem { fill: none; stroke: #6E4522; stroke-width: 3; stroke-linecap: round; }
+@media (prefers-reduced-motion: reduce) { .nt-card, .nt-cn { transition: none; } }
+
+/* 1 · el hombre recolectando: es una ilustración, con los mismos colores en claro y oscuro */
+.nt-center { margin: 0; text-align: center; font-weight: 600; }
+.nt-farm { display: block; width: 100%; height: auto; }
+.nt-f-sun { fill: #F6B92B; }
+.nt-f-rays { stroke: #F6B92B; stroke-width: 4; stroke-linecap: round; transform-origin: 262px 48px; }
+.nt-f-trunk { fill: #7A5232; }
+.nt-f-leaves { fill: #3F8F55; }
+.nt-f-fruit { fill: #C8413B; }
+.nt-f-soil { fill: #8A5A36; }
+.nt-f-furrow { fill: none; stroke: #6B4226; stroke-width: 5; stroke-linecap: round; }
+.nt-f-greens { fill: #3F8F55; }
+.nt-f-carrot { fill: #EE8A2B; }
+.nt-f-ridge { fill: none; stroke: #B5611A; stroke-width: 1.4; stroke-linecap: round; }
+.nt-f-pants, .nt-f-boot, .nt-f-shirt, .nt-f-arm, .nt-f-face { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.nt-f-pants { stroke: #34557A; stroke-width: 13; }
+.nt-f-boot { stroke: #3B2718; stroke-width: 9; }
+.nt-f-shirt { stroke: #B03A64; stroke-width: 21; }
+.nt-f-arm { stroke: #C98B5E; stroke-width: 7; }
+.nt-f-skin, .nt-f-hand { fill: #D9A075; }
+.nt-f-face { stroke: #3B2718; stroke-width: 2.2; }
+.nt-f-hat { fill: #E3B94E; stroke: #B98F2D; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+.nt-f-basket { fill: #B57F45; }
+.nt-f-weave { fill: none; stroke: #7F5328; stroke-width: 2; stroke-linecap: round; }
+.nt-slide-pregunta:not([hidden]) .nt-f-rays { animation: nt-spin 24s linear infinite; }
+.nt-slide-pregunta:not([hidden]) .nt-f-pull { animation: nt-pull 2.4s var(--ease-in-out) infinite; }
+@keyframes nt-spin { to { transform: rotate(360deg); } }
+@keyframes nt-pull { 0%, 100% { transform: none; } 50% { transform: translateY(-5px); } }
+
+/* paisaje de fondo en todas las diapositivas: suelo de tierra, árboles y hojas. No tapa el texto: la diapositiva reserva su hueco. */
+.nt .lbl-stage { position: relative; }
+.nt .lbl-stage > .nt-land, .nt .lbl-stage > .nt-hang { display: none; }
+.nt .lbl-stage:has(> .nt-slide-salud:not([hidden])) > :is(.nt-land, .nt-hang) { display: block; }
+.nt .lbl-stage:has(> .nt-slide-salud:not([hidden])) { padding-top: 3rem; padding-bottom: 15.5rem; background: linear-gradient(to bottom, transparent 55%, color-mix(in srgb, var(--leaf) 16%, transparent)); }
+.nt .lbl-slide { position: relative; z-index: 1; }
+.nt-land { position: absolute; left: 0; right: 0; bottom: 0; height: 14rem; overflow: hidden; pointer-events: none; }
+.nt-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 3rem; border-top: 0.5rem solid #5E9E4C; background-color: #7A4E2E;
+  background-image: radial-gradient(circle at 30% 40%, #A9784F 0 3px, transparent 4px), radial-gradient(circle at 70% 70%, #5A371F 0 4px, transparent 5px), radial-gradient(circle at 55% 20%, #5A371F 0 2px, transparent 3px);
+  background-size: 3.5rem 2.5rem, 5rem 2.5rem, 2.25rem 1.75rem; }
+.nt-pl { position: absolute; bottom: 2.75rem; line-height: 0; transform-origin: 50% 100%; animation: nt-sway 5s var(--ease-in-out) calc(var(--i) * -0.7s) infinite alternate; }
+.nt-pl svg, .nt-hang svg { display: block; width: 100%; height: auto; overflow: visible; }
+.nt-pl-zanahoria { bottom: 1.9rem; }
+.nt-pl-pino, .nt-pl-roble { scale: 1.2; transform-origin: 50% 100%; }
+.nt-far { bottom: 3rem; opacity: .45; }
+@keyframes nt-sway { from { transform: rotate(-1.4deg); } to { transform: rotate(1.4deg); } }
+.nt-hang { position: absolute; top: 0; width: 11rem; line-height: 0; pointer-events: none; }
+.nt-hang-l { left: 0; }
+.nt-hang-r { right: 0; transform: scaleX(-1); }
+.nt-l-trunk { fill: #7A5232; stroke: #7A5232; stroke-width: 4; stroke-linecap: round; }
+.nt-l-crown, .nt-l-leaf { fill: #3F8F55; }
+.nt-l-light { fill: #56A86A; }
+.nt-l-pine { fill: #2F7048; }
+.nt-l-bush { fill: #56A05A; }
+.nt-l-fruit { fill: #C8413B; }
+.nt-l-stem { fill: none; stroke: #4E9A57; stroke-width: 3; stroke-linecap: round; }
+.nt-l-petal { fill: #F2C94C; }
+.nt-l-core { fill: #7A4E2E; }
+.nt-l-stalk { fill: #EFE3C8; }
+.nt-l-cap { fill: #C8413B; }
+.nt-l-dot { fill: #FFF6E6; }
+.nt-l-carrot { fill: #EE8A2B; }
+@media (max-width: 760px) { .nt-wide { display: none; } .nt .lbl-stage:has(> .nt-slide-salud:not([hidden])) { padding-bottom: 12rem; } .nt-land { height: 11rem; } .nt-pl { zoom: .8; } .nt-hang { width: 7rem; } }
+
+/* 3 · la pregunta que sobra y la que sirve */
+.nt-old, .nt-new { display: grid; gap: 0.375rem; padding: 0.625rem 0.75rem; border-radius: var(--r); background: var(--bg); box-shadow: inset 0 0 0 1px var(--line-soft); }
+.nt-old p, .nt-new p { margin: 0; }
+.nt-old p { color: var(--ink-soft); }
+.nt-old s { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+.nt-new { box-shadow: inset 0.25rem 0 0 var(--leaf), inset 0 0 0 1px var(--line-soft); }
+.nt-new p { font-weight: 600; }
+
+/* 4 · falacia naturalista */
+.nt-chain { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.5rem; }
+.nt-box { padding: 0.75rem 0.5rem; border-radius: var(--r); background: var(--bg); text-align: center; font-weight: 700; line-height: 1.2; }
+.nt-box-a { color: var(--leaf); box-shadow: inset 0 0 0 2px var(--leaf); }
+.nt-box-b { color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-ui, var(--line)); }
+.nt-arrow { width: 4.5rem; height: auto; }
+.nt-arrow-l { fill: none; stroke: var(--ink-soft); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.nt-cross { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 34; stroke-dashoffset: 0; }
+.nt-slide-falacia:not([hidden]) .nt-cross { animation: nt-draw 500ms var(--ease-out) 600ms both; }
+@keyframes nt-draw { from { stroke-dashoffset: 34; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .nt-w-man { transition: none !important; } .nt-f-rays, .nt-f-pull, .nt-w-man, .nt-pl, .nt-cross { animation: none !important; } }
+
+/* 1 y 4 · dibujos sueltos, sin recuadro */
+.nt-open { width: 100%; max-width: 30rem; margin-inline: auto; display: grid; gap: 0.75rem; }
+
+/* 4 · el cruce de caminos */
+.nt-w-path { fill: none; stroke: #C79A6B; stroke-width: 22; stroke-linecap: round; }
+.nt-w-bush { fill: #3F8F55; }
+.nt-w-post { fill: none; stroke: #7A5232; stroke-width: 9; stroke-linecap: round; }
+.nt-w-sign path { fill: #B57F45; stroke: #7A5232; stroke-width: 2.5; stroke-linejoin: round; transition: fill 250ms; }
+.nt-w-sign text { stroke: none; paint-order: normal; fill: #2B1B0E; font: 700 14px/1 var(--font); }
+.nt-w-glow { fill: #F6B92B; opacity: .25; transition: opacity 500ms; }
+.nt-w-heart { fill: #B03A64; }
+.nt-w-salud { fill: var(--ink); font: 800 14px/1 var(--font); }
+.nt-w-man { transform-origin: 160px 214px; transition: transform 1100ms var(--ease-in-out); }
+[data-nt-way][data-on="0"] .nt-w-man { transform: translate(-86px, -68px) scale(.7); }
+[data-nt-way][data-on="1"] .nt-w-man { transform: translate(66px, -62px) scale(.7); }
+[data-nt-way][data-on="0"] .nt-w-sign:not(.nt-w-sign-b) path, [data-nt-way][data-on="1"] .nt-w-sign-b path { fill: #E3B94E; }
+[data-nt-way][data-on="1"] .nt-w-glow { opacity: .7; }
