@@ -323,7 +323,7 @@ window.Portada = (() => {
     const dlg = root.querySelector(".pt-modal");
     dlg.addEventListener("click", ev => { if (ev.target === dlg || ev.target.closest("[data-close]")) dlg.close(); });
     root.addEventListener("click", ev => {
-      if (ev.target.closest(".p-panel, .p-bar")) return;
+      if (ev.target.closest(".p-panel, .p-bar, .p-view")) return;
       if (moving) return ev.preventDefault();
       if (editing) {
         if (ev.target.closest("a, button")) ev.preventDefault();
@@ -354,11 +354,26 @@ window.Portada = (() => {
   }
 
   function show(opts = {}) {
-    mount(); editing = false; moving = false; root.classList.remove("is-moving"); panel?.remove(); panel = null; bar?.remove(); bar = null; root.classList.remove("is-editing");
+    mount(); editing = false; moving = false; root.classList.remove("is-moving"); panel?.remove(); panel = null; bar?.remove(); bar = null; view?.remove(); view = null; root.classList.remove("is-editing");
     render(); scrollTo(0, 0);
     if (opts.open) setTimeout(openAuth, 60);
   }
   const open = () => { if (root) openAuth(); };
+
+  /* ---------- vista previa: la administradora ve la portada como un visitante; el editor solo sale con «Editar» ---------- */
+  let view = null;
+  async function preview(opts) {
+    mount(); await load(opts.sb); show();
+    document.body.dataset.state = "portada";
+    view = document.createElement("div"); view.className = "p-view"; view.setAttribute("role", "toolbar"); view.setAttribute("aria-label", "Portada web");
+    view.innerHTML = `<button type="button" data-pv="back">Volver</button><button type="button" data-pv="edit">Editar</button>`;
+    view.addEventListener("click", ev => {
+      const a = ev.target.closest("button")?.dataset.pv;
+      if (a === "edit") return edit(opts);
+      if (a === "back") { view.remove(); view = null; opts.onExit(); }
+    });
+    root.append(view);
+  }
 
   /* ---------- editor lateral ---------- */
   const label = k => LABELS[k] || k;
@@ -433,7 +448,7 @@ window.Portada = (() => {
 
   async function edit(opts) {
     mount(); await load(opts.sb);
-    root.querySelector(".pt-modal")?.close();
+    root.querySelector(".pt-modal")?.close(); view?.remove(); view = null;
     editing = true; dirty = false; moving = false; root.classList.remove("is-moving");
     let draft = null; try { draft = valid(JSON.parse(localStorage.getItem(DRAFT))); } catch {}
     if (draft && JSON.stringify(draft) !== JSON.stringify(data)) { data = draft; dirty = true; }
@@ -471,5 +486,5 @@ window.Portada = (() => {
     });
   }
 
-  return { load, show, edit, open, get data() { return data; } };
+  return { load, show, preview, open, get data() { return data; } };
 })();

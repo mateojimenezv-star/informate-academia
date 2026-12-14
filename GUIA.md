@@ -72,7 +72,7 @@ Quien abre el enlace ve una foto de cocina con nevera a toda pantalla y, encima,
 
 **Enlaces:** invitados `https://mateojimenezv-star.github.io/informate-academia/` (solo puede crear cuenta quien tenga un enlace de invitación); administración `https://mateojimenezv-star.github.io/informate-academia/?admin` (abre el acceso; lo que ves depende del rol de tu cuenta).
 
-**Editar (todo):** entra como administradora → **Portada web** (menú lateral). Hay dos formas a la vez:
+**Editar (todo):** entra como administradora → **Portada web** (menú lateral). Primero ves la portada como la ve un visitante (con **Entrar** incluido). Abajo tienes **Volver** y **Editar**. Al pulsar **Editar** hay dos formas a la vez:
 - **Escribir encima:** pulsa cualquier texto de la página y escríbelo (Intro para terminar).
 - **Panel lateral:** marca, botón superior, textos de la primera pantalla, datos de la franja (añadir, subir, bajar, quitar), formulario de acceso, pie, y colores y letra del modo oscuro y del claro.
 - **Barra de formato (abajo):** selecciona palabras para negrita, color, tamaño o letra; los botones de alineación (incluido justificar) actúan sobre todo ese texto. En la Academia (*Editar contenido*), al pulsar cualquier campo de texto aparece la barra con color, negrita, tamaño, letra y **Alinear**: secciones, títulos, documentos, diapositivas, presentación de cada página y plato de Harvard.

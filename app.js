@@ -1184,7 +1184,8 @@
     window.Portada.show({ open: wantsSignup() || wantsAdmin() });
     showAuth(wantsSignup() ? "signup" : "login");
   }
-  $("#btn-portada").addEventListener("click", () => { flush(); window.Portada.edit({ sb, onExit: () => { state("app"); render(false); } }); });
+  /* «Portada web»: primero se ve como la ve un visitante (con el acceso puesto); se edita solo al pulsar «Editar» */
+  $("#btn-portada").addEventListener("click", () => { flush(); authMode = null; showAuth("login"); window.Portada.preview({ sb, onExit: () => { $("#portada dialog")?.close(); state("app"); render(false); } }); });
 
   function resetApp() { Object.assign(S, { me: null, sections: [], items: [], progress: {}, settings: {}, patients: [], viewPatient: null }); editing = false; dirty.clear(); authMode = null; }
 
