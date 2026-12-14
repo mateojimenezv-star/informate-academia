@@ -36,13 +36,14 @@
     recursos: { title: "Recursos", tag: "Biblioteca", intro: "Material de apoyo para entender cómo comer mejor, con evidencia y sin promesas milagro." }
   };
   const TYPES = { plan: "Plan", compra: "Lista de compra", nota: "Documento" };
-  const BTYPES = { h: "Subtítulo", p: "Párrafo", li: "Viñeta", check: "Casilla", file: "Archivo (PDF o Word)", plate: "Plato de Harvard (3D)", label: "Guía del etiquetado", nutri: "Guía del Nutri-Score", decide: "Guía de decisiones", ultra: "Guía de ultraprocesados", gbd: "Guía de la carga de la dieta", prote: "Guía de la proteína", azucar: "Guía del azúcar", refresco: "Guía del refresco", matriz: "Guía del reduccionismo" };
+  const BTYPES = { natural: "Guía de lo natural", h: "Subtítulo", p: "Párrafo", li: "Viñeta", check: "Casilla", file: "Archivo (PDF o Word)", plate: "Plato de Harvard (3D)", label: "Guía del etiquetado", nutri: "Guía del Nutri-Score", decide: "Guía de decisiones", ultra: "Guía de ultraprocesados", gbd: "Guía de la carga de la dieta", prote: "Guía de la proteína", azucar: "Guía del azúcar", refresco: "Guía del refresco", matriz: "Guía del reduccionismo" };
   /* si la versión (v) de una diapositiva cambia en data.js, se usan los textos nuevos y se descartan los guardados de esa diapositiva */
   const ultraOf = b => window.academiaSeed.ultraSlides().map(d => { const st = (b.slides || []).find(s => s.id === d.id); return { ...d, ...(st && st.v === d.v ? st : {}), name: d.name }; });
   const proteOf = b => window.academiaSeed.proteSlides().map(d => { const st = (b.slides || []).find(s => s.id === d.id); return { ...d, ...(st && st.v === d.v ? st : {}), name: d.name }; });
   const azucarOf = b => window.academiaSeed.azucarSlides().map(d => { const st = (b.slides || []).find(s => s.id === d.id); return { ...d, ...(st && st.v === d.v ? st : {}), name: d.name }; });
   const refrescoOf = b => window.academiaSeed.refrescoSlides().map(d => { const st = (b.slides || []).find(s => s.id === d.id); return { ...d, ...(st && st.v === d.v ? st : {}), name: d.name }; });
   const matrizOf = b => window.academiaSeed.matrizSlides().map(d => { const st = (b.slides || []).find(s => s.id === d.id); return { ...d, ...(st && st.v === d.v ? st : {}), name: d.name }; });
+  const naturalOf = b => window.academiaSeed.naturalSlides().map(d => { const st = (b.slides || []).find(s => s.id === d.id); return { ...d, ...(st && st.v === d.v ? st : {}), name: d.name }; });
   const gbdOf = b => window.academiaSeed.gbdSlides().map(d => { const st = (b.slides || []).find(s => s.id === d.id); return { ...d, ...(st && st.v === d.v ? st : {}), name: d.name }; });
   /* decisiones: al cambiar la versión (v) solo se sustituyen los textos que seguían siendo los de ejemplo; lo escrito a mano se conserva */
   const DECIDE_PREV = {"espana":{"text":"Esto es solo un ejemplo de tantos otros. En España se consume, al año, unas doce veces más carne que legumbres: una relación de 12 a 1.\nPequeñas decisiones repetidas cada día, comida tras comida, pesan mucho más de lo que parece.","note":"En los hogares, 2025: 43,11 kg de carne y 3,47 kg de legumbres por persona al año. Fuente: MAPA.","ratio":"12"},"conclusion":{"text":"Todos estos marcadores mejoraron partiendo de una dieta mediterránea tradicional, en la que la proteína animal ronda el 60 % del total y la carne roja y procesada es escasa.\nLas autoridades sanitarias españolas recomiendan consumir de 0 a 3 raciones de carne a la semana, al menos 4 de legumbres y minimizar el consumo de carne.\nLa media española está lejos de eso: en los hogares se consumen unos 43 kg de carne al año por persona, y apenas unos 3,5 kg de legumbres.\nEn definitiva, sí: la decisión que tomas cada día influye en tu salud.","note":"Consumo semanal = kilos al año ÷ 52. Carne: 43,11 kg ÷ 52 ≈ 829 g ≈ 6,6 raciones de 125 g. Legumbres: 3,47 kg ÷ 52 ≈ 67 g ≈ 0,95 raciones de 70 g. Consumo en los hogares, 2025. Fuente: MAPA."}};
@@ -194,16 +195,18 @@
     prote: '<path d="M12 3.5c3.5 0 6 2.6 6 6.2 0 4.6-3.6 6.1-4.4 10.8h-3.2C9.6 15.8 6 14.3 6 9.7c0-3.6 2.5-6.2 6-6.2z"/><path d="M10 20.5h4"/>',
     azucar: '<path d="M7 9h10l-1 10.5a1.5 1.5 0 0 1-1.5 1.3h-5a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 9V6.5a3 3 0 0 1 6 0V9M12 12.5v4"/>',
     refresco: '<path d="M8 4.5h8l1 2.5v12a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 19V7z"/><path d="M7 9h10M7 16h10M10 3h4"/>',
+    natural: '<path d="M12 20c-4.5 0-7-3-7-7 0-6 6-8.5 14-9 0 9-2.5 16-7 16zM5 21c2-5 5-8 9-10"/>',
     matriz: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/><circle cx="9" cy="9.5" r="1"/><circle cx="12" cy="11.5" r="1"/>',
     etiqueta: '<rect x="5" y="3.5" width="14" height="17" rx="2"/><path d="M8.5 8h7M8.5 11.5h7M8.5 15h4"/>'
   };
   const ico = (n, c = "") => `<svg viewBox="0 0 24 24" class="${c}" aria-hidden="true">${I[n] || I.nota}</svg>`;
-  const itemIcon = it => ((it.blocks || []).some(b => b.t === "plate") ? "plato" : (it.blocks || []).some(b => b.t === "label") ? "etiqueta" : (it.blocks || []).some(b => b.t === "nutri") ? "nutri" : (it.blocks || []).some(b => b.t === "decide") ? "decide" : (it.blocks || []).some(b => b.t === "ultra") ? "ultra" : (it.blocks || []).some(b => b.t === "gbd") ? "gbd" : (it.blocks || []).some(b => b.t === "prote") ? "prote" : (it.blocks || []).some(b => b.t === "azucar") ? "azucar" : (it.blocks || []).some(b => b.t === "refresco") ? "refresco" : (it.blocks || []).some(b => b.t === "matriz") ? "matriz" : it.type);
+  const itemIcon = it => ((it.blocks || []).some(b => b.t === "plate") ? "plato" : (it.blocks || []).some(b => b.t === "label") ? "etiqueta" : (it.blocks || []).some(b => b.t === "nutri") ? "nutri" : (it.blocks || []).some(b => b.t === "decide") ? "decide" : (it.blocks || []).some(b => b.t === "ultra") ? "ultra" : (it.blocks || []).some(b => b.t === "gbd") ? "gbd" : (it.blocks || []).some(b => b.t === "prote") ? "prote" : (it.blocks || []).some(b => b.t === "azucar") ? "azucar" : (it.blocks || []).some(b => b.t === "refresco") ? "refresco" : (it.blocks || []).some(b => b.t === "matriz") ? "matriz" : (it.blocks || []).some(b => b.t === "natural") ? "natural" : it.type);
   const hasNutri = () => S.items.some(i => (i.blocks || []).some(b => b.t === "nutri"));
   const hasUltra = () => S.items.some(i => (i.blocks || []).some(b => b.t === "ultra"));
   const hasAzucar = () => S.items.some(i => (i.blocks || []).some(b => b.t === "azucar"));
   const hasRefresco = () => S.items.some(i => (i.blocks || []).some(b => b.t === "refresco"));
   const hasMatriz = () => S.items.some(i => (i.blocks || []).some(b => b.t === "matriz"));
+  const hasNatural = () => S.items.some(i => (i.blocks || []).some(b => b.t === "natural"));
   const hasProte = () => S.items.some(i => (i.blocks || []).some(b => b.t === "prote"));
   const hasGbd = () => S.items.some(i => (i.blocks || []).some(b => b.t === "gbd"));
   const hasDecide = () => S.items.some(i => (i.blocks || []).some(b => b.t === "decide"));
@@ -297,6 +300,17 @@
   let matrizs = [];
   const disposeMatrizs = () => { matrizs.forEach(l => { try { l.dispose(); } catch {} }); matrizs = []; };
   const mountMatrizs = () => { if (window.academiaMatriz) $$(".mx-host .lbl").forEach(r => matrizs.push(window.academiaMatriz.mount(r))); };
+
+  /* ---------- recurso «¿Nos interesa un alimento por ser natural?» (diapositivas) ---------- */
+  const naturalHtml = (b, i) => `${b.text ? `<p class="blk-p">${RT(b.text)}</p>` : ""}<div class="nt-host" data-bi="${i}">${window.academiaNatural ? window.academiaNatural.html(naturalOf(b)) : ""}</div>`;
+  const naturalEditor = (b, i) => `<div class="plate-ed">${naturalOf(b).map(s => `<details class="plate-ed-z"><summary>${esc(s.name)}</summary>
+      <label class="pf"><span>Título</span><input class="ed-input" data-f="natural-field" data-bi="${i}" data-sid="${s.id}" data-k="title" value="${esc(s.title || "")}"></label>
+      <label class="pf"><span>Texto</span><textarea class="ed-text" data-f="natural-field" data-bi="${i}" data-sid="${s.id}" data-k="text">${esc(s.text || "")}</textarea></label>
+      <label class="pf"><span>Nota (opcional)</span><textarea class="ed-text" data-f="natural-field" data-bi="${i}" data-sid="${s.id}" data-k="note">${esc(s.note || "")}</textarea></label>${slideFmt("natural", i, s)}</details>`).join("")}
+    <button class="mini danger" data-act="natural-reset" data-bi="${i}">Restaurar textos de ejemplo<span class="arm-t"> · ¿Seguro?</span></button></div>`;
+  let naturals = [];
+  const disposeNaturals = () => { naturals.forEach(l => { try { l.dispose(); } catch {} }); naturals = []; };
+  const mountNaturals = () => { if (window.academiaNatural) $$(".nt-host .lbl").forEach(r => naturals.push(window.academiaNatural.mount(r))); };
   /* ---------- recurso «¿Cuánta gente muere en España por lo que come?» (diapositivas) ---------- */
   const gbdHtml = (b, i) => `${b.text ? `<p class="blk-p">${RT(b.text)}</p>` : ""}<div class="gb-host" data-bi="${i}">${window.academiaGbd ? window.academiaGbd.html(gbdOf(b)) : ""}</div>`;
   const gbdEditor = (b, i) => `<div class="plate-ed">${gbdOf(b).map(s => `<details class="plate-ed-z"><summary>${esc(s.name)}</summary>
@@ -322,7 +336,7 @@
   const gbdEdRefresh = (bi, sid) => { clearTimeout(gbdEdT); gbdEdT = setTimeout(() => { const h = document.querySelector(`[data-gb-ed][data-bi="${bi}"][data-sid="${sid}"]`); if (h && h._ed) h._ed.refresh(); }, 350); };
   $("#view").addEventListener("toggle", e => { const d = e.target; if (d.open && d.querySelector) { const h = d.querySelector(":scope > [data-gb-ed]"); if (h) gbdEdMount(h); } }, true);
   /* el mismo editor de cuadro de texto para las demás diapositivas (cuadro.js) */
-  const CQ = { label: [() => slidesOf, "academiaLabel"], nutri: [() => nutriOf, "academiaNutri"], decide: [() => decideOf, "academiaDecide"], ultra: [() => ultraOf, "academiaUltra"], prote: [() => proteOf, "academiaProte"], azucar: [() => azucarOf, "academiaAzucar"], refresco: [() => refrescoOf, "academiaRefresco"], matriz: [() => matrizOf, "academiaMatriz"] };
+  const CQ = { label: [() => slidesOf, "academiaLabel"], nutri: [() => nutriOf, "academiaNutri"], decide: [() => decideOf, "academiaDecide"], ultra: [() => ultraOf, "academiaUltra"], prote: [() => proteOf, "academiaProte"], azucar: [() => azucarOf, "academiaAzucar"], refresco: [() => refrescoOf, "academiaRefresco"], matriz: [() => matrizOf, "academiaMatriz"], natural: [() => naturalOf, "academiaNatural"] };
   function cqMount(host) {
     const { kind, bi, sid } = host.dataset, [of, name] = CQ[kind] || [], api = window[name];
     if (host._ed || !api || !window.academiaCuadro) return;
@@ -454,6 +468,7 @@
     if (isAdmin() && route.area === "recursos" && !editing && secs.length && !hasAzucar()) notes += `<button class="ed-add" data-act="azucar-add" data-sid="${secs[0].id}" style="margin-bottom:24px">${ico("azucar")} Añadir azúcar, edulcorantes o miel</button>`;
     if (isAdmin() && route.area === "recursos" && !editing && secs.length && !hasRefresco()) notes += `<button class="ed-add" data-act="refresco-add" data-sid="${secs[0].id}" style="margin-bottom:24px">${ico("refresco")} Añadir refresco cero o azucarado</button>`;
     if (isAdmin() && route.area === "recursos" && !editing && secs.length && !hasMatriz()) notes += `<button class="ed-add" data-act="matriz-add" data-sid="${secs[0].id}" style="margin-bottom:24px">${ico("matriz")} Añadir muchos nutrientes (reduccionismo)</button>`;
+    if (isAdmin() && route.area === "recursos" && !editing && secs.length && !hasNatural()) notes += `<button class="ed-add" data-act="natural-add" data-sid="${secs[0].id}" style="margin-bottom:24px">${ico("natural")} Añadir ¿por ser natural?</button>`;
     if (isAdmin() && route.area === "planificacion" && !editing) notes += `<p class="empty">Esto lo ven todos los pacientes. La planificación de cada persona se prepara en Pacientes.</p>`;
     if (ro && !secs.length) notes += `<p class="empty">Todavía no hay ninguna semana para esta persona. Pulsa «Añadir semana» para preparar la primera.</p>`;
     const adds = ro
@@ -513,7 +528,7 @@
             ${["h", "p", "li"].includes(b.t) ? blkFmtEd(b, i) : ""}
             ${b.t === "plate" ? plateEditor(b, i) : ""}
             ${b.t === "label" ? labelEditor(b, i) : ""}
-            ${b.t === "nutri" ? nutriEditor(b, i) : ""}${b.t === "decide" ? decideEditor(b, i) : ""}${b.t === "ultra" ? ultraEditor(b, i) : ""}${b.t === "gbd" ? gbdEditor(b, i) : ""}${b.t === "prote" ? proteEditor(b, i) : ""}${b.t === "azucar" ? azucarEditor(b, i) : ""}${b.t === "refresco" ? refrescoEditor(b, i) : ""}${b.t === "matriz" ? matrizEditor(b, i) : ""}
+            ${b.t === "nutri" ? nutriEditor(b, i) : ""}${b.t === "decide" ? decideEditor(b, i) : ""}${b.t === "ultra" ? ultraEditor(b, i) : ""}${b.t === "gbd" ? gbdEditor(b, i) : ""}${b.t === "prote" ? proteEditor(b, i) : ""}${b.t === "azucar" ? azucarEditor(b, i) : ""}${b.t === "refresco" ? refrescoEditor(b, i) : ""}${b.t === "matriz" ? matrizEditor(b, i) : ""}${b.t === "natural" ? naturalEditor(b, i) : ""}
             ${b.t === "file" ? `<div class="file-edit">
               ${b.path ? `<span class="file-meta">${fileKind(b.mime, b.name)} · ${fmtSize(b.size || 0)} · <span class="file-name">${esc(b.name)}</span></span>` : `<span class="file-meta">Sin archivo todavía</span>`}
               <label class="ed-add">${ico("plus")} ${b.path ? "Cambiar archivo" : "Subir PDF o Word"}<input type="file" hidden accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-f="blk-file" data-bi="${i}"></label>
@@ -535,6 +550,7 @@
           if (b.t === "azucar") return azucarHtml(b, i);
           if (b.t === "refresco") return refrescoHtml(b, i);
           if (b.t === "matriz") return matrizHtml(b, i);
+          if (b.t === "natural") return naturalHtml(b, i);
           if (b.t === "file") {
             if (!b.path) return "";
             return `<button class="file-card" data-act="open-file" data-bi="${i}" ${DEMO ? "disabled" : ""}>
@@ -547,7 +563,7 @@
         }).join("");
     const title = editing ? `<input class="ed-input" data-f="item-title" data-iid="${item.id}" value="${esc(item.title)}" aria-label="Título">` : richTitle(item.title);
     const checks = item.blocks.map((b, i) => [b, i]).filter(([b]) => b.t === "check"), cd = checks.filter(([b, i]) => chk[bk(b, i)]).length;
-    return `<article class="doc${item.blocks.some(b => b.t === "plate" || b.t === "label" || b.t === "nutri" || b.t === "decide" || b.t === "ultra" || b.t === "gbd" || b.t === "prote" || b.t === "azucar" || b.t === "refresco" || b.t === "matriz") ? " doc-wide" : ""}">
+    return `<article class="doc${item.blocks.some(b => b.t === "plate" || b.t === "label" || b.t === "nutri" || b.t === "decide" || b.t === "ultra" || b.t === "gbd" || b.t === "prote" || b.t === "azucar" || b.t === "refresco" || b.t === "matriz" || b.t === "natural") ? " doc-wide" : ""}">
       <p class="crumb">${esc(area().title)}${(sec.title || "").trim() === area().title.trim() ? "" : ` · ${esc(PL(sec.title))}`}${checks.length ? ` · <span class="cc">${cd}/${checks.length}</span> en la cesta` : ""}${!sec.published && isAdmin() ? ` · <span class="pill draft">Borrador</span>` : ""}</p>
       <h1 class="title">${title}</h1>
       <div class="body">${blocks}</div>
@@ -563,7 +579,7 @@
   function render(animate = true, focusSel = null) {
     if (mm) { mm.revert(); mm = null; }
     if (MO) MO.resetReveal();
-    disposePlates(); disposeLabels(); disposeNutris(); disposeDecides(); disposeUltras(); disposeGbds(); disposeProtes(); disposeAzucars(); disposeRefrescos(); disposeMatrizs();
+    disposePlates(); disposeLabels(); disposeNutris(); disposeDecides(); disposeUltras(); disposeGbds(); disposeProtes(); disposeAzucars(); disposeRefrescos(); disposeMatrizs(); disposeNaturals();
     if (inPatients() && !isAdmin()) { location.hash = "#/planificacion"; return; }
     if (inPatients() && route.patientId && !patientById(route.patientId)) { location.hash = "#/pacientes"; return; }
     const f = route.itemId ? findItem(route.itemId) : null;
@@ -577,7 +593,7 @@
     $("#topbar").classList.toggle("is-empty", $("#btn-back").hidden && !editing);
     document.title = (patientList ? "Pacientes" : (f ? PL(f.item.title) + " · " : "") + area().title) + " · Infórmate Academia";
     moveInk();
-    if (f && !editing) { mountPlates(); mountLabels(); mountNutris(); mountDecides(); mountUltras(); mountGbds(); mountProtes(); mountAzucars(); mountRefrescos(); mountMatrizs(); if (window.academiaFijos) $$("[data-bi] > .lbl").forEach(r => window.academiaFijos.apply(r, f.item.blocks[+r.parentElement.dataset.bi].slides)); }
+    if (f && !editing) { mountPlates(); mountLabels(); mountNutris(); mountDecides(); mountUltras(); mountGbds(); mountProtes(); mountAzucars(); mountRefrescos(); mountMatrizs(); mountNaturals(); if (window.academiaFijos) $$("[data-bi] > .lbl").forEach(r => window.academiaFijos.apply(r, f.item.blocks[+r.parentElement.dataset.bi].slides)); }
     /* bloques del documento que empiezan por debajo de la pantalla: entran al hacer scroll
        (.gb-host no: es un recorrido tan alto que nunca llega a verse el 8 % que pide reveal, y se quedaría oculto) */
     if (f && !editing && animate && MO) MO.reveal($$(".body > *:not(.gb-host), .doc-actions"));
@@ -807,13 +823,18 @@
       S.items.push(it); touch("acad_items", it); await flush(); render(false); toast("Recurso de los nutrientes añadido. Ábrelo para editar sus textos.", 4500);
     }); },
     "matriz-reset"(el) { const it = curItem().item, b = it.blocks[+el.dataset.bi]; b.slides = window.academiaSeed.matrizSlides(); touch("acad_items", it); render(false); toast("Textos de ejemplo restaurados"); },
+    "natural-add"(el) { run(async () => {
+      const sec = S.sections.find(x => x.id === el.dataset.sid), it = window.academiaSeed.natural(sec, itemsOf(sec.id).length);
+      S.items.push(it); touch("acad_items", it); await flush(); render(false); toast("Recurso «por ser natural» añadido. Ábrelo para editar sus textos.", 4500);
+    }); },
+    "natural-reset"(el) { const it = curItem().item, b = it.blocks[+el.dataset.bi]; b.slides = window.academiaSeed.naturalSlides(); touch("acad_items", it); render(false); toast("Textos de ejemplo restaurados"); },
     "prote-reset"(el) { const it = curItem().item, b = it.blocks[+el.dataset.bi]; b.slides = window.academiaSeed.proteSlides(); touch("acad_items", it); render(false); toast("Textos de ejemplo restaurados"); },
     "gbd-reset"(el) { const it = curItem().item, b = it.blocks[+el.dataset.bi]; b.slides = window.academiaSeed.gbdSlides(); touch("acad_items", it); render(false); toast("Textos de ejemplo restaurados"); },
     "ultra-reset"(el) { const it = curItem().item, b = it.blocks[+el.dataset.bi]; b.slides = window.academiaSeed.ultraSlides(); touch("acad_items", it); render(false); toast("Textos de ejemplo restaurados"); },
     "decide-reset"(el) { const it = curItem().item, b = it.blocks[+el.dataset.bi]; b.slides = window.academiaSeed.decideSlides(); touch("acad_items", it); render(false); toast("Textos de ejemplo restaurados"); },
     "nutri-reset"(el) { const it = curItem().item, b = it.blocks[+el.dataset.bi]; b.slides = window.academiaSeed.nutriSlides(); touch("acad_items", it); render(false); toast("Textos de ejemplo restaurados"); },
     "fmt-reset"(el) {
-      const it = curItem().item, b = it.blocks[+el.dataset.bi], list = (el.dataset.kind === "nutri" ? nutriOf : el.dataset.kind === "decide" ? decideOf : el.dataset.kind === "ultra" ? ultraOf : el.dataset.kind === "gbd" ? gbdOf : el.dataset.kind === "prote" ? proteOf : el.dataset.kind === "azucar" ? azucarOf : el.dataset.kind === "refresco" ? refrescoOf : el.dataset.kind === "matriz" ? matrizOf : slidesOf)(b).map(({ name, ...s }) => s);
+      const it = curItem().item, b = it.blocks[+el.dataset.bi], list = (el.dataset.kind === "nutri" ? nutriOf : el.dataset.kind === "decide" ? decideOf : el.dataset.kind === "ultra" ? ultraOf : el.dataset.kind === "gbd" ? gbdOf : el.dataset.kind === "prote" ? proteOf : el.dataset.kind === "azucar" ? azucarOf : el.dataset.kind === "refresco" ? refrescoOf : el.dataset.kind === "natural" ? naturalOf : el.dataset.kind === "matriz" ? matrizOf : slidesOf)(b).map(({ name, ...s }) => s);
       const s = list.find(x => x.id === el.dataset.sid); ["tsize", "tcolor", "size", "color"].forEach(k => delete s[k]);
       b.slides = list; touch("acad_items", it); render(false); toast("Letra restablecida");
     },
@@ -841,7 +862,7 @@
     }); },
     "item-up"(el) { const f = findItem(el.dataset.iid), l = itemsOf(f.sec.id); move(l, l.indexOf(f.item), -1); renumber(l, "acad_items"); flush(); render(false); },
     "item-down"(el) { const f = findItem(el.dataset.iid), l = itemsOf(f.sec.id); move(l, l.indexOf(f.item), 1); renumber(l, "acad_items"); flush(); render(false); },
-    "blk-add"(el) { const f = curItem(), t = el.dataset.t; const nb = window.academiaSeed.block(t, ""); if (t === "plate") nb.zones = window.academiaSeed.plateZones(); if (t === "label") nb.slides = window.academiaSeed.labelSlides(); if (t === "nutri") nb.slides = window.academiaSeed.nutriSlides(); if (t === "decide") nb.slides = window.academiaSeed.decideSlides(); if (t === "ultra") nb.slides = window.academiaSeed.ultraSlides(); if (t === "gbd") nb.slides = window.academiaSeed.gbdSlides(); if (t === "prote") nb.slides = window.academiaSeed.proteSlides(); if (t === "azucar") nb.slides = window.academiaSeed.azucarSlides(); if (t === "refresco") nb.slides = window.academiaSeed.refrescoSlides(); if (t === "matriz") nb.slides = window.academiaSeed.matrizSlides(); f.item.blocks.push(nb); touch("acad_items", f.item); render(false, "LAST:.ed-row [data-f=blk-text]"); },
+    "blk-add"(el) { const f = curItem(), t = el.dataset.t; const nb = window.academiaSeed.block(t, ""); if (t === "plate") nb.zones = window.academiaSeed.plateZones(); if (t === "label") nb.slides = window.academiaSeed.labelSlides(); if (t === "nutri") nb.slides = window.academiaSeed.nutriSlides(); if (t === "decide") nb.slides = window.academiaSeed.decideSlides(); if (t === "ultra") nb.slides = window.academiaSeed.ultraSlides(); if (t === "gbd") nb.slides = window.academiaSeed.gbdSlides(); if (t === "prote") nb.slides = window.academiaSeed.proteSlides(); if (t === "azucar") nb.slides = window.academiaSeed.azucarSlides(); if (t === "refresco") nb.slides = window.academiaSeed.refrescoSlides(); if (t === "natural") nb.slides = window.academiaSeed.naturalSlides(); if (t === "matriz") nb.slides = window.academiaSeed.matrizSlides(); f.item.blocks.push(nb); touch("acad_items", f.item); render(false, "LAST:.ed-row [data-f=blk-text]"); },
     "blk-del"(el) { const f = curItem(), b = f.item.blocks[+el.dataset.bi]; if (b.path) removeFile(b.path); f.item.blocks.splice(+el.dataset.bi, 1); touch("acad_items", f.item); render(false); },
     async "open-file"(el) {
       const b = curItem().item.blocks[+el.dataset.bi];
@@ -854,7 +875,7 @@
     "blk-up"(el) { const f = curItem(); move(f.item.blocks, +el.dataset.bi, -1); touch("acad_items", f.item); render(false); },
     "blk-down"(el) { const f = curItem(); move(f.item.blocks, +el.dataset.bi, 1); touch("acad_items", f.item); render(false); }
   };
-  const ARM = new Set(["sec-del", "item-del", "plate-reset", "label-reset", "nutri-reset", "decide-reset", "ultra-reset", "gbd-reset", "prote-reset", "azucar-reset", "refresco-reset", "matriz-reset"]);
+  const ARM = new Set(["sec-del", "item-del", "plate-reset", "label-reset", "nutri-reset", "decide-reset", "ultra-reset", "gbd-reset", "prote-reset", "azucar-reset", "refresco-reset", "matriz-reset", "natural-reset"]);
 
   $("#view").addEventListener("click", e => {
     const el = e.target.closest("[data-act]"); if (!el || !acts[el.dataset.act]) return;
@@ -889,9 +910,9 @@
       b.slides.find(s => s.id === el.dataset.sid)[el.dataset.k] = el.value; touch("acad_items", it);
       gbdEdRefresh(el.dataset.bi, el.dataset.sid);
     }
-    else if (f === "azucar-field" || f === "refresco-field" || f === "matriz-field") {
+    else if (f === "azucar-field" || f === "refresco-field" || f === "matriz-field" || f === "natural-field") {
       fixOut(el);
-      const Of = f === "azucar-field" ? azucarOf : f === "matriz-field" ? matrizOf : refrescoOf;
+      const Of = f === "azucar-field" ? azucarOf : f === "matriz-field" ? matrizOf : f === "natural-field" ? naturalOf : refrescoOf;
       const it = curItem().item, b = it.blocks[+el.dataset.bi]; b.slides = Of(b).map(({ name, ...s }) => s);
       b.slides.find(s => s.id === el.dataset.sid)[el.dataset.k] = el.value; touch("acad_items", it);
     }
@@ -926,13 +947,13 @@
     const el = e.target, f = el.dataset.f;
     if (f === "item-type") { const it = S.items.find(x => x.id === el.dataset.iid); it.type = el.value; touch("acad_items", it); }
     if (f === "blk-file") { uploadBlockFile(el); return; }
-    if (f === "blk-type") { const it = curItem().item, b = it.blocks[+el.dataset.bi]; b.t = el.value; if (!b.id) b.id = uid(); if (b.t === "plate" && !b.zones) b.zones = window.academiaSeed.plateZones(); if (b.t === "label" && !b.slides) b.slides = window.academiaSeed.labelSlides(); if (b.t === "nutri" && !b.slides) b.slides = window.academiaSeed.nutriSlides(); if (b.t === "decide" && !b.slides) b.slides = window.academiaSeed.decideSlides(); if (b.t === "ultra" && !b.slides) b.slides = window.academiaSeed.ultraSlides(); if (b.t === "gbd" && !b.slides) b.slides = window.academiaSeed.gbdSlides(); if (b.t === "prote" && !b.slides) b.slides = window.academiaSeed.proteSlides(); if (b.t === "azucar" && !b.slides) b.slides = window.academiaSeed.azucarSlides(); if (b.t === "refresco" && !b.slides) b.slides = window.academiaSeed.refrescoSlides(); if (b.t === "matriz" && !b.slides) b.slides = window.academiaSeed.matrizSlides(); touch("acad_items", it); render(false); }
+    if (f === "blk-type") { const it = curItem().item, b = it.blocks[+el.dataset.bi]; b.t = el.value; if (!b.id) b.id = uid(); if (b.t === "plate" && !b.zones) b.zones = window.academiaSeed.plateZones(); if (b.t === "label" && !b.slides) b.slides = window.academiaSeed.labelSlides(); if (b.t === "nutri" && !b.slides) b.slides = window.academiaSeed.nutriSlides(); if (b.t === "decide" && !b.slides) b.slides = window.academiaSeed.decideSlides(); if (b.t === "ultra" && !b.slides) b.slides = window.academiaSeed.ultraSlides(); if (b.t === "gbd" && !b.slides) b.slides = window.academiaSeed.gbdSlides(); if (b.t === "prote" && !b.slides) b.slides = window.academiaSeed.proteSlides(); if (b.t === "azucar" && !b.slides) b.slides = window.academiaSeed.azucarSlides(); if (b.t === "refresco" && !b.slides) b.slides = window.academiaSeed.refrescoSlides(); if (b.t === "natural" && !b.slides) b.slides = window.academiaSeed.naturalSlides(); if (b.t === "matriz" && !b.slides) b.slides = window.academiaSeed.matrizSlides(); touch("acad_items", it); render(false); }
   });
 
   /* ---------- barra de formato: color, tamaño, letra y negrita para la parte seleccionada de un texto ----------
      Inserta marcas en el propio texto ([c=#hex]…[/c], [t=150]…[/t], [f=serif]…[/f], [b]…[/b]); se guardan como el resto del texto
      y data.js (academiaRich) las convierte al mostrarlas. Sin selección, se aplica al campo entero (p. ej. todo el título). */
-  const RICH_F = new Set(["blk-text", "label-field", "nutri-field", "decide-field", "ultra-field", "gbd-field", "prote-field", "azucar-field", "refresco-field", "matriz-field", "item-title", "sec-title", "area-intro", "plate-field"]);
+  const RICH_F = new Set(["blk-text", "label-field", "nutri-field", "decide-field", "ultra-field", "gbd-field", "prote-field", "azucar-field", "refresco-field", "matriz-field", "natural-field", "item-title", "sec-title", "area-intro", "plate-field"]);
   const richField = el => el && el.matches && el.matches("input.ed-input, textarea.ed-text") && el.type !== "number" && RICH_F.has(el.dataset.f);
   const rtBar = document.createElement("div");
   rtBar.className = "rt-bar"; rtBar.hidden = true;

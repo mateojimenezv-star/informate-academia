@@ -254,6 +254,19 @@ window.academiaRich = (() => {
       text: "Muchas veces nos preguntamos qué alimento tiene más nutrientes, en vez de preguntarnos qué alimentos nos harán vivir más, vivir mejor y a un coste razonable.\nQue un alimento tenga muchos nutrientes no implica, por sí solo, que nos dé más salud." }
   ];
 
+  /* Textos del recurso «¿Nos interesa un alimento por ser natural?» (bloque «natural»). Se editan desde la web: Recursos → Editar contenido → el documento → bloque «Guía de lo natural».
+     Los id son fijos: cada uno es una diapositiva con su visualización (natural.js, que también guarda las fuentes). */
+  const naturalSlides = () => [
+    { id: "pregunta", v: 2, name: "1 · La pregunta", title: "¿Nos interesa un alimento por ser natural?",
+      text: "Es probable que hayas escuchado que un alimento es mejor cuanto más natural es.\nSé que, llegados a este punto, ya sabrías responder. Pero de nuevo vamos a llevar el caso al extremo." },
+    { id: "cianuro", v: 1, name: "2 · Un ejemplo", title: "El cianuro también es natural",
+      text: "Algunas plantas y semillas lo producen. Más natural, imposible.\nSin embargo, de momento no me he encontrado a nadie que recomiende cianuro." },
+    { id: "salud", v: 1, name: "3 · Lo que importa", title: "Natural no es una recomendación de salud",
+      text: "Hacer recomendaciones de salud según lo natural que es algo es irresponsable.\nA mí lo que me interesa es si ese alimento se relaciona con mayores beneficios para mi salud." },
+    { id: "falacia", v: 1, name: "4 · En definitiva", title: "Esto se conoce como falacia naturalista",
+      text: "Basar tu alimentación en alimentos naturales únicamente por el mero hecho de que sean naturales no implica mejorar tus resultados de salud." }
+  ];
+
   window.academiaSeed = {
     /* Planificación: la bienvenida es para todos y siempre va primero. */
     planificacion() {
@@ -272,7 +285,7 @@ window.academiaRich = (() => {
         item(s, 0, "recurso", "Tu primer recurso (ejemplo)", [
           B("h", "Cómo usar este recurso"),
           B("p", "Edita este texto o bórralo y crea los tuyos con Editar contenido.")
-        ]), this.etiquetado(s, 1), this.nutriscore(s, 2), this.decisiones(s, 3), this.ultraprocesados(s, 4), this.gbd(s, 5), this.proteina(s, 6), this.azucar(s, 7), this.refresco(s, 8), this.matriz(s, 9)] };
+        ]), this.etiquetado(s, 1), this.nutriscore(s, 2), this.decisiones(s, 3), this.ultraprocesados(s, 4), this.gbd(s, 5), this.proteina(s, 6), this.azucar(s, 7), this.refresco(s, 8), this.matriz(s, 9), this.natural(s, 10)] };
     },
     /* Recurso interactivo en 3D: el bloque "plate" lleva los textos de cada zona. */
     harvard(s, pos) {
@@ -355,6 +368,14 @@ window.academiaRich = (() => {
       ]);
     },
     matrizSlides,
+    /* ¿Nos interesa un alimento por ser natural? */
+    natural(s, pos) {
+      return item(s, pos, "recurso", "¿Nos interesa un alimento por ser natural?", [
+        B("h", "Natural no es sinónimo de sano"),
+        { ...B("natural", ""), slides: naturalSlides() }
+      ]);
+    },
+    naturalSlides,
     /* Una semana nueva para un paciente: plan + lista de compra, en borrador. */
     week(n, patient_id) {
       const s = section("planificacion", "Semana " + n, 0, false, patient_id);
