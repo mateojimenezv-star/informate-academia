@@ -1223,6 +1223,8 @@
     /* primera carga: la barra lateral, la hoja y la barra superior entran por orden (styles.css, body[data-enter]) */
     if (!("enter" in document.body.dataset)) { document.body.dataset.enter = ""; setTimeout(() => delete document.body.dataset.enter, 1400); }
     state("app");
+    /* la ventana de acceso es modal: si sigue abierta, aunque la portada ya no se vea, bloquea todos los toques de la web */
+    $("#portada dialog")?.close();
     $(".admin-only").hidden = !isAdmin();
     $("#btn-demo-reset").hidden = !DEMO;
     $("#btn-invite").hidden = false;
