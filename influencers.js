@@ -97,18 +97,13 @@
   const ctxFig = () => `<div class="ns-panel pr-panel if-panel" style="--tint:#8E1B4C">
       <p class="ns-cap if-big"><b data-if-count="69">0</b><span> de cada 100 personas del mundo usan redes sociales</span></p>
       <div class="if-people" aria-hidden="true">${Array.from({ length: 100 }, (_, i) => `<i class="${i < DATA.redes ? "on" : ""}" style="--i:${i}">${person}</i>`).join("")}</div>
-      <div class="if-race" aria-label="Las noticias falsas llegan más lejos y más rápido que las verdaderas">
-        <div class="if-lane"><span>Falso</span><i class="if-run if-run-f"></i></div>
-        <div class="if-lane"><span>Verdadero</span><i class="if-run if-run-t"></i></div>
-      </div>
-      <p class="ns-fine">En redes, lo falso llega más lejos y más rápido que lo verdadero.</p>
       ${fine("a", "b")}
     </div>`;
 
   /* ---------- 2 · la pregunta: ficha del estudio ---------- */
   const PREG = [[100, "influencers de nutrición"], [2, "redes: Instagram y TikTok"], [12, "meses de publicaciones"], [1000, "publicaciones analizadas"], [3, "criterios basados en la evidencia"]];
   const pregFig = () => `<div class="ns-panel pr-panel if-panel" style="--tint:#8E1B4C">
-      <p class="if-study"><span>El estudio</span>JMIR Formative Research · 2026</p>
+      <p class="if-study"><span>El estudio</span><cite lang="en">Nutrition in the Influencer Era: Content Analysis of Nutrition Information Shared by Macro- and Mega-Influencers on Instagram and TikTok</cite><small>JMIR Formative Research · 2026</small></p>
       <ul class="if-facts">${PREG.map(([n, t], i) => `<li style="--i:${i}"><b data-if-count="${n}">0</b><span>${t}</span></li>`).join("")}</ul>
       ${fine("a")}
     </div>`;
