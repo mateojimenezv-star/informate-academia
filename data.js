@@ -267,6 +267,33 @@ window.academiaRich = (() => {
       text: "Basar tu alimentación en alimentos naturales únicamente por el mero hecho de que sean naturales no implica mejorar tus resultados de salud." }
   ];
 
+  /* Textos del recurso «¿Cuánta desinformación sobre nutrición hay en redes?» (bloque «influ»). Se editan desde la web: Recursos → Editar contenido → el documento → bloque «Guía de los influencers».
+     Los id son fijos: cada uno es una diapositiva con su visualización (influencers.js, que guarda también las cifras y las fuentes). */
+  const influSlides = () => [
+    { id: "contexto", v: 3, name: "1 · El contexto", title: "5.700 millones de personas utilizan redes sociales",
+      text: "Para generar un contexto: el 69 % de la población mundial utiliza redes sociales, y en ellas se hacen a diario aseveraciones, afirmaciones y recomendaciones acerca de nutrición.\nEl problema es que la desinformación corre más rápido y llega a más gente que la información correcta. Eso genera confusión y hace perder la confianza en la ciencia." },
+    { id: "pregunta", v: 3, name: "2 · La pregunta", title: "¿Cuánta desinformación sobre nutrición hay en redes sociales?",
+      text: "Es la pregunta que se hizo este estudio, publicado en 2026 en JMIR Formative Research. Para responderla, analizó las afirmaciones y recomendaciones sobre nutrición que publicaron en Instagram y TikTok los 100 influencers de nutrición con más seguidores.\nCada publicación se valoró con criterios basados en la evidencia. En las siguientes diapositivas verás qué significa eso, a quién estudiaron y qué encontraron." },
+    { id: "evidencia", v: 3, name: "3 · Qué es evidencia", title: "¿Qué es la nutrición basada en la evidencia?",
+      text: "La nutrición basada en la evidencia es la que usa la evidencia científica para fundamentar sus afirmaciones y recomendaciones.\nEn este estudio, una afirmación o recomendación se consideró basada en la evidencia si era consistente con la evidencia disponible, teniendo en cuenta la calidad y la aplicabilidad de esa evidencia, así como sus fortalezas y limitaciones. No bastaba con un estudio suelto." },
+    { id: "objetivo", v: 3, name: "4 · El objetivo", title: "El objetivo del estudio",
+      text: "Este estudio tuvo como objetivo cuantificar la prevalencia de contenido nutricional clasificado de baja calidad, indicativo de desinformación según criterios basados en evidencia, publicado durante 12 meses por macro y mega influencers en Instagram y TikTok.\nAdemás, con un análisis temático, estudió cómo se contaba esa desinformación." },
+    { id: "quienes", v: 3, name: "5 · Quiénes", title: "¿Cuántos influencers y a quiénes se consideró así?",
+      text: "Se analizaron 100 influencers. El estudio consideraba influencer a quien crea contenido, reúne a un público y puede cambiar lo que piensa o hace.\nMacro influencers: de 100.000 a 1 millón de seguidores. Mega influencers: más de 1 millón. Todos publicaban sobre nutrición a menudo." },
+    { id: "titulos", v: 3, name: "6 · Sus títulos", title: "¿Cuánta gente tenía titulación y cuánta no?",
+      text: "Solo 24 de cada 100 influencers tenían una titulación en nutrición que se pudiera comprobar, y de ellos solo 9 eran dietistas con la credencial verificada.\nDel resto, unos usaban títulos de nutrición no reconocidos, otros habían estudiado otra carrera y 34 no tenían ninguna titulación universitaria conocida." },
+    { id: "apodos", v: 3, name: "7 · Cómo se presentaban", title: "Bajo qué seudónimos y títulos los encontraron",
+      text: "Estos son los seudónimos y otros títulos que fue común encontrar en sus perfiles. 23 de los 100 usaban títulos de nutrición que no se podían comprobar o que no eran una acreditación profesional, y 29 se presentaban como expertos en «medicina funcional».\nEn países como Australia, Reino Unido o EE. UU., llamarse «nutricionista» no garantiza tener titulación en nutrición." },
+    { id: "criterios", v: 3, name: "8 · Cómo lo midieron", title: "Los criterios para identificar la desinformación",
+      text: "Cada publicación se valoró con tres criterios basados en evidencia, de 1 a 5 puntos cada uno. Dos dietistas puntuaron por separado las 1.000 publicaciones y, si no se ponían de acuerdo, decidía una tercera persona.\nAntes, diez profesionales probaron el sistema con 20 publicaciones y coincidieron bastante." },
+    { id: "hallazgos", v: 3, name: "9 · Lo que encontraron", title: "Principales hallazgos: casi 8 de cada 10 publicaciones eran desinformación",
+      text: "De las 1.000 publicaciones analizadas, 785 tenían contenido nutricional clasificado de baja calidad, indicativo de desinformación. Solo 168 fueron de alta calidad.\nNo representa todo internet: son las afirmaciones y recomendaciones de los influencers con más alcance, que es justo lo que más gente ve." },
+    { id: "temas", v: 3, name: "10 · Cinco temas", title: "Los cinco temas principales del análisis temático",
+      text: "El análisis temático se hizo sobre las 785 publicaciones de baja calidad, para estudiar las características de sus afirmaciones y recomendaciones.\nDe él salieron cinco temas principales. Toca cada uno." },
+    { id: "conclusion", v: 3, name: "11 · En definitiva", title: "La conclusión de los autores y la nuestra",
+      text: "Los autores concluyeron que buena parte de la desinformación la difunden influencers sin titulación, fuera de cualquier control profesional, que mezclan educación, opinión y publicidad. Piden más regulación, que las redes asuman su parte, más educación mediática y más profesionales cualificados en redes.\nNuestra conclusión: antes de creerte una aseveración sobre nutrición, hazle estas cuatro preguntas." }
+  ];
+
   window.academiaSeed = {
     /* Planificación: la bienvenida es para todos y siempre va primero. */
     planificacion() {
@@ -285,7 +312,7 @@ window.academiaRich = (() => {
         item(s, 0, "recurso", "Tu primer recurso (ejemplo)", [
           B("h", "Cómo usar este recurso"),
           B("p", "Edita este texto o bórralo y crea los tuyos con Editar contenido.")
-        ]), this.etiquetado(s, 1), this.nutriscore(s, 2), this.decisiones(s, 3), this.ultraprocesados(s, 4), this.gbd(s, 5), this.proteina(s, 6), this.azucar(s, 7), this.refresco(s, 8), this.matriz(s, 9), this.natural(s, 10)] };
+        ]), this.etiquetado(s, 1), this.nutriscore(s, 2), this.decisiones(s, 3), this.ultraprocesados(s, 4), this.gbd(s, 5), this.proteina(s, 6), this.azucar(s, 7), this.refresco(s, 8), this.matriz(s, 9), this.natural(s, 10), this.influ(s, 11)] };
     },
     /* Recurso interactivo en 3D: el bloque "plate" lleva los textos de cada zona. */
     harvard(s, pos) {
@@ -376,6 +403,14 @@ window.academiaRich = (() => {
       ]);
     },
     naturalSlides,
+    /* ¿Cuánta desinformación sobre nutrición hay en redes? */
+    influ(s, pos) {
+      return item(s, pos, "recurso", "¿Cuánta desinformación sobre nutrición hay en redes?", [
+        B("h", "Lo que publican los grandes influencers de nutrición"),
+        { ...B("influ", ""), slides: influSlides() }
+      ]);
+    },
+    influSlides,
     /* Una semana nueva para un paciente: plan + lista de compra, en borrador. */
     week(n, patient_id) {
       const s = section("planificacion", "Semana " + n, 0, false, patient_id);
