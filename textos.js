@@ -16,8 +16,11 @@ window.Textos = (() => {
 
   const keyOf = el => el.textContent.replace(/\s+/g, " ").trim();
   const worth = k => k.length > 1 && !/^[\d\s/%·:.,+\-–—×()]+$/.test(k);
+  /* las etiquetas que pone el propio formato (rt-f, negrita dentro de un texto cambiado) no son textos aparte: tienen la misma
+     clave que el original y, si se tratan como texto, el cambio se vuelve a aplicar encima cada vez (el tamaño crecía solo) */
+  const ours = el => !!(el.closest("rt-f") || el.parentElement?.closest("[data-txv]:not(.pr-ref, .gb-ref, .dc-ref, .up-ref)"));
   const eligible = el => {
-    if (el.nodeType !== 1 || el.closest(OUT)) return false;
+    if (el.nodeType !== 1 || el.closest(OUT) || ours(el)) return false;
     if (el.matches(REFS)) return true;
     /* dentro de una fuente no se edita trozo a trozo (salvo los cambios ya guardados así) */
     if (el.parentElement?.closest(REFS)) return map.t[el.__k ?? keyOf(el)] !== undefined;
@@ -102,7 +105,7 @@ window.Textos = (() => {
     return "t:" + (el.__k ?? keyOf(el));
   }
   const view = () => document.getElementById("view");
-  const isCand = el => el.nodeType === 1 && view()?.contains(el) && (!!el.dataset.mv || (!el.closest(SKIP) && !(el instanceof SVGElement && (el.tagName !== "svg" || el.parentElement?.closest("svg"))) && (!/^(IMG|svg)$/.test(el.tagName) || (!el.closest("a, summary, label") && (el.dataset.txh || (el.getBoundingClientRect().width >= 40 && el.getBoundingClientRect().height >= 24))))
+  const isCand = el => el.nodeType === 1 && view()?.contains(el) && !ours(el) && (!!el.dataset.mv || (!el.closest(SKIP) && !(el instanceof SVGElement && (el.tagName !== "svg" || el.parentElement?.closest("svg"))) && (!/^(IMG|svg)$/.test(el.tagName) || (!el.closest("a, summary, label") && (el.dataset.txh || (el.getBoundingClientRect().width >= 40 && el.getBoundingClientRect().height >= 24))))
     && ((el.matches(CAND) && (/^(IMG|svg)$/.test(el.tagName) || worth(keyOf(el)))) || (el.childElementCount === 0 && worth(keyOf(el)) && !el.closest("h1, h2, h3, h4, p, .blk-p, .blk-h, .blk-li, .blk-quote, summary, label, svg")))));
   const allCands = () => [...(view()?.querySelectorAll("*") || [])].filter(isCand);
   /* el contenedor de referencia para el ancho: el más cercano con container-type (la diapositiva); si no hay, el padre */
