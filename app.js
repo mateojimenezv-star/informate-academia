@@ -371,6 +371,8 @@
       const s = b.slides.find(x => x.id === sid), ov = { ...(s.ov || {}) };
       if (value === null) delete ov[key]; else ov[key] = value;
       s.ov = ov; touch("acad_items", it);
+      /* la miniatura se repinta: si no, parece que el texto no cambia */
+      clearTimeout(cqT); cqT = setTimeout(() => d.parentElement.querySelector(":scope > [data-cq-ed]")?._ed?.refresh(), 350);
     } });
   }
   $("#view").addEventListener("toggle", e => { if (e.target.open && e.target.matches?.("[data-tx-ed]")) txMount(e.target); }, true);

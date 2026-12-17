@@ -20,6 +20,10 @@
 .gb-ed-scale .lbl-slide .lbl-copy { position: relative; }
 .gb-ed-scale .lbl-slide[hidden] { display: none; }
 
+.gb-ed-scale [data-mv] { cursor: move; touch-action: none; user-select: none; outline: 2px dashed var(--ink); outline-offset: 2px; }
+.gb-ed-scale [data-mv]:focus-visible { outline-style: solid; }
+.gb-ed-scale .ia-meme, .gb-ed-scale .ia-meme * { animation: none; }
+
 /* fuentes y textos fijos de cada diapositiva (textos-fijos.js) */
 .tx-ed { margin: 0.75rem 0; }
 .tx-ed > summary { cursor: pointer; font-weight: 600; min-height: 2.75rem; display: flex; align-items: center; gap: 0.5rem; }

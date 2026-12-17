@@ -6,6 +6,16 @@ window.academiaCuadro = (() => {
   const AL = ["left", "center", "right", "justify"], BG = ["papel", "suave"];
   const num = (v, a, b) => { const n = parseFloat(v); return isFinite(n) ? Math.max(a, Math.min(b, n)) : null; };
   const r1 = v => Math.round(v * 10) / 10;
+  const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+  /* frases sueltas sobre una imagen ([data-mv="n"]): se guardan como mvN = «x,y», en % de la imagen; no salen de la diapositiva */
+  function place(el, slide, dx, dy) {
+    const box = el.offsetParent, b = box.getBoundingClientRect(), s = slide.getBoundingClientRect(), a = el.getBoundingClientRect(), k = b.width / box.offsetWidth || 1;
+    const x = Math.max(s.left, Math.min(s.right - a.width, a.left + dx)), y = Math.max(s.top, Math.min(s.bottom - a.height, a.top + dy));
+    const px = r1((x - b.left) / k / box.offsetWidth * 100), py = r1((y - b.top) / k / box.offsetHeight * 100);
+    Object.assign(el.style, { left: px + "%", top: py + "%", right: "auto", bottom: "auto" });
+    return { ["mv" + el.dataset.mv]: px + "," + py };
+  }
 
   /* lo que se añade a la etiqueta de la diapositiva: variables CSS y atributos (lo usa fmt en etiquetado.js) */
   function parts(s) {
@@ -25,6 +35,7 @@ window.academiaCuadro = (() => {
         <div role="group" aria-label="Fondo del cuadro">${[["", "Sin fondo"], ["papel", "Fondo blanco"], ["suave", "Fondo rosa"]].map(([k, t]) => `<button type="button" class="mini" data-bg="${k}">${t}</button>`).join("")}</div>
         <label class="fmt-f">Ancho <input type="range" min="20" max="100" step="1" data-w aria-label="Ancho del cuadro de texto"><output></output></label>
         <button type="button" class="mini" data-reset>Volver a su sitio</button></div>
+      <p class="gb-ed-help" data-mv-help hidden><b>Las frases de la imagen también se mueven:</b> arrástralas o usa las flechas. «Volver a su sitio» las recoloca.</p>
       <div class="gb-ed-view"><div class="gb-ed-scale"></div></div><p class="gb-ed-help">En el móvil el cuadro ocupa todo el ancho: allí solo cambian la alineación y el fondo.</p>`;
     const view = host.querySelector(".gb-ed-view"), sc = host.querySelector(".gb-ed-scale"), rng = host.querySelector("[data-w]"), out = host.querySelector("output");
     const get = () => all().find(s => s.id === id);
@@ -38,12 +49,17 @@ window.academiaCuadro = (() => {
       slide = sc.querySelector(`.lbl-slide[data-slide="${id}"]`); copy = slide && slide.querySelector(".lbl-copy");
       host.querySelector(".gb-ed-tools").hidden = !copy;
       sc.querySelectorAll("a, button, input").forEach(n => { n.tabIndex = -1; });
+      /* en la miniatura no hay animación de conteo: se pone la cifra final (si no, se ve un 0) */
+      sc.querySelectorAll("[data-if-count]").forEach(n => { n.textContent = n.dataset.ifCount.replace(".", ",").replace(/^(\d)(\d{3})$/, "$1.$2") + (n.dataset.ifSuf || ""); });
       if (copy) {
         copy.tabIndex = 0; copy.setAttribute("aria-label", "Cuadro de texto: muévelo con las flechas");
         copy.insertAdjacentHTML("beforeend", '<span class="gb-ed-grip" aria-hidden="true"></span>');
         host.querySelectorAll("[data-al]").forEach(b => { const on = (s.bal || "justify") === b.dataset.al; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
         host.querySelectorAll("[data-bg]").forEach(b => { const on = (s.bbg || "") === b.dataset.bg; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
       }
+      const loose = slide ? [...slide.querySelectorAll("[data-mv]")] : [];
+      loose.forEach(n => { n.tabIndex = 0; n.setAttribute("aria-label", `Frase ${n.textContent}: muévela con las flechas`); });
+      host.querySelector("[data-mv-help]").hidden = !loose.length;
       fit();
       if (copy) { rng.value = Math.round(num(s.bw, 20, 100) || rel(copy).w); out.textContent = rng.value + "%"; }
     }
@@ -61,6 +77,15 @@ window.academiaCuadro = (() => {
     const cur = () => { const s = get(); return { bx: num(s.bx, -100, 100) || 0, by: num(s.by, -100, 100) || 0, bw: num(s.bw, 20, 100) }; };
     const keep = b => save({ bx: b.bx || null, by: b.by || null, bw: b.bw || null });
     sc.addEventListener("pointerdown", e => {
+      const loose = e.target.closest("[data-mv]");
+      if (loose && !e.button) {
+        e.preventDefault(); loose.focus({ preventScroll: true }); loose.setPointerCapture(e.pointerId);
+        let x = e.clientX, y = e.clientY, patch = null;
+        const mv = ev => { patch = place(loose, slide, ev.clientX - x, ev.clientY - y); x = ev.clientX; y = ev.clientY; };
+        const end = () => { loose.removeEventListener("pointermove", mv); loose.removeEventListener("pointerup", end); loose.removeEventListener("pointercancel", end); if (patch) save(patch); };
+        loose.addEventListener("pointermove", mv); loose.addEventListener("pointerup", end); loose.addEventListener("pointercancel", end);
+        return;
+      }
       if (!copy || !copy.contains(e.target) || e.button) return; e.preventDefault(); copy.focus({ preventScroll: true });
       const grip = e.target.classList.contains("gb-ed-grip"), b0 = cur(), w0 = rel(copy).w, x0 = e.clientX, y0 = e.clientY; let b = b0, moved = false;
       copy.setPointerCapture(e.pointerId); copy.classList.add("drag");
@@ -69,10 +94,10 @@ window.academiaCuadro = (() => {
       copy.addEventListener("pointermove", mv); copy.addEventListener("pointerup", end); copy.addEventListener("pointercancel", end);
     });
     sc.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); });
-    sc.addEventListener("keydown", e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!d || e.target !== copy) return; e.preventDefault(); const b = cur(); keep(put({ ...b, bx: b.bx + d[0], by: b.by + d[1] })); });
+    sc.addEventListener("keydown", e => { const d = ARROWS[e.key]; if (d && e.target.matches("[data-mv]")) { e.preventDefault(); save(place(e.target, slide, d[0] * 4, d[1] * 4)); return; } if (!d || e.target !== copy) return; e.preventDefault(); const b = cur(); keep(put({ ...b, bx: b.bx + d[0], by: b.by + d[1] })); });
     rng.addEventListener("input", e => { e.stopPropagation(); if (!copy) return; out.textContent = rng.value + "%"; keep(put({ ...cur(), bw: +rng.value })); fit(); });
     rng.addEventListener("change", e => e.stopPropagation());
-    host.addEventListener("click", e => { const b = e.target.closest("button"); if (!b || !host.contains(b) || sc.contains(b)) return; e.stopPropagation(); if (b.dataset.al) save({ bal: b.dataset.al === "justify" ? null : b.dataset.al }); else if ("bg" in b.dataset) save({ bbg: b.dataset.bg || null }); else if ("reset" in b.dataset) save({ bx: null, by: null, bw: null, bal: null, bbg: null }); else return; draw(); });
+    host.addEventListener("click", e => { const b = e.target.closest("button"); if (!b || !host.contains(b) || sc.contains(b)) return; e.stopPropagation(); if (b.dataset.al) save({ bal: b.dataset.al === "justify" ? null : b.dataset.al }); else if ("bg" in b.dataset) save({ bbg: b.dataset.bg || null }); else if ("reset" in b.dataset) save({ bx: null, by: null, bw: null, bal: null, bbg: null, ...Object.fromEntries(Object.keys(get()).filter(k => /^mv\d+$/.test(k)).map(k => [k, null])) }); else return; draw(); });
     draw(); if ("ResizeObserver" in window) new ResizeObserver(fit).observe(view); sc.addEventListener("load", fit, true);
     return { refresh: draw };
   }

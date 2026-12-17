@@ -274,7 +274,7 @@
           const side = x.id === "criterios" || x.id === "hallazgos";
           return `<div class="lbl-slide ns-slide pr-slide if-slide-${x.id}${side ? " if-side" : ""}" data-slide="${x.id}" role="group" aria-roledescription="diapositiva" aria-label="${i + 1} de ${slides.length}"${fmt(x)}>
             <div class="lbl-copy"><p class="ns-eyebrow"><span>${String(i + 1).padStart(2, "0")}</span>${esc(String(x.name || "").split(" · ").pop())}</p><h2 class="lbl-h">${R(x.title)}</h2>${para(x.text)}${note}</div>
-            ${fig ? x.id === "apodos" || x.id === "quienes" || x.id === "objetivo" || side ? `<figure class="lbl-fig">${fig}</figure>` : `<figure class="lbl-fig"><div class="if-scene2"${x.id === "titulos" ? " data-g=\"ver\"" : x.id === "conclusion" ? " data-n=\"0\"" : ""}><div class="if-art">${window.academiaInfluArte ? window.academiaInfluArte[x.id]() : ""}</div>${fig}</div></figure>` : ""}</div>`;
+            ${fig ? x.id === "apodos" || x.id === "quienes" || x.id === "objetivo" || side ? `<figure class="lbl-fig">${fig}</figure>` : `<figure class="lbl-fig"><div class="if-scene2"${x.id === "titulos" ? " data-g=\"ver\"" : x.id === "conclusion" ? " data-n=\"0\"" : ""}><div class="if-art">${window.academiaInfluArte ? window.academiaInfluArte[x.id](x) : ""}</div>${fig}</div></figure>` : ""}</div>`;
         }).join("")}
       </div>
       <div class="lbl-bar"${slides.length < 2 ? " hidden" : ""}>

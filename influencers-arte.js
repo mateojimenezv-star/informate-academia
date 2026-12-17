@@ -18,9 +18,11 @@
   const floor = `<ellipse class="ia-floor" cx="160" cy="262" rx="140" ry="12"/>`;
 
   /* 2 · la pregunta: un influencer muy seguro de sí mismo (imagen de Mateo) y sus frases */
-  const pregunta = () => `<div class="ia-meme" aria-hidden="true">
+  /* cada frase se puede mover en el editor (cuadro.js): mv0, mv1… = «x,y» en % de la imagen */
+  const moved = (s, i) => { const [x, y] = String((s && s["mv" + i]) || "").split(",").map(parseFloat); return isFinite(x) && isFinite(y) ? `;left:${x}%;top:${y}%;right:auto;bottom:auto` : ""; };
+  const pregunta = s => `<div class="ia-meme" aria-hidden="true">
       <img src="assets/influencers/influencer.png" alt="" width="447" height="447" decoding="async">
-      ${["«Te han mentido»", "«El azúcar es una droga»", "«Nunca bebas leche normal»"].map((t, i) => `<span class="ia-bub ia-bub-${i}" style="--i:${i}">${t}</span>`).join("")}
+      ${["«Te han mentido»", "«El azúcar es una droga»", "«Nunca bebas leche normal»"].map((t, i) => `<span class="ia-bub ia-bub-${i}" data-mv="${i}" style="--i:${i}${moved(s, i)}">${t}</span>`).join("")}
       ${[0, 1, 2].map(i => `<b class="ia-qm ia-qm-${i}" style="--i:${i}">?</b>`).join("")}
     </div>`;
 
