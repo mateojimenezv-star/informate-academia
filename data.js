@@ -8,11 +8,11 @@ window.academiaRich = (() => {
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const FONTS = { serif: 'var(--font-display, Georgia), Georgia, serif', redonda: 'ui-rounded, "Arial Rounded MT Bold", "Segoe UI Variable Display", system-ui, sans-serif', normal: "var(--font)" };
   const RX = [
-    [/\[a=(left|center|right|justify)\]([\s\S]*?)\[\/a\]/g, (m, v, a) => `<span style="display:block;text-align:${v}">${a}</span>`],
+    [/\[a=(left|center|right|justify)\]([\s\S]*?)\[\/a\]/g, (m, v, a) => `<rt-f style="display:block;text-align:${v}">${a}</rt-f>`],
     [/\[b\]([\s\S]*?)\[\/b\]/g, (m, a) => `<strong>${a}</strong>`],
-    [/\[c=(#[0-9a-fA-F]{6})\]([\s\S]*?)\[\/c\]/g, (m, c, a) => `<span style="color:${c}">${a}</span>`],
-    [/\[t=(\d{2,3})\]([\s\S]*?)\[\/t\]/g, (m, k, a) => (+k >= 50 && +k <= 300 ? `<span style="font-size:${+k / 100}em;line-height:1.2">${a}</span>` : a)],
-    [/\[f=(serif|redonda|normal)\]([\s\S]*?)\[\/f\]/g, (m, f, a) => `<span style='font-family:${FONTS[f]}'>${a}</span>`]
+    [/\[c=(#[0-9a-fA-F]{6})\]([\s\S]*?)\[\/c\]/g, (m, c, a) => `<rt-f style="color:${c}">${a}</rt-f>`],
+    [/\[t=(\d{2,3})\]([\s\S]*?)\[\/t\]/g, (m, k, a) => (+k >= 50 && +k <= 300 ? `<rt-f style="font-size:${+k / 100}em;line-height:1.2">${a}</rt-f>` : a)],
+    [/\[f=(serif|redonda|normal)\]([\s\S]*?)\[\/f\]/g, (m, f, a) => `<rt-f style='font-family:${FONTS[f]}'>${a}</rt-f>`]
   ];
   const TAG = /\[(?:a=(?:left|center|right|justify)|\/a|b|\/b|\/c|\/t|\/f|c=#[0-9a-fA-F]{6}|t=\d{2,3}|f=(?:serif|redonda|normal))\]/g;
   function html(t) {
