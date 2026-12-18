@@ -49,7 +49,7 @@
     <g class="ia-sweep">${at(150, 110, lupa)}</g>`);
 
   /* 4 · Instagram y TikTok tal y como se ven en el móvil, y alguien grabándose */
-  const objetivo = () => {
+  const objetivo = k => {
     const nav = (y, fg) => `<g transform="translate(0 ${y})" class="${fg}"><path d="M10 9l5-4 5 4v6h-10z"/><circle cx="34" cy="9" r="4"/><rect x="45" y="4" width="10" height="10" rx="3"/><rect x="65" y="4" width="10" height="10" rx="3"/><circle cx="88" cy="9" r="5"/></g>`;
     const post = (y, food, n) => `<g transform="translate(0 ${y})"><circle class="ia-igring" cx="10" cy="8" r="5.5"/><circle class="ia-skin" cx="10" cy="8" r="3.6"/><rect class="ia-ig-ink" x="19" y="5" width="34" height="4" rx="2"/>
       <rect class="ia-ig-img${n}" x="0" y="17" width="98" height="64"/>${at(49, 49, food, 1.5)}
@@ -86,10 +86,48 @@
       <circle class="ia-skin" r="20"/><path class="ia-hair" d="M-20-3q0-22 20-22t20 22q-10-12-20-11t-20 11z"/>
       <g class="ia-blink"><circle class="ia-dark" cx="-9" cy="-1" r="2.4"/><circle class="ia-dark" cx="4" cy="-1" r="2.4"/></g>
       <ellipse class="ia-mouth ia-talk" cx="-4" cy="9" rx="5" ry="3.5"/>
-      <g class="ia-self-ph"><rect class="ia-phone" x="-74" y="-30" width="26" height="46" rx="6" transform="rotate(-14 -61 -7)"/><circle class="ia-dark-l" cx="-66" cy="-20" r="3" style="stroke:#8A9296"/><circle class="ia-rec" cx="-55" cy="-24" r="3"/></g>`)}</g>
-      <g class="ia-popin" style="--i:3">${at(392, 64, `<g class="ia-bob" style="--i:1"><path class="ia-paper" d="M-50-18h100a8 8 0 0 1 8 8v20a8 8 0 0 1-8 8H-6l-10 10v-10h-34a8 8 0 0 1-8-8v-20a8 8 0 0 1 8-8z"/><text class="ia-txt-d" y="5" text-anchor="middle" style="font-size:13px">¡Hola a todos!</text></g>`)}</g>`;
-    return `<svg class="ia ia-wide" viewBox="0 0 460 280" aria-hidden="true" focusable="false">${floor.replace('cx="160"', 'cx="230"').replace('rx="140"', 'rx="215"')}${ig}${tk}${selfie}</svg>`;
+      <g class="ia-self-ph"><rect class="ia-phone" x="-74" y="-30" width="26" height="46" rx="6" transform="rotate(-14 -61 -7)"/><circle class="ia-dark-l" cx="-66" cy="-20" r="3" style="stroke:#8A9296"/><circle class="ia-rec" cx="-55" cy="-24" r="3"/></g>`)}</g>`;
+    const fl = (cx, rx) => `<ellipse class="ia-floor" cx="${cx}" cy="262" rx="${rx}" ry="10"/>`;
+    if (k === "moviles") return `<svg class="ia ia-wide" viewBox="0 0 258 272" aria-hidden="true" focusable="false">${fl(129, 122)}${ig}${tk}</svg>`;
+    /* lo que cuenta: el bocadillo cambia de frase y alrededor flotan el miedo, los me gusta y la venta */
+    const frases = [["¡Hola a todos!"], ["«El azúcar es", "una droga»"], ["«Nunca bebas", "leche normal»"]];
+    return `<svg class="ia ia-wide" viewBox="0 0 258 272" aria-hidden="true" focusable="false">${fl(129, 112)}
+      ${at(-330, -36, selfie, 1.22)}
+      <g class="ia-popin" style="--i:2">${at(150, 46, `<path class="ia-paper" d="M-84-34h168a12 12 0 0 1 12 12v44a12 12 0 0 1-12 12H4l-12 16v-16h-76a12 12 0 0 1-12-12v-44a12 12 0 0 1 12-12z"/>
+        ${frases.map((f, i) => `<g class="ia-say" style="--i:${i}">${f.map((t, j) => `<text class="ia-txt-d" y="${f.length > 1 ? -4 + j * 20 : 6}" text-anchor="middle">${t}</text>`).join("")}</g>`).join("")}`)}</g>
+      ${at(30, 70, g("ia-bob", 0, g("ia-popin", 4, `<path class="ia-sun" d="M0-17l19 32h-38z"/><path class="ia-dark-l" d="M0-5v9M0 9.5v.5" style="stroke-width:3.5"/>`)))}
+      ${at(226, 142, g("ia-bob", 2, g("ia-popin", 5, heart)), 1.3)}
+      ${at(228, 208, g("ia-bob", 4, g("ia-popin", 6, `<path class="ia-leaf" d="M-18-14H2L19 3 4 18-18-3z"/><circle class="ia-white" cx="-10" cy="-7" r="3"/><text class="ia-txt-w" x="1" y="7" text-anchor="middle" style="font-size:12px">€</text>`)), 1.1)}</svg>`;
   };
+
+  /* 4 · ¿cuánto?: la lupa repasa publicaciones una a una y el medidor busca el porcentaje. No adelanta el resultado (está en la 9) */
+  const cuanto = () => `<svg class="ia ia-cuanto" viewBox="0 0 320 118" aria-hidden="true" focusable="false">
+      ${Array.from({ length: 8 }, (_, i) => at(22 + i * 39.4, 34, `<rect class="ia-paper" x="-16" y="-22" width="32" height="44" rx="5"/><rect class="ia-q-img" style="--c:${["#E5484D", "#2F80ED", "#F2A20C", "#1FA463"][i % 4]}" x="-11" y="-17" width="22" height="18" rx="3"/><path class="ia-ink-l" d="M-10 8h20M-10 15h12" style="stroke-width:2.5"/><g class="ia-q-mark" style="--i:${i}"><circle class="ia-acc" cx="12" cy="-20" r="9"/><text class="ia-q-sign" x="12" y="-15.5" text-anchor="middle">?</text></g>`)).join("")}
+      <g class="ia-q-lupa">${at(22, 32, lupa, .62)}</g>
+      <rect class="ia-q-track" x="6" y="82" width="308" height="14" rx="7"/><rect class="ia-q-fill" x="6" y="82" width="308" height="14" rx="7"/>
+      <text class="ia-q-lbl" x="6" y="113">0 %</text><text class="ia-q-lbl ia-q-mid" x="160" y="113" text-anchor="middle">¿Qué parte es de baja calidad?</text><text class="ia-q-lbl" x="314" y="113" text-anchor="end">100 %</text></svg>`;
+
+  /* 5 · un icono por paso de la selección */
+  const PASO = [
+    `<rect x="12" y="9" width="24" height="32" rx="4"/><path class="w" d="M18 19h12M18 26h12M18 33h7"/><rect class="w2" x="18" y="5" width="12" height="7" rx="2.5"/>`,
+    `<path d="M9 20l22-11v28L9 27z"/><rect x="5" y="18" width="8" height="11" rx="2.5"/><path class="l" d="M15 29l3 10M36 17q5 6 0 12"/>`,
+    `<rect class="o" x="7" y="7" width="23" height="27" rx="4"/><rect x="17" y="14" width="24" height="28" rx="4"/><path class="w" d="M23 28l4 5 8-10"/>`,
+    `<path class="w0" d="M8 8h32L28 25v14l-8 4V25z"/>`,
+    `<circle class="r" cx="21" cy="20" r="12"/><path class="l" d="M30 29l11 11" style="stroke-width:6"/><path class="l" d="M21 15v10M16 20h10"/>`,
+    `<path d="M14 7h20v12a10 10 0 0 1-20 0z"/><path class="l" d="M14 11H7q0 10 8 11M34 11h7q0 10-8 11M24 29v7"/><rect x="15" y="36" width="18" height="6" rx="2"/>`
+  ];
+  const paso = k => `<svg class="if-ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false">${PASO[k]}</svg>`;
+
+  /* 9 · alguien de rodillas sostiene el panel del resultado sobre sus manos (la imagen de Mateo, redibujada) */
+  const hallazgos = () => `<svg class="ia ia-hold" viewBox="0 0 360 150" aria-hidden="true" focusable="false">
+    <ellipse class="ia-floor" cx="180" cy="144" rx="120" ry="7"/>
+    <g class="fk-legs"><path d="M172 118L134 118 134 138M190 118L214 138 252 138"/><path class="fk-shoe" d="M134 140h-14M252 140v-8"/></g>
+    <path class="fk-suit" d="M156 124l3-34q3-12 21-12t21 12l3 34z"/><path class="fk-shirt" d="M172 80l8 22 8-22z"/><path class="ia-acc" d="M180 84l4 5-2 18-2 4-2-4-2-18z"/>
+    <path class="fk-arm" d="M160 92Q128 80 122 14M200 92Q232 80 238 14"/>
+    <circle class="ia-skin" cx="180" cy="62" r="17"/><path class="ia-hair" d="M163 59q0-19 17-19t17 19q-9-10-17-9t-17 9z"/>
+    <path class="ia-dark-l" d="M170 60l6 2M190 60l-6 2M175 72q5-4 10 0"/>
+    <path class="fk-sweat" style="--i:0" d="M204 52q5 7 0 9-5-2 0-9z"/><path class="fk-sweat" style="--i:1" d="M156 48q5 7 0 9-5-2 0-9z"/>
+    <circle class="ia-skin" cx="122" cy="12" r="8"/><circle class="ia-skin" cx="238" cy="12" r="8"/></svg>`;
 
   /* 4 · muchas cuentas entran en el embudo, salen pocas */
   const quienes = () => svg(`
@@ -153,5 +191,5 @@
     ${[0, 1, 2, 3].map(i => `<g class="ia-seg ia-seg-${i + 1}">${at(128 + (i % 2) * 64, 100 + Math.floor(i / 2) * 64, `<circle class="ia-leaf" r="24"/><path class="ia-x" d="M-10 0l7 8 14-16"/>`)}</g><circle class="ia-slot" cx="${128 + (i % 2) * 64}" cy="${100 + Math.floor(i / 2) * 64}" r="24"/>`).join("")}
     ${[[34, 70], [288, 60], [36, 200], [284, 206]].map(([x, y], i) => at(x, y, g("ia-twinkle", i, star), 1.2)).join("")}`, "ia-escudo");
 
-  window.academiaInfluArte = { contexto, pregunta, evidencia, objetivo, quienes, titulos, apodos, temas: () => tema("miedo"), conclusion, tema };
+  window.academiaInfluArte = { contexto, pregunta, evidencia, objetivo, cuanto, paso, hallazgos, quienes, titulos, apodos, temas: () => tema("miedo"), conclusion, tema };
 })();

@@ -132,12 +132,11 @@
       ${fine("a")}
     </div>`;
 
-  /* ---------- 3 · el objetivo: 12 meses, dos redes ---------- */
+  /* ---------- 4 · el objetivo: dos mitades (¿cuánto?, ¿cómo?) y los 12 meses ---------- */
   const MESES = ["mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic", "ene", "feb", "mar"];
   const GOALS = [["¿Cuánto?", "Cuantificar el contenido de baja calidad, indicativo de desinformación."], ["¿Cómo?", "Describir de qué forma se cuenta esa desinformación."]];
   const goalFig = () => `<div class="ns-panel pr-panel if-panel if-obj" style="--tint:#8E1B4C">
-      <div class="if-art">${window.academiaInfluArte ? window.academiaInfluArte.objetivo() : ""}</div>
-      <div class="if-go">${GOALS.map(([h, t], i) => `<div style="--i:${i}"><b>${h}</b><p>${t}</p></div>`).join("")}</div>
+      <div class="if-go">${GOALS.map(([h, t], i) => `<div class="if-go-${i ? "como" : "cuanto"}" style="--i:${i}"><b>${h}</b><p>${t}</p>${window.academiaInfluArte ? i ? window.academiaInfluArte.objetivo("selfie") : window.academiaInfluArte.objetivo("moviles") + window.academiaInfluArte.cuanto() : ""}</div>`).join("")}</div>
       <div class="if-year">
         <p class="if-year-n"><b data-if-count="12">0</b><span>meses</span></p>
         <ol aria-label="De marzo de 2024 a marzo de 2025">${MESES.map((m, i) => `<li style="--i:${i}"><span>${m}</span></li>`).join("")}</ol>
@@ -161,12 +160,17 @@
   const bars = (rows, max, unit = "") => `<div class="if-bars">${rows.map(([l, n], i) => `<div class="if-bar" style="--v:${n / max};--i:${i}"><span class="if-bar-l">${esc(l)}</span><span class="if-bar-t"><i></i></span><b>${n}${unit}</b></div>`).join("")}</div>`;
   const cols = (rows, max) => `<ul class="if-cols">${rows.map(([l, n], i) => `<li style="--v:${n / max};--i:${i}"><b>${n}</b><i></i><span>${esc(l)}</span></li>`).join("")}</ul>`;
   const head = (n, t) => `<p class="if-head"><b>${n}</b><span>${t}</span></p>`;
-  const step = k => { const s = FLOW[k]; return `<p class="if-step-n"><b>${s.n}</b></p><div><p class="if-step-k">Paso ${k + 1} de ${FLOW.length} · ${ARROW[k]}</p><p class="if-step-t">${esc(s.t)}</p><p class="if-step-d">${esc(s.d)}</p></div>`; };
-  const whoFig = () => `<div class="ns-panel pr-panel if-panel if-who" style="--tint:#8E1B4C" data-if-who data-on="0">
+  /* un punto por persona (paso 1) o por cuenta: se encienden tantos como la cifra del paso, sobre los 433 del máximo */
+  const DOTS = 433, PER = 62;
+  const dots = (from, to) => Array.from({ length: to - from }, (_, j) => { const i = from + j; return `M${5 + (i % PER) * 10} ${5 + Math.floor(i / PER) * 10}h0`; }).join("");
+  const field = k => `<svg class="if-field" viewBox="0 0 ${PER * 10} ${Math.ceil(DOTS / PER) * 10}" aria-hidden="true" focusable="false"><path class="off" d="${dots(0, DOTS)}"/><path class="on" d="${dots(0, +FLOW[k].n)}"/></svg><p class="if-field-l">${k ? "Cada punto es una cuenta" : "Cada punto es una persona"}</p>`;
+  const ico5 = k => window.academiaInfluArte ? window.academiaInfluArte.paso(k) : "";
+  const step = k => { const s = FLOW[k]; return `<p class="if-step-n">${ico5(k)}<b>${s.n}</b></p><div><p class="if-step-k">Paso ${k + 1} de ${FLOW.length} · ${ARROW[k]}</p><p class="if-step-t">${esc(s.t)}</p><p class="if-step-d">${esc(s.d)}</p></div><div class="if-step-f">${field(k)}</div>`; };
+  const whoFig = () => `<div class="ns-panel pr-panel if-panel if-who" style="--tint:#8E1B4C" data-if-who data-on="0" data-paso="0">
       <div class="pr-seg pr-seg3" role="group" aria-label="Ver">${WHO.map((w, i) => `<button type="button" data-if-who-b="${i}" aria-pressed="${i === 0}">${w}</button>`).join("")}</div>
       <div class="if-views">
         <div class="if-who-v" data-v="0">
-          <ol class="if-rail">${FLOW.map((s, i) => `<li style="--i:${i}"><button type="button" data-if-step="${i}" aria-pressed="${i === 0}" aria-label="Paso ${i + 1}: ${s.n} ${esc(s.t)}">${s.n}</button></li>`).join("")}</ol>
+          <ol class="if-rail">${FLOW.map((s, i) => `<li style="--i:${i}"><button type="button" data-if-step="${i}" aria-pressed="${i === 0}" aria-label="Paso ${i + 1}: ${s.n} ${esc(s.t)}">${ico5(i)}<span>${s.n}</span></button></li>`).join("")}</ol>
           <div class="if-step" data-if-step-v>${step(0)}</div>
           <p class="if-foot">Después: <b>${nf(DATA.posts.total)}</b> publicaciones en 12 meses y <b>${nf(DATA.posts.analizados)}</b> analizadas, ${DATA.posts.porCuenta} al azar por cuenta.</p>
         </div>
@@ -216,14 +220,14 @@
 
   /* ---------- 8 · lo que encontraron: histograma ---------- */
   const maxN = Math.max(...DATA.notas.map(x => x[1]));
-  const findFig = () => `<div class="ns-panel pr-panel if-panel" style="--tint:#8E1B4C" data-if-hist>
+  const findFig = () => `<div class="if-hold"><div class="ns-panel pr-panel if-panel if-res" style="--tint:#8E1B4C" data-if-hist>
       <p class="ns-cap if-big"><b data-if-count="78.5" data-if-suf=" %">0</b><span>de las 1.000 publicaciones eran desinformación</span></p>
       <div class="if-hist" role="group" aria-label="Publicaciones según su puntuación, de 3 a 15">${DATA.notas.map(([s, n], i) => `<button type="button" class="if-col if-col-${s <= 7 ? "neg" : s === 8 ? "0" : "pos"}" data-if-col="${i}" style="--v:${n / maxN};--i:${i}" aria-label="${s} puntos: ${n} publicaciones"><i></i><span>${s}</span></button>`).join("")}</div>
       <div class="if-legend"><span class="neg">Desinformación · ${DATA.baja}</span><span class="z">Neutra · ${DATA.neutra}</span><span class="pos">Alta calidad · ${DATA.alta}</span></div>
       <p class="pr-out ns-cap" role="status" aria-live="polite" data-if-hist-out>315 publicaciones, casi 1 de cada 3, sacaron la nota más baja posible: 3 puntos. Toca una barra.</p>
       <p class="ns-fine">El ${String(DATA.videos).replace(".", ",")} % eran vídeos.</p>
       ${fine("a")}
-    </div>`;
+    </div>${window.academiaInfluArte ? window.academiaInfluArte.hallazgos() : ""}</div>`;
 
   /* ---------- 9 · cinco temas ---------- */
   const temaBody = t => `<div class="if-tema-h">${ico(t.k)}<b>${esc(t.b)}</b></div>
@@ -266,10 +270,10 @@
         ${slides.map((x, i) => {
           const fig = RENDER[x.id] ? RENDER[x.id]() : "";
           const note = x.note ? `<p class="ns-fine pr-note"><span>${R(x.note)}</span></p>` : "";
-          const side = x.id === "criterios" || x.id === "hallazgos";
+          const side = x.id === "criterios";
           return `<div class="lbl-slide ns-slide pr-slide if-slide-${x.id}${side ? " if-side" : ""}" data-slide="${x.id}" role="group" aria-roledescription="diapositiva" aria-label="${i + 1} de ${slides.length}"${fmt(x)}>
             <div class="lbl-copy"><p class="ns-eyebrow"><span>${String(i + 1).padStart(2, "0")}</span>${esc(String(x.name || "").split(" · ").pop())}</p><h2 class="lbl-h">${R(x.title)}</h2>${para(x.text)}${note}</div>
-            ${fig ? x.id === "apodos" || x.id === "quienes" || x.id === "objetivo" || side ? `<figure class="lbl-fig">${fig}</figure>` : `<figure class="lbl-fig"><div class="if-scene2"${x.id === "titulos" ? " data-g=\"ver\"" : x.id === "conclusion" ? " data-n=\"0\"" : ""}><div class="if-art">${window.academiaInfluArte ? window.academiaInfluArte[x.id](x) : ""}</div>${fig}</div></figure>` : ""}</div>`;
+            ${fig ? x.id === "apodos" || x.id === "quienes" || x.id === "objetivo" || x.id === "hallazgos" || side ? `<figure class="lbl-fig">${fig}</figure>` : `<figure class="lbl-fig"><div class="if-scene2"${x.id === "titulos" ? " data-g=\"ver\"" : x.id === "conclusion" ? " data-n=\"0\"" : ""}><div class="if-art">${window.academiaInfluArte ? window.academiaInfluArte[x.id](x) : ""}${x.id === "hallazgos" ? `<p class="ns-fine if-fake-l">Cada ventana representa 1 de cada 10 publicaciones.</p>` : ""}</div>${fig}</div></figure>` : ""}</div>`;
         }).join("")}
       </div>
       <div class="lbl-bar"${slides.length < 2 ? " hidden" : ""}>
@@ -330,7 +334,7 @@
     let paso = 0, auto = 0;
     const goStep = k => {
       const box = $("[data-if-who]"); if (!box) return;
-      paso = k;
+      paso = k; box.dataset.paso = k;
       box.querySelectorAll("[data-if-step]").forEach((b, i) => { b.setAttribute("aria-pressed", String(i === k)); b.parentElement.classList.toggle("done", i < k); });
       const v = box.querySelector("[data-if-step-v]"); v.innerHTML = step(k);
       v.classList.remove("in"); void v.offsetWidth; v.classList.add("in");
