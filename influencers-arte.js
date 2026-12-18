@@ -118,16 +118,18 @@
   ];
   const paso = k => `<svg class="if-ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false">${PASO[k]}</svg>`;
 
-  /* 9 · alguien de rodillas sostiene el panel del resultado sobre sus manos (la imagen de Mateo, redibujada) */
-  const hallazgos = () => `<svg class="ia ia-hold" viewBox="0 0 360 150" aria-hidden="true" focusable="false">
-    <ellipse class="ia-floor" cx="180" cy="144" rx="120" ry="7"/>
-    <g class="fk-legs"><path d="M172 118L134 118 134 138M190 118L214 138 252 138"/><path class="fk-shoe" d="M134 140h-14M252 140v-8"/></g>
-    <path class="fk-suit" d="M156 124l3-34q3-12 21-12t21 12l3 34z"/><path class="fk-shirt" d="M172 80l8 22 8-22z"/><path class="ia-acc" d="M180 84l4 5-2 18-2 4-2-4-2-18z"/>
-    <path class="fk-arm" d="M160 92Q128 80 122 14M200 92Q232 80 238 14"/>
-    <circle class="ia-skin" cx="180" cy="62" r="17"/><path class="ia-hair" d="M163 59q0-19 17-19t17 19q-9-10-17-9t-17 9z"/>
-    <path class="ia-dark-l" d="M170 60l6 2M190 60l-6 2M175 72q5-4 10 0"/>
-    <path class="fk-sweat" style="--i:0" d="M204 52q5 7 0 9-5-2 0-9z"/><path class="fk-sweat" style="--i:1" d="M156 48q5 7 0 9-5-2 0-9z"/>
-    <circle class="ia-skin" cx="122" cy="12" r="8"/><circle class="ia-skin" cx="238" cy="12" r="8"/></svg>`;
+  /* 9 · el móvil gigante que sostiene alguien: de su pantalla sale el panel del resultado (la imagen de Mateo, redibujada) */
+  const hallazgos = () => `<svg class="ia ia-hold" viewBox="0 0 360 232" aria-hidden="true" focusable="false">
+    <ellipse class="ia-floor" cx="180" cy="226" rx="120" ry="7"/>
+    <g class="fk-beams">${[[40, 120], [110, 190], [190, 250], [260, 320]].map(([x1, x2], i) => `<path class="fk-beam" style="--i:${i}" d="M${x1 + 26} 76L${x1 - 6 + i * 2} 0h${x2 - x1 + 12}L${x2 - 22} 76z"/>`).join("")}</g>
+    <g class="fk-legs"><path d="M172 214L134 214 134 228M190 214L214 228 252 228"/><path class="fk-shoe" d="M134 229h-14M252 229v-7"/></g>
+    <path class="fk-suit" d="M156 218l3-30q3-10 21-10t21 10l3 30z"/><path class="fk-shirt" d="M172 178l8 18 8-18z"/><path class="ia-acc" d="M180 181l4 4-2 14-2 3-2-3-2-14z"/>
+    <path class="fk-arm" d="M160 190Q112 176 92 116M200 190Q248 176 268 116"/>
+    <circle class="ia-skin" cx="180" cy="160" r="17"/><path class="ia-hair" d="M163 157q0-19 17-19t17 19q-9-10-17-9t-17 9z"/>
+    <path class="ia-dark-l" d="M170 158l6 2M190 158l-6 2M175 170q5-4 10 0"/>
+    <path class="fk-sweat" style="--i:0" d="M204 150q5 7 0 9-5-2 0-9z"/><path class="fk-sweat" style="--i:1" d="M156 146q5 7 0 9-5-2 0-9z"/>
+    <g transform="translate(180 98) rotate(-5) skewX(-18)"><rect class="fk-ph-b" x="-148" y="-22" width="296" height="62" rx="14"/><rect class="fk-ph" x="-148" y="-28" width="296" height="62" rx="14"/><rect class="fk-scr" x="-134" y="-22" width="268" height="50" rx="6"/><rect class="fk-glow" x="-134" y="-22" width="268" height="24" rx="6"/><circle class="fk-ph" cx="-141" cy="3" r="3"/></g>
+    <circle class="ia-skin" cx="92" cy="114" r="8"/><circle class="ia-skin" cx="268" cy="114" r="8"/></svg>`;
 
   /* 4 · muchas cuentas entran en el embudo, salen pocas */
   const quienes = () => svg(`
