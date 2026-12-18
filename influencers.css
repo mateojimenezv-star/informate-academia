@@ -199,9 +199,7 @@
 .if-temas .if-tabs button { overflow-wrap: normal; }
 
 /* ámbar para el «cómo»: el verde se reserva para lo que está bien */
-.inf { --amb: #8A5300; --amb-f: #F6B92B; }
-:root[data-theme="dark"] .inf { --amb: #F6B92B; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .inf { --amb: #F6B92B; } }
+.inf { --amb: var(--accent); --amb-f: var(--accent); }
 .if-go { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
 .if-go > div { --k: var(--accent); --kf: var(--accent); display: grid; grid-template-rows: auto auto 1fr; align-content: start; gap: 0.25rem; padding: 0.75rem 1rem 0.5rem; border-radius: var(--r); background: linear-gradient(170deg, color-mix(in srgb, var(--kf) 20%, var(--bg)), color-mix(in srgb, var(--kf) 5%, var(--bg)) 70%); box-shadow: inset 0 0.25rem 0 var(--kf); animation: if-up 450ms var(--ease-out) calc(.3s + var(--i) * .2s) both; }
 .if-go > .if-go-como { --k: var(--amb); --kf: var(--amb-f); }
@@ -212,9 +210,9 @@
 .if-go .ia-cuanto { max-height: 5.5rem; }
 @container iafig (min-width: 660px) { .if-go { grid-template-columns: repeat(2, minmax(0, 1fr)); } .if-go > .if-go-como .ia-wide { max-height: 10.5rem; } }
 .inf .if-go { margin-top: 0.5rem; }
-/* chapas de los seudónimos: azul, turquesa (ya no se confunden con el rosa y el amarillo del dibujo) */
-.if-marq li { background: #2F6FD0 !important; color: #fff !important; }
-.if-marq.is-back li { background: #0E7C86 !important; color: #fff !important; }
+/* chapas de los seudónimos: neutras. El rosa significa desinformación y el verde alta calidad; un título no es ni una cosa ni otra */
+.if-marq li { background: var(--bg) !important; color: var(--ink) !important; box-shadow: inset 0 0 0 1.5px var(--line-ui, var(--line)); }
+.if-marq.is-back li { background: var(--bg) !important; color: var(--ink-soft) !important; }
 /* resultado: panel a dos columnas que sale del móvil gigante */
 .if-res-a, .if-res-b { display: grid; gap: 0.75rem; align-content: start; min-width: 0; }
 @container iafig (min-width: 620px) { .if-hold > .if-panel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 1.25rem; } .if-hold > .if-panel > .pr-ref { grid-column: 1 / -1; } }

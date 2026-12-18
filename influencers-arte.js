@@ -198,7 +198,7 @@
 
   /* 4 · ¿cuánto?: la lupa repasa publicaciones una a una y el medidor busca el porcentaje. No adelanta el resultado (está en la 9) */
   const cuanto = () => `<svg class="ia ia-cuanto" viewBox="0 0 320 118" aria-hidden="true" focusable="false">
-      ${Array.from({ length: 8 }, (_, i) => at(22 + i * 39.4, 34, `<rect class="ia-paper" x="-16" y="-22" width="32" height="44" rx="5"/><rect class="ia-q-img" style="--c:${["#E5484D", "#2F80ED", "#F2A20C", "#1FA463"][i % 4]}" x="-11" y="-17" width="22" height="18" rx="3"/><path class="ia-ink-l" d="M-10 8h20M-10 15h12" style="stroke-width:2.5"/><g class="ia-q-mark" style="--i:${i}"><circle class="ia-acc" cx="12" cy="-20" r="9"/><text class="ia-q-sign" x="12" y="-15.5" text-anchor="middle">?</text></g>`)).join("")}
+      ${Array.from({ length: 8 }, (_, i) => at(22 + i * 39.4, 34, `<rect class="ia-paper" x="-16" y="-22" width="32" height="44" rx="5"/><rect class="ia-q-img" style="--c:${["var(--accent)", "var(--ink-soft)", "var(--line-strong)", "var(--accent)"][i % 4]}" x="-11" y="-17" width="22" height="18" rx="3"/><path class="ia-ink-l" d="M-10 8h20M-10 15h12" style="stroke-width:2.5"/><g class="ia-q-mark" style="--i:${i}"><circle class="ia-acc" cx="12" cy="-20" r="9"/><text class="ia-q-sign" x="12" y="-15.5" text-anchor="middle">?</text></g>`)).join("")}
       <g class="ia-q-lupa">${at(22, 32, lupa, .62)}</g>
       <rect class="ia-q-track" x="6" y="82" width="308" height="14" rx="7"/><rect class="ia-q-fill" x="6" y="82" width="308" height="14" rx="7"/>
       <text class="ia-q-lbl" x="6" y="113">0 %</text><text class="ia-q-lbl ia-q-mid" x="160" y="113" text-anchor="middle">¿Qué parte es de baja calidad?</text><text class="ia-q-lbl" x="314" y="113" text-anchor="end">100 %</text></svg>`;

@@ -280,15 +280,15 @@
 
 /* 9 · móvil gigante del que sale el panel */
 .ia-hold { max-height: 15.5rem; overflow: visible; }
-.ia .fk-suit { fill: #2F6B8A; } .ia .fk-shirt { fill: #fff; }
-.ia .fk-arm, .ia .fk-legs path { fill: none; stroke: #2F6B8A; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; }
+.ia .fk-suit { fill: #4A5A63; } .ia .fk-shirt { fill: #fff; }
+.ia .fk-arm, .ia .fk-legs path { fill: none; stroke: #4A5A63; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; }
 .ia .fk-legs path { stroke-width: 15; } .ia .fk-legs .fk-shoe { stroke: #7A5230; stroke-width: 9; }
-.ia .fk-sweat { fill: #4FB3D9; animation: fk-sweat 1.6s ease-in calc(var(--i) * .7s) infinite; }
+.ia .fk-sweat { fill: #C9D2D6; animation: fk-sweat 1.6s ease-in calc(var(--i) * .7s) infinite; }
 @keyframes fk-sweat { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(16px); } }
-.ia .fk-ph { fill: #E9EEF0; } .ia .fk-ph-b { fill: #8E9AA0; } .ia .fk-scr { fill: #0F5C6E; }
-.ia .fk-glow { fill: #7FE3F2; opacity: .55; animation: fk-glow 1.8s ease-in-out infinite alternate; }
+.ia .fk-ph { fill: #E9EEF0; } .ia .fk-ph-b { fill: #8E9AA0; } .ia .fk-scr { fill: #5A1633; }
+.ia .fk-glow { fill: #E27BA0; opacity: .55; animation: fk-glow 1.8s ease-in-out infinite alternate; }
 @keyframes fk-glow { to { opacity: .25; } }
-.ia .fk-beam { fill: #4FB3D9; opacity: .3; animation: fk-beam 1.8s ease-in-out calc(var(--i) * .25s) infinite alternate; }
+.ia .fk-beam { fill: var(--accent); opacity: .3; animation: fk-beam 1.8s ease-in-out calc(var(--i) * .25s) infinite alternate; }
 @keyframes fk-beam { to { opacity: .12; } }
 .if-hold { display: grid; justify-items: center; }
 .if-hold > .if-panel { max-width: none; transform-origin: 50% 100%; animation: fk-emerge 900ms var(--ease-out) 300ms both; }
